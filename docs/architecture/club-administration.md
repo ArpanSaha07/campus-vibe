@@ -5,7 +5,7 @@
 **Status:** ✅ Live — migrations applied against real PostgreSQL, endpoints and
 dashboard verified in the running stack.
 
-**Code as of:** `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of the mapped paths; the social links unit is as described, and the invitation email-confirmation rule is now behind a switch that defaults off (`20b39bd`), which the invariants bullet and the decisions table now say. Before that, `f7a4399` plus the uncommitted club social links unit, re-read 2026-09-16. Before that, `95418a1`, re-stamped 2026-09-16: that commit is the event end time unit this document was already updated for, and the planner backend touches nothing it covers. Before that, `70336d2` plus the uncommitted event end time unit, 2026-09-16 —
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths; the dashboard gained an Instagram section (`manage/[clubId]/instagram/page.tsx`, `ClubInstagramPanel.tsx`, a rail entry in `ManageSidebar.tsx`), now listed below with the import itself left to [`instagram-import.md`](instagram-import.md); no assignment, invitation or permission rule changed. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of the mapped paths; the social links unit is as described, and the invitation email-confirmation rule is now behind a switch that defaults off (`20b39bd`), which the invariants bullet and the decisions table now say. Before that, `f7a4399` plus the uncommitted club social links unit, re-read 2026-09-16. Before that, `95418a1`, re-stamped 2026-09-16: that commit is the event end time unit this document was already updated for, and the planner backend touches nothing it covers. Before that, `70336d2` plus the uncommitted event end time unit, 2026-09-16 —
 the overview and Events tab split upcoming from past on each event's end, and
 the event form requires an end. Before that, `12afebf` plus the uncommitted
 club and event management unit,
@@ -361,6 +361,15 @@ the same list rather than a section of its own: the owner's question is "who is
 on my team", and someone invited last Tuesday who has not answered belongs in
 that answer.
 
+**`.../instagram/page.tsx`** and **`app/components/manage/ClubInstagramPanel.tsx`**
+— since 2026-11-26, connect the club's Instagram handle, turn auto-import on and
+import now. Owners and admins alike, like every other section: all three
+endpoints under `/api/v1/clubs/{clubId}/instagram` are guarded by `canManageClub`
+(`ClubInstagramController.java:23`), and the path is listed as authenticated in
+`SecurityFilterChainConfig.java:90`. The handle is the same stored value as the
+Instagram contact link on Edit Club page. What an import does is described in
+[`instagram-import.md`](instagram-import.md).
+
 **`app/lib/manage-club-context.tsx`** — the club the current `/manage/[clubId]`
 screen is about, resolved once by the layout and read by the pages inside it.
 Replaces each page doing its own `clubs.find(...)`, which only ever worked for
@@ -390,7 +399,7 @@ at all, and `/manage` is not in their navbar.
 
 **`app/components/manage/ManageSidebar.tsx`**, **`ClubRoleBadge.tsx`** — the
 rail and the owner/admin chip. The rail reads Overview, Edit Club page, Edit
-Events, Administrators, Activity — the Club page second, as §29 orders it.
+Events, Instagram, Administrators, Activity — the Club page second, as §29 orders it.
 
 **`app/(protected)/club-dashboard/page.tsx`** — now a redirect to `/manage`.
 

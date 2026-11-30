@@ -5,14 +5,13 @@ verified end-to-end against the running Docker stack.** Every claim below was
 read from the code or measured; the two places where a rationale could not be
 recovered say so.
 **Authors:** main session.
-**Code as of:** `54d14b2` plus the Instagram auto-import unit (branch Gabriel) —
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `54d14b2..0edfd4b` of every mapped path; the Instagram auto-import is now merged, and its changes are the ones the next sentence records, plus `ClubInstagramDTO`, `AdminInstagramDTO` and `InstagramImportRunDTO` joining `api-dto-fields.json` and both contract tests; the stale `event.tsx` and `adapters.ts` line citations are corrected, and the adapter section now notes the imported-event price. This doc previously carried two stamps; this is now the only one. Before that, `54d14b2` plus the Instagram auto-import unit (branch Gabriel) —
 re-read 2026-11-25: `EventDTO` gained `sourceUrl`, in `api-dto-fields.json` and
 both contract tests; `GET /api/v1/events?upcoming=true` now also feeds the
 homepage rows through `listUpcomingEvents`, under the same `events` cache policy;
 `toEventInstance` maps `sourceUrl` and leaves the price empty rather than `Free`
 for an imported event with no price. No cache policy or data path moved. Before
-that, `0ff0759` plus the uncommitted planner agent unit — re-read
-**Code as of:** `0f4e1df` — re-read `0ff0759..0f4e1df` across every mapped path
+that, `0f4e1df` — re-read `0ff0759..0f4e1df` across every mapped path
 (`api.tsx`, `cache.ts`, `adapters.ts`, `club.tsx`, `event.tsx`,
 `followed-clubs-context.tsx`, `types/`, both contract tests,
 `api-dto-fields.json`, and the `event/`, `club/` and `exception/` packages) and
@@ -325,7 +324,7 @@ ranked per query rather than being a stable resource.
 Thin, and deliberately so: build a path, pass a cache policy, map through an
 adapter. Two behaviours are worth knowing.
 
-`getClubById` (`club.tsx:42`) and `getEvent` (`event.tsx:33`) return `null` for a
+`getClubById` (`club.tsx:42`) and `getEvent` (`event.tsx:42`) return `null` for a
 404 and rethrow everything else. `getEvent` also short-circuits a non-numeric id
 before making any request, because event ids are database bigints and a slug
 cannot name one.
@@ -374,6 +373,9 @@ server-side, whereas a false `Following` offers an unfollow that would do nothin
 
 Maps `ApiEvent`/`ApiClub`/`ApiMyEvent` onto the UI shapes, and is where nullable
 backend fields acquire UI defaults (`Location TBA`, `Free`, a fallback image).
+An event imported from Instagram (one with a `sourceUrl`) and no price gets an
+empty price instead of `Free` (`adapters.ts:144`): the story not naming a price
+is not the same as the event being free.
 `parseSocialLinks` tolerates malformed JSON by returning an empty record rather
 than throwing — the club page renders without social links instead of failing.
 It is **exported** since 2026-09-10, because a club proposal carries the same
@@ -386,20 +388,20 @@ on every write path, so the column holds six known keys or NULL — `email`,
 runs with `FAIL_ON_UNKNOWN_PROPERTIES` off, so a key the record does not name
 is accepted and silently dropped rather than refused.
 
-**Planner answers are joined here too** (`adapters.ts:208`). `toPlannerPicks`
+**Planner answers are joined here too** (`adapters.ts:211`). `toPlannerPicks`
 matches each pick to the `EventDTO` or `ClubDTO` hydrated beside it, drops a
 pick with no row, and keeps one kind, so a planner answer never has two card
 rows ([ADR-019](../decisions/ADR-019-planner-answer-is-intro-plus-typed-picks.md)).
 The planner `Api*` types mirror the `Planner*DTO` records in
 `com.campusvibe.ai.feature.planner` and are contracted like every other DTO;
 `ApiPlannerReplyDone` is the stream's closing `done` frame rather than a
-response body. `toPlannerActions` (`adapters.ts:231`) maps what the agent did
+response body. `toPlannerActions` (`adapters.ts:234`) maps what the agent did
 in a turn, `ApiPlannerAction` onto `PlannerAction`, adapting a calendar
 action's event through `toEventInstance` like any card's; it treats a missing
 `actions` as empty, because the backend and the Vercel frontend deploy
 separately and an older backend's `done` frame has no such field
 ([`rules/contracts.md`](../../.claude/rules/contracts.md)). User messages get
-no actions (`adapters.ts:249`).
+no actions (`adapters.ts:252`).
 
 **It is also where an S3 object key becomes a URL.** `clubs.logo` and
 `club_images.url` hold two different kinds of thing: absolute Unsplash URLs in

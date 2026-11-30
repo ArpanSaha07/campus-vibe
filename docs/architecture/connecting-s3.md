@@ -1,6 +1,6 @@
 # Connecting S3
 
-**Code as of:** `0f4e1df` (scheduled refresh 2026-11-26: re-read `bb49c9e..0f4e1df` of `s3/`; the only changes are the MinIO-to-S3Mock comments in `MediaKeys`, `S3Config` and `S3Service` that the S3Mock note below already records; no bucket, grant or property change) · **Account read:** 2026-09-15 · **Changed:** 2026-09-12 — CORS deleted, `s3:ListBucket` granted, `AWS_S3_BUCKET` set, all run by Arpan · **Verified:** 2026-09-15 — §5's upload, in production
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` (scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of `s3/`; the one change is the `instagram-imports/` prefix in `MediaKeys`, added to the table below; no bucket, grant or property change) · **Account read:** 2026-09-15 · **Changed:** 2026-09-12 — CORS deleted, `s3:ListBucket` granted, `AWS_S3_BUCKET` set, all run by Arpan · **Verified:** 2026-09-15 — §5's upload, in production
 **Order:** 3 of 4 — the property goes in the same pass as [`connecting-elastic-beanstalk.md`](connecting-elastic-beanstalk.md) §4; verification needs its §5 deploy.
 **Related:** [ADR-010](../decisions/ADR-010-uploads-stream-through-the-api.md) · [ADR-011](../decisions/ADR-011-minio-replaces-fakes3.md) · [ADR-026](../decisions/ADR-026-s3mock-replaces-minio.md) · [ADR-012](../decisions/ADR-012-one-media-bucket-with-prefixes.md) · [`s3-media/SKILL.md`](../../.claude/skills/s3-media/SKILL.md) · [BUG-051](../bugs/fixed_bugs.md#bug-051)
 
@@ -35,6 +35,7 @@ the bucket and grant already match it.
 | Environment | `AWS_S3_BUCKET=campusvibe-prod-media`, `AWS_REGION=ca-central-1`; `S3_BUCKET_NAME` removed | ✅ 2026-09-12, §1 |
 | Proxy | Elastic Beanstalk's **nginx**, default body limit **1 MB**, under the 5 MB upload cap | ✅ raised to `10M` in the bundle, 2026-09-12 — proved by §5 after a deploy |
 | Event photos | `events/{id}/images/`, served by `GET /events/{id}/images/{index}` | ✅ 2026-09-12, [BUG-042](../bugs/bugs.md#bug-042) events half — verified on compose |
+| Instagram story frames | `instagram-imports/{handle}/{storyId}`, staged by the import before any event exists (`MediaKeys.java:67`, written at `InstagramImportService.java:502`); inside the existing `campusvibe-prod-media/*` grant | Not verified in production — the import is off unless `INSTAGRAM_IMPORT_ENABLED` (`application.yml:212`); [`instagram-import.md`](instagram-import.md) |
 
 **Why `ListBucket`, when nothing lists.** Without it S3 answers a key that does
 not exist with **403 AccessDenied**, not NoSuchKey. `S3Service.getObject`

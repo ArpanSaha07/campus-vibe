@@ -1,7 +1,7 @@
 # Terraform — the AWS infrastructure as code
 
 **Date:** 2026-11-29 · **Branch:** `setup/terraform-integration`
-**Code as of:** `7ec2397` plus the uncommitted Terraform checks in CI ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)), re-read 2026-11-30 for *The guard* and *In CI*
+**Code as of:** `ef35366` (PR #92 on `main`) — re-read 2026-11-30 against the committed checks `5f8a937`: `_terraform.yml` (version 1.17.2, `fmt -check`, `init -backend=false -lockfile=readonly`, `validate`), its `ci.yml` and `branch-checks.yml` callers and `verify.mjs --terraform` match *In CI*, and the `infra/terraform/README.md` change only drops the deleted adoption guide's link and adds the CI paragraph. Before that, `7ec2397` plus the then-uncommitted checks in CI ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)), re-read 2026-11-30 for *The guard* and *In CI*
 **Authors:** Claude (Opus 5.5), with Arpan reviewing the plan and approving the apply
 **State:** ✅ **Live for one resource group.** `campusvibe-prod-media` is imported; a re-plan after the apply reported *No changes*.
 **Decision:** [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md) (Accepted) · **Spec:** [2026-11-29-terraform-foundation](../specs/2026-11-29-terraform-foundation.md)

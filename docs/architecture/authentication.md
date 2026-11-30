@@ -1,6 +1,6 @@
 # Authentication
 
-**Code as of:** `0f4e1df` — re-read against `git diff 01e3b30..0f4e1df` and the current files under `backend/.../auth/`, `jwt/`, `mail/`, `frontend/app/lib/auth-context.tsx`, `auth-errors.ts`, `user.tsx` and `components/auth-components/`, as a scheduled refresh on 2026-11-26.
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: `git diff 0f4e1df..0edfd4b` over the mapped paths (`auth/`, `jwt/`, `mail/`, `auth-context.tsx`, `auth-errors.ts`, `user.tsx`, `components/auth-components/`) is empty, so nothing this document describes changed; re-stamped only. Before that, `0f4e1df` — re-read against `git diff 01e3b30..0f4e1df` and the current files under `backend/.../auth/`, `jwt/`, `mail/`, `frontend/app/lib/auth-context.tsx`, `auth-errors.ts`, `user.tsx` and `components/auth-components/`, as a scheduled refresh on 2026-11-26.
 
 Files outside those paths (`security/`, `exception/`, `user/`, migrations,
 `api.tsx`, `authValidator.ts`, config) were checked only where this doc cites a

@@ -1,6 +1,6 @@
 # Connecting SES
 
-**Code as of:** `0f4e1df` (scheduled refresh 2026-11-26: re-read `806a1d0..0f4e1df` of `mail/` and `security/ratelimit/`; `mail/` is unchanged and the right-to-left `X-Forwarded-For` read in `ClientIpResolver` is already described below, citations checked) · **Account read:** 2026-09-12, read-only
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` (scheduled refresh 2026-11-30: `git diff 0f4e1df..0edfd4b` over `mail/` and `security/ratelimit/` is empty, so nothing this runbook describes changed; re-stamped only. Before that, `0f4e1df`, scheduled refresh 2026-11-26: re-read `806a1d0..0f4e1df` of `mail/` and `security/ratelimit/`; `mail/` is unchanged and the right-to-left `X-Forwarded-For` read in `ClientIpResolver` is already described below, citations checked) · **Account read:** 2026-09-12, read-only
 **Order:** 4 of 4 to wire up — but **start §1 and §5 on day one**: DNS verification and the production-access review are the slow parts.
 **Decision:** send over SMTP with SES SMTP credentials — [ADR-013](../decisions/ADR-013-ses-mail-over-smtp-credentials.md) (Proposed)
 **Related:** the SES item in [`todo.md`](../TODO/todo.md) · [ADR-006](../decisions/ADR-006-official-email-verified-only-by-round-trip.md), whose round trip waits on this

@@ -1,6 +1,6 @@
 # User profiles
 
-**Code as of:** `0f4e1df` — the whole document was re-read against
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: `git diff 0f4e1df..0edfd4b` over the mapped paths is empty, so nothing this document describes changed; re-stamped only. Before that, `0f4e1df` — the whole document was re-read against
 `git diff b2695c6..0f4e1df` over `user/profile/`, `taxonomy/`,
 `app/(protected)/profile/`, `components/profile/` and `lib/profile*`, as a
 scheduled refresh on 2026-11-26. The endpoint behaviours are covered by

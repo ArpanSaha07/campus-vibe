@@ -1,6 +1,6 @@
 # Instagram auto-import
 
-**Code as of:** `3ab5901` plus the uncommitted club dashboard and admin import controls unit, 2026-11-26.
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `3ab5901..0edfd4b` of the mapped paths; `49e69aa` and `bd07440` are the dashboard and admin controls unit (V40 to V44, host clubs, the backfill) this doc already described while uncommitted, and its named methods, settings and the 461-row CSV were checked against them; the two later commits change nothing described here (`ffb5d76` swaps the homepage Outdoors row for a personalised one in `LiveEventSection`, `4074901` guards a capacity parse in `CandidateRules`). Before that, `3ab5901` plus the uncommitted club dashboard and admin import controls unit, 2026-11-26.
 
 How events get from McGill club Instagram accounts onto CampusVibe without anyone
 typing them in. Spec: [2026-11-25-instagram-auto-import](../specs/2026-11-25-instagram-auto-import.md)

@@ -4,16 +4,7 @@
 **`main` is governed by the `Protect main` ruleset; the pipeline is a real merge
 gate** · **these workflows deploy nothing — but Vercel does, outside them.**
 **Authors:** main session (pre-dates the agent team).
-**Code as of:** `7ec2397` plus the uncommitted Terraform checks
-([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md), [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md))
-for the overview, the coarse-filtering exception, `ci.yml`, `branch-checks.yml`,
-`_terraform.yml` and `verify.mjs`, re-read 2026-11-30; no other section was
-re-read. Before that, `bb49c9e` plus the S3Mock swap
-([spec](../specs/2026-11-24-s3mock-replaces-minio.md), [ADR-026](../decisions/ADR-026-s3mock-replaces-minio.md))
-for `_backend.yml`, `_docker.yml`, `_database.yml`, `docker-compose.yml` and
-`.env.example`, re-read 2026-11-25: the BUG-063 stopgap is reverted, so the PR
-runs the ITs and starts the stack again, and the stack's object store is
-`s3mock`; no other section was re-read. Before that, `750f250` plus the uncommitted knowledge-base move
+**Code as of:** `ef35366` — the Terraform checks ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md), [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md)), merged to `main` by PR #92, for the overview, the coarse-filtering exception, `ci.yml`, `branch-checks.yml`, `_terraform.yml` and `verify.mjs`, re-read 2026-11-30 at `7ec2397` plus the then-uncommitted checks, and re-checked the same day against the committed `5f8a937`, the only later commit to touch them: the `infra` filter, the job inside `ci-success`, the `branch-checks.yml` caller and `verify.mjs --terraform` match. Before that, `0edfd4b`, scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths, whose changes are the Instagram import's `anthropic-java` dependency in `backend/pom.xml`, five `INSTAGRAM_*`/`ANTHROPIC_API_KEY` variables in `docker-compose.yml` and `.env.example`, and `images.qualities` in `next.config.ts`, now a bullet in the image section; no workflow, build step, image or pin changed, and the variables, like the `OPENAI_*` ones, are enumerated nowhere here. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `bb49c9e..0f4e1df` of the mapped paths, whose only commit is the S3Mock swap `2815585` (`_backend.yml`, `_docker.yml`, `_database.yml`, `docker-compose.yml`, `.env.example`), against the BUG-063 note and the `_backend.yml` and `_docker.yml` sections; they match, and the note now records PR #85's green run. Before that, `bb49c9e` plus the S3Mock swap, re-read 2026-11-25. Before that, `750f250` plus the uncommitted knowledge-base move
 ([ADR-025](../decisions/ADR-025-knowledge-base-lives-in-docs-claude-keeps-the-wiring.md)),
 re-stamped 2026-11-23 without a content change: `check-links.mjs` now scans
 `.claude/`, `docs/` and `CONTRIBUTING.md`, the checkers and CODEOWNERS read
@@ -1266,6 +1257,10 @@ every `NEXT_PUBLIC_*` value live only in the Vercel dashboard
   time**, so this one is not subject to BUG-004.
 - The CSP `img-src` therefore stays `'self'` — the media never comes from the
   API host directly.
+- `images.qualities` is `[75, 90]` (`next.config.ts:79`). Next 16 allows only
+  `75` by default and coerces any other `quality` to it; `90` exists for the
+  imported Instagram posters, whose small text blurs at 75
+  (`EventPoster.tsx:54`, [`instagram-import.md`](instagram-import.md)).
 
 **BUG-004 is unaddressed, and now runs on every full tier.** `NEXT_PUBLIC_*`
 values are inlined at build time and the `builder` stage passes no build args, so

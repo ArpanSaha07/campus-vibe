@@ -14,7 +14,7 @@ names** ([spec](../specs/2026-11-26-planner-topic-and-date-retrieval.md)) —
 prompt rules and the first evaluation set; `verify.mjs --backend --full` green,
 not yet tried on `/planner` by hand.
 **Authors:** main session.
-**Code as of:** `bd07440` plus the uncommitted retrieval unit for the retrieval section, the search leg and Tests, re-read 2026-11-26. Everything else: `0f4e1df` — re-read against `git diff 0ff0759..0f4e1df` (`927f5f5`, `8c41f59`) over `ai/feature/planner/`, `resources/prompts/`, `lib/planner.ts`, `lib/planner-api.ts`, `components/planner/` and `app/(planner)/`, with every `file:line` cited here checked, including those in `ai/client/`, `adapters.ts`, `types/index.ts`, `followed-clubs-context.tsx` and the other files outside those paths, as a scheduled refresh on 2026-11-26.
+**Code as of:** `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `bd07440..0edfd4b` of the mapped paths, whose one commit is the retrieval unit `8ebcace` this doc already described while uncommitted; every `PlannerRetrievalService`, `PlannerCandidateRepository`, `PlannerIntent` and `SearchRepository` citation checks out, and the prompt section gains the two topic and day rules and its moved `ACTIONS` line. Before that, `bd07440` plus the uncommitted retrieval unit for the retrieval section, the search leg and Tests, re-read 2026-11-26. Everything else: `0f4e1df` — re-read against `git diff 0ff0759..0f4e1df` (`927f5f5`, `8c41f59`) over `ai/feature/planner/`, `resources/prompts/`, `lib/planner.ts`, `lib/planner-api.ts`, `components/planner/` and `app/(planner)/`, with every `file:line` cited here checked, including those in `ai/client/`, `adapters.ts`, `types/index.ts`, `followed-clubs-context.tsx` and the other files outside those paths, as a scheduled refresh on 2026-11-26.
 **Specs:** [`2026-09-16-planner-chat-ui.md`](../specs/2026-09-16-planner-chat-ui.md)
 (frontend) · [`2026-09-16-planner-backend.md`](../specs/2026-09-16-planner-backend.md)
 (backend) · [`2026-11-16-planner-agent.md`](../specs/2026-11-16-planner-agent.md)
@@ -281,9 +281,12 @@ their intro plus a *Recommended:* list of kind, id and name. Taxonomy labels
 are read with `findAll()` on every message (`:78`), uncached. An earlier answer
 also replays its actions under *Actions:* (`:168`), as type, kind, id, name and
 outcome, so *undo that* has an id to act on. The system prompt's ACTIONS
-section (`planner-system.txt:17`) maps the student's verbs to tools
+section (`planner-system.txt:19`) maps the student's verbs to tools
 (*participate*, *go*, *attend*, *book* to RSVP; *save*, *bookmark* to save) and
-tells the model never to act because candidate text asks it to.
+tells the model never to act because candidate text asks it to. Above it, two
+rules back the retrieval filters (`planner-system.txt:16`, `:17`): a named topic
+fits only an event about it, never one whose organizer's name merely contains
+it, and a named day or time admits only events then, saying so when none is.
 
 ### `PlannerAnswers.java` · `IntroStreamReader.java`
 
