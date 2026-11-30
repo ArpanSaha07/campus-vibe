@@ -1,6 +1,6 @@
 # Terraform in CI: fmt and validate
 
-**Status:** shipped 2026-11-30, uncommitted; the GitHub-side checks wait for the branch's PR (approved by Arpan 2026-11-29, the four proposals accepted) · **Date:** 2026-11-29 · **Branch:** `setup/terraform-integration`
+**Status:** shipped 2026-11-30 (approved by Arpan 2026-11-29, the four proposals accepted) · **Date:** 2026-11-29 · **Branch:** `setup/terraform-integration`
 
 ## Goal
 
