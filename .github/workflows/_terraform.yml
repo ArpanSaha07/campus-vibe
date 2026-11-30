@@ -1,0 +1,61 @@
+name: Terraform
+
+# Reusable. Called by ci.yml (pull requests) and branch-checks.yml (pushes),
+# only when infra/terraform/** or this file changed.
+#
+# fmt and validate only — no plan, no apply (spec 2026-11-29-terraform-ci-fmt-
+# validate, ADR-027). Neither needs AWS: init runs with -backend=false, so the
+# S3 state is never contacted, and this job holds no secret, no id-token
+# permission and no AWS credential. That is what lets it run on a fork's PR.
+# `terraform plan` in CI is a separate, queued item (todo.md) because it needs
+# an OIDC role and a policy for what a public plan log may print.
+#
+# scripts/verify.mjs runs the same three commands before a push. Change one,
+# change both.
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Terraform fmt and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra/terraform
+    env:
+      # The one home of the CI Terraform version, as setup-trivy is for Trivy.
+      # versions.tf requires >= 1.10.0 (S3-native locking); this pins what CI
+      # actually runs. Bump by hand alongside the version people run locally.
+      TERRAFORM_VERSION: 1.17.2
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The wrapper re-prints stdout as step outputs; nothing here reads them,
+      # and plain output keeps the log identical to a local run.
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: terraform fmt -check
+        run: terraform fmt -check -recursive -diff
+
+      # -lockfile=readonly: init fails rather than quietly adding hashes, so a
+      # lock file generated for one platform only (no linux_amd64 entry) is a
+      # red check, not a lock file this runner silently disagrees with.
+      - name: terraform init (no backend)
+        run: terraform init -backend=false -lockfile=readonly
+
+      - name: terraform validate
+        run: terraform validate

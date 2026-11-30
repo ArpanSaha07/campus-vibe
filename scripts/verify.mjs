@@ -24,6 +24,11 @@
  *
  * .github/workflows/_backend.yml: ./mvnw -B verify.
  *
+ * .github/workflows/_terraform.yml: terraform fmt -check, init -backend=false
+ * -lockfile=readonly, validate — when infra/terraform/ changed. Skipped, with a
+ * note, on a machine with no terraform: CI still enforces it, and a teammate
+ * who never touches infrastructure should not need it to push.
+ *
  * WHAT IT RUNS THAT CI DOES NOT
  *
  * The hook guards (scripts/hooks/*.test.mjs), and deliberately. A PreToolUse
@@ -50,6 +55,7 @@
  *   node scripts/verify.mjs --frontend      # frontend only
  *   node scripts/verify.mjs --backend       # backend only
  *   node scripts/verify.mjs --hooks         # the PreToolUse hook guards only
+ *   node scripts/verify.mjs --terraform     # terraform fmt + validate only
  *   node scripts/verify.mjs --all           # everything
  *   node scripts/verify.mjs --full          # backend integration suites too
  *   node scripts/verify.mjs --base <ref>    # detect changes against <ref>
@@ -58,12 +64,14 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const FRONTEND = join(REPO, "frontend");
 const BACKEND = join(REPO, "backend");
+const TERRAFORM_ROOT = join(REPO, "infra", "terraform");
 const WIN = process.platform === "win32";
 
 // ---------------------------------------------------------------------------
@@ -111,14 +119,19 @@ const HOOK_PATHS = [
   ".claude/settings.json",
 ];
 
+// Same globs as the `terraform` filter in branch-checks.yml and ci.yml.
+const TERRAFORM_PATHS = ["infra/terraform/", ".github/workflows/_terraform.yml"];
+
 function selectComponents() {
-  if (has("--all")) return { frontend: true, backend: true, hooks: true, why: "--all" };
+  const none = { frontend: false, backend: false, hooks: false, terraform: false };
+  if (has("--all")) return { frontend: true, backend: true, hooks: true, terraform: true, why: "--all" };
   if (has("--frontend") && has("--backend")) {
-    return { frontend: true, backend: true, hooks: false, why: "--frontend --backend" };
+    return { ...none, frontend: true, backend: true, why: "--frontend --backend" };
   }
-  if (has("--frontend")) return { frontend: true, backend: false, hooks: false, why: "--frontend" };
-  if (has("--backend")) return { frontend: false, backend: true, hooks: false, why: "--backend" };
-  if (has("--hooks")) return { frontend: false, backend: false, hooks: true, why: "--hooks" };
+  if (has("--frontend")) return { ...none, frontend: true, why: "--frontend" };
+  if (has("--backend")) return { ...none, backend: true, why: "--backend" };
+  if (has("--hooks")) return { ...none, hooks: true, why: "--hooks" };
+  if (has("--terraform")) return { ...none, terraform: true, why: "--terraform" };
 
   const base = valueOf("--base") ?? "origin/main";
   const files = changedFiles(base);
@@ -128,16 +141,18 @@ function selectComponents() {
       frontend: true,
       backend: true,
       hooks: true,
+      terraform: true,
       why: `no usable base (${base}); running everything`,
     };
   }
   if (files.some((f) => f.startsWith(".github/workflows/"))) {
-    return { frontend: true, backend: true, hooks: true, why: "workflows changed" };
+    return { frontend: true, backend: true, hooks: true, terraform: true, why: "workflows changed" };
   }
   return {
     frontend: files.some((f) => f.startsWith("frontend/")),
     backend: files.some((f) => f.startsWith("backend/")),
     hooks: files.some((f) => HOOK_PATHS.some((p) => f.startsWith(p))),
+    terraform: files.some((f) => TERRAFORM_PATHS.some((p) => f.startsWith(p))),
     why: `${files.length} file(s) changed vs ${base}`,
   };
 }
@@ -353,6 +368,69 @@ function verifyHooks() {
 }
 
 // ---------------------------------------------------------------------------
+// Terraform
+//
+// Mirrors _terraform.yml: fmt -check, init without a backend, validate. No AWS
+// access, so nothing here can touch the state or the account.
+// ---------------------------------------------------------------------------
+
+/**
+ * PATH first, then where winget puts it on Windows: a shell started before the
+ * install has no PATH entry for it, which cost a session on 2026-11-29.
+ */
+function resolveTerraform() {
+  // One string under a shell on Windows, never args plus shell (DEP0190; see run()).
+  const probe = WIN
+    ? spawnSync("terraform version", { encoding: "utf8", shell: true })
+    : spawnSync("terraform", ["version"], { encoding: "utf8" });
+  if (probe.status === 0) return "terraform";
+  if (WIN && process.env.LOCALAPPDATA) {
+    const winget = join(
+      process.env.LOCALAPPDATA,
+      "Microsoft/WinGet/Packages/Hashicorp.Terraform_Microsoft.Winget.Source_8wekyb3d8bbwe/terraform.exe",
+    );
+    if (existsSync(winget)) return winget;
+  }
+  return null;
+}
+
+function verifyTerraform() {
+  const terraform = resolveTerraform();
+  if (!terraform) {
+    // Not a failure: CI runs this regardless, and pushing should not require a
+    // tool only infrastructure changes need. Said loudly so it is not mistaken
+    // for a pass.
+    results.push({
+      name: "terraform",
+      ok: true,
+      skipped: true,
+      seconds: "0.0",
+      note: "skipped - terraform not installed; CI still runs fmt and validate",
+    });
+    return;
+  }
+
+  // Its own data directory, never infra/terraform/.terraform. That one is
+  // initialised against the real S3 backend for plan and apply; `init
+  // -backend=false` over it would be a second, different initialisation of the
+  // same folder. A fixed path under the OS temp dir keeps the provider download
+  // between runs, so only the first one waits for it.
+  const env = {
+    TF_DATA_DIR: join(tmpdir(), "campusvibe-verify-terraform"),
+    TF_IN_AUTOMATION: "1",
+    TF_INPUT: "0",
+  };
+
+  run("terraform fmt", terraform, ["fmt", "-check", "-recursive", "-diff"], { cwd: TERRAFORM_ROOT, env });
+  // Same as CI: a lock file missing a platform's hash fails here, not later.
+  const initOk = run("terraform init", terraform, ["init", "-backend=false", "-lockfile=readonly"], {
+    cwd: TERRAFORM_ROOT,
+    env,
+  });
+  if (initOk) run("terraform validate", terraform, ["validate"], { cwd: TERRAFORM_ROOT, env });
+}
+
+// ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
 
@@ -361,12 +439,17 @@ const picked = selectComponents();
 console.log("CampusVibe local CI parity");
 console.log(`  components: ${picked.why}`);
 console.log(
-  `  running:    ${[picked.frontend && "frontend", picked.backend && "backend", picked.hooks && "hooks"]
+  `  running:    ${[
+    picked.frontend && "frontend",
+    picked.backend && "backend",
+    picked.hooks && "hooks",
+    picked.terraform && "terraform",
+  ]
     .filter(Boolean)
     .join(" + ") || "nothing"}`,
 );
 
-if (!picked.frontend && !picked.backend && !picked.hooks) {
+if (!picked.frontend && !picked.backend && !picked.hooks && !picked.terraform) {
   console.log("\nNothing to verify.");
   process.exit(0);
 }
@@ -374,13 +457,15 @@ if (!picked.frontend && !picked.backend && !picked.hooks) {
 // First: milliseconds, no toolchain, and it decides nothing else — the same
 // argument the migration lint makes for running ahead of the backend build.
 if (picked.hooks) verifyHooks();
+// Seconds once the provider is cached, and independent of the rest.
+if (picked.terraform) verifyTerraform();
 if (picked.frontend) await verifyFrontend();
 if (picked.backend) verifyBackend();
 
 console.log(`\n${"\u2550".repeat(64)}\nSummary\n`);
 const width = Math.max(12, ...results.map((r) => r.name.length + 2));
 for (const r of results) {
-  const status = r.ok ? "pass" : "FAIL";
+  const status = r.skipped ? "skip" : r.ok ? "pass" : "FAIL";
   console.log(
     `  ${r.name.padEnd(width, ".")} ${status.padEnd(5)} ${r.seconds.padStart(6)}s` +
       (r.note ? `  ${r.note}` : ""),

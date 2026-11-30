@@ -1,6 +1,6 @@
 # Planner retrieval honours the topic and the day a prompt names
 
-**Status:** shipped (uncommitted, 2026-11-26) · **Date:** 2026-11-26
+**Status:** shipped · **Date:** 2026-11-26
 
 ## Goal
 

@@ -25,6 +25,13 @@
   ],
 
   "docs": {
+    "terraform.md": {
+      "covers": "Terraform in infra/terraform: what is imported, the S3 state, what is deliberately not modelled, the terraform half of the AWS guard, and the fmt and validate checks in CI",
+      "paths": [
+        "infra/terraform/",
+        ".github/workflows/_terraform.yml"
+      ]
+    },
     "instagram-import.md": {
       "covers": "The Instagram auto-import: fetch, Claude extraction, publish rules, duplicates, club linking, source links and posters, the admin's N and Import now, a club's own connection and Import now",
       "paths": [
@@ -280,6 +287,7 @@
       "reason": "The account it names, the deployed shape it describes, the S3 baseline a new bucket has to match, and the hook that enforces all of it",
       "paths": [
         "scripts/hooks/guard-aws.mjs",
+        "infra/terraform/",
         "backend/src/main/java/com/campusvibe/s3/",
         "backend/src/main/resources/application-prod.yml",
         "docker/Dockerrun.aws.json",
