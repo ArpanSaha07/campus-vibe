@@ -4,7 +4,7 @@
 **Code as of:** `7ec2397` plus the uncommitted Terraform checks in CI ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)), re-read 2026-11-30 for *The guard* and *In CI*
 **Authors:** Claude (Opus 5.5), with Arpan reviewing the plan and approving the apply
 **State:** ✅ **Live for one resource group.** `campusvibe-prod-media` is imported; a re-plan after the apply reported *No changes*.
-**Decision:** [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md) (Accepted) · **Spec:** [2026-11-29-terraform-foundation](../specs/2026-11-29-terraform-foundation.md) · **Guide:** [adoption guide](../CampusVibe_Terraform_Adoption_Guide.md)
+**Decision:** [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md) (Accepted) · **Spec:** [2026-11-29-terraform-foundation](../specs/2026-11-29-terraform-foundation.md)
 
 ## What it does
 
@@ -115,7 +115,7 @@ Arpan's and never run in CI (ADR-027).
 
 ## What is next
 
-In the guide's order, one group per unit: IAM roles and the instance profile,
+In the import order ADR-027 sets, one group per unit: IAM roles and the instance profile,
 then `campusvibe-database-sg`, then RDS (`prevent_destroy`, `ignore_changes` on
 the self-managed password), then CloudFront with a `us-east-1` provider alias.
 `plan` in CI comes when Arpan picks its role, designed around what a public plan

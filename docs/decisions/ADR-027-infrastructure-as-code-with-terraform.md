@@ -56,7 +56,7 @@ rule file contradict the account, and it cannot detect drift at all.
 ## Decision
 
 Option A. Adoption is import-first, one resource group at a time, in the
-order of the [adoption guide](../CampusVibe_Terraform_Adoption_Guide.md): S3,
+in this order: S3,
 IAM, security groups, RDS, Elastic Beanstalk, then networking if ever. The
 first import, the media bucket, changed nothing but its `ManagedBy` tag.
 

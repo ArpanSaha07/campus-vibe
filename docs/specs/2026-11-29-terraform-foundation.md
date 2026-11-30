@@ -11,15 +11,15 @@ versioned S3 bucket, and `campusvibe-prod-media` is described in code and record
 in that state. A later `terraform plan` reports any console change to the bucket as
 drift. Nothing about the bucket's behaviour changes; the only change to it is the
 `ManagedBy` tag. Terraform commands that write to AWS are refused in a Claude
-session the same way a writing `aws` command is. This is the guide's Phase 1 plus
-the first step of its import order
-([`CampusVibe_Terraform_Adoption_Guide.md`](../CampusVibe_Terraform_Adoption_Guide.md)).
+session the same way a writing `aws` command is. This is the foundation plus
+the first step of the import order in
+[ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md).
 
 ## Out of scope
 
 - Every other resource: RDS, `campusvibe-database-sg`, the IAM roles, the Elastic
   Beanstalk application and environment, the RDS stop schedule, CloudFront, ACM,
-  the VPC. Each one is its own later unit, in the guide's import order.
+  the VPC. Each one is its own later unit, in that import order.
 - A dev or staging environment, and any new billable resource apart from the state
   bucket.
 - Terraform in GitHub Actions (fmt/validate/plan on PRs) and GitHub OIDC. That is

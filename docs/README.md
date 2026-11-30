@@ -154,7 +154,6 @@ Knowledge and work, but not implementation docs.
 |---|---|
 | [`STATUS.md`](STATUS.md) | Where the project is *now* — what is next, the blocking bugs, the traps, the last ten shipped. Printed at session start, refreshed by `/wrap-up`. Orient from this, not from `todo.md`. |
 | [`specs/`](specs/README.md) | One spec per feature, agreed before the code is written. |
-| [`CampusVibe_Terraform_Adoption_Guide.md`](CampusVibe_Terraform_Adoption_Guide.md) | Arpan's phased plan for bringing AWS under Terraform: the import order, the safety rules, the target CI shape. A plan; [`architecture/terraform.md`](architecture/terraform.md) records what exists. |
 | [`design-guidelines.md`](design-guidelines.md) | The *ticket stock* design direction — colour tokens, typography, the perforation device. Cited from `globals.css` and `EventCard.tsx`; binding on all UI work. |
 | [`TODO/todo.md`](TODO/todo.md) | The backlog, P0–P3. Not knowledge — work. |
 | [`bugs/bugs.md`](bugs/bugs.md) · [`fixed_bugs.md`](bugs/fixed_bugs.md) | The defect log. Evidence standard for the whole `docs/` tree: claims cite `file:line`. |

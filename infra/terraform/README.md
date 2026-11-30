@@ -2,10 +2,8 @@
 
 The AWS resources CampusVibe runs on, as code. Application builds and deploys
 stay in GitHub Actions and `scripts/package-eb.mjs`; this folder describes the
-infrastructure underneath. Why Terraform, and the rules that come with it:
+infrastructure underneath. Why Terraform, the rules that come with it and the order resources are adopted in:
 [ADR-027](../../docs/decisions/ADR-027-infrastructure-as-code-with-terraform.md).
-The order resources are adopted in:
-[the adoption guide](../../docs/CampusVibe_Terraform_Adoption_Guide.md).
 
 ## What Terraform manages
 
