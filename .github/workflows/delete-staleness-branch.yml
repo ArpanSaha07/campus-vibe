@@ -1,0 +1,58 @@
+name: Delete merged docs refresh branch
+
+# Deletes a `docs/staleness-*` branch once its PR is merged, and nothing else.
+#
+# The scheduled docs refresh opens one dated branch per run
+# (docs/staleness-YYYY-MM-DD). Arpan chose, 2026-11-30, to delete only those
+# on merge rather than turn on the repository-wide "Automatically delete head
+# branches" setting, which would also delete every feature branch.
+#
+#   merged, head docs/staleness-2026-11-30   -> branch deleted
+#   merged, head fix/integration-tests       -> job skipped, branch kept
+#   closed unmerged, head docs/staleness-*   -> job skipped, branch kept
+#   head on a fork                           -> job skipped (not ours to delete)
+#
+# Runs from the copy of this file in the merge result, so it acts only on PRs
+# into a branch that already holds it. main and develop cannot be deleted by
+# it in any case: their rulesets carry a `deletion` rule.
+#
+# NEVER NAME ANYTHING HERE `CI`. A required status check is matched by name,
+# and `CI` is the one context the rulesets require (see ci.yml's header).
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  # Deleting a ref is a contents write. Nothing is checked out.
+  contents: write
+
+jobs:
+  delete-branch:
+    name: Delete docs/staleness branch
+    if: >-
+      github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'docs/staleness-') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # The branch name reaches the shell through env:, never `${{ }}` in run:,
+      # because whoever pushes the branch chooses it.
+      - name: Delete the head branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+          # 422 means the ref is already gone (deleted by hand); not a failure.
+          if out=$(gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$BRANCH" 2>&1); then
+            echo "Deleted $BRANCH"
+          elif grep -q "Reference does not exist" <<<"$out"; then
+            echo "$BRANCH was already deleted"
+          else
+            echo "$out" >&2
+            exit 1
+          fi

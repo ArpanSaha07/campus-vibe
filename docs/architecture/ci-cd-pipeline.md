@@ -848,6 +848,31 @@ The logic is a script rather than inline shell so `node --test
 scripts/pr-checks.test.mjs` proves it locally. Title and body reach it through
 `env:`, never `${{ }}` in a `run:` block: both are written by whoever opens the PR.
 
+### `.github/workflows/delete-staleness-branch.yml`
+
+Added 2026-11-30. When a PR closes merged and its head is a `docs/staleness-*`
+branch in this repository, one job deletes that branch with
+`gh api -X DELETE repos/…/git/refs/heads/<branch>`. Any other PR skips the job,
+so every other branch is kept. The scheduled docs refresh opens one dated
+branch per run, and Arpan chose to delete only those rather than turn on
+GitHub's repository-wide *Automatically delete head branches* setting
+(`delete_branch_on_merge`, still `false`), which would also delete feature
+branches he keeps.
+
+- **`contents: write` and nothing else**, with no checkout and no third-party
+  action, so there is no sha to pin. It is not a check and is never required,
+  and it must not be named `CI`.
+- **The branch name reaches the shell through `env:`**, because whoever pushes
+  a branch chooses its name.
+- **A ref that is already gone is a success.** GitHub answers `422 Reference
+  does not exist` when the branch was deleted by hand first, and the job reports
+  that instead of failing.
+- **It cannot delete `main` or `develop`.** The `docs/staleness-` prefix
+  excludes them, and both rulesets carry a `deletion` rule.
+- **It acts only after it is on the PR's base.** A `pull_request` run uses the
+  workflow file from the merge result, so a refresh PR into a branch that lacks
+  this file leaves its branch in place.
+
 ### `.github/workflows/claude-code-review.yml`
 
 Runs on PRs into `main` and `develop`, on `opened`, `ready_for_review` and
@@ -1316,6 +1341,12 @@ Ordered by value, each with the reason it has not been done. Tracked in
 ---
 
 ## Change log
+
+- **2026-11-30** — Merged `docs/staleness-*` branches delete themselves. New
+  `delete-staleness-branch.yml`, on `pull_request` `closed`, deletes the head
+  branch only when the PR merged and the branch starts with `docs/staleness-`.
+  The repository-wide auto-delete setting stays off. Unproved on GitHub until
+  the next refresh PR merges into a base that holds the file. Implementing agent.
 
 - **2026-11-29** — Terraform `fmt` and `validate` in CI
   ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)). New reusable
