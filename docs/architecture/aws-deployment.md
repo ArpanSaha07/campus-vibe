@@ -8,6 +8,14 @@
 Phases 2–6 — RDS, S3, Elastic Beanstalk, the Vercel/Cloudflare front, CI/CD —
 have **not been started**. Nothing of CampusVibe runs on AWS yet.
 
+> **2026-11-29 — the media bucket is managed by Terraform.**
+> `campusvibe-prod-media` and its public access, ownership and encryption
+> settings were imported into `infra/terraform/`, and the only change was
+> `ManagedBy` going from `Manual` to `Terraform`. A state bucket,
+> `campusvibe-tfstate-<account>`, was created by hand. Everything else is still
+> console-managed. [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md),
+> [`terraform.md`](terraform.md).
+
 > **2026-11-07 — no load balancer.** The API is served by CloudFront in front of
 > a single-instance environment ([ADR-017](../decisions/ADR-017-api-https-through-cloudfront-not-a-load-balancer.md)),
 > and production is paused. Every ALB statement below is history; the live

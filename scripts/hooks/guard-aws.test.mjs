@@ -82,6 +82,25 @@ const cases = [
   [BLOCK, "eb settings asking for Value", bash(`aws elasticbeanstalk describe-configuration-settings --query 'x[].[OptionName,Value]' ${P}`)],
   [BLOCK, "eb settings with no query at all", bash(`aws elasticbeanstalk describe-configuration-settings --application-name CampusVibe ${P}`)],
 
+  // ---- terraform: reads free, writes Arpan's (spec 2026-11-29) -----------
+  [ALLOW, "terraform fmt -check", bash("terraform fmt -check -recursive")],
+  [ALLOW, "terraform init with a backend file", bash("cd infra/terraform && terraform init -backend-config=backend.hcl")],
+  [ALLOW, "terraform validate", bash("terraform -chdir=infra/terraform validate")],
+  [ALLOW, "terraform plan -out", bash("terraform plan -out=tfplan")],
+  [ALLOW, "terraform state list", bash("terraform state list")],
+  [ALLOW, "terraform.exe by its full path", bash("/c/Users/x/AppData/Local/Microsoft/WinGet/Packages/Hashicorp.Terraform/terraform.exe plan")],
+  [ALLOW, "a command that only mentions terraform", bash("git status infra/terraform")],
+  [BLOCK, "terraform apply", bash("terraform apply")],
+  [BLOCK, "terraform apply of a saved plan, behind cd", bash("cd infra/terraform && terraform apply tfplan")],
+  [BLOCK, "terraform destroy", bash("terraform -chdir=infra/terraform destroy -auto-approve")],
+  [BLOCK, "terraform import", bash("terraform import aws_s3_bucket.media campusvibe-prod-media")],
+  [BLOCK, "terraform state rm", bash("terraform state rm aws_s3_bucket.media")],
+  [BLOCK, "terraform force-unlock", bash("terraform force-unlock 1234")],
+  [BLOCK, "terraform test, which applies", bash("terraform test")],
+  [BLOCK, "terraform state pull, which prints state unmasked", bash("terraform state pull")],
+  [BLOCK, "terraform output -raw", bash("terraform output -raw db_password")],
+  [BLOCK, "terraform init -migrate-state", bash("terraform init -migrate-state")],
+
   // ---- refused: boto3, which never passes through a shell ----------------
   [BLOCK, "boto3 DeleteBucket", mcp(`r = await call_boto3(service_name="s3", operation_name="DeleteBucket")`)],
   [BLOCK, "boto3 building its operation name dynamically", mcp(`op = "X"\nr = await call_boto3(service_name="s3", operation_name=op)`)],

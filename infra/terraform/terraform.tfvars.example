@@ -1,0 +1,7 @@
+# Optional. Every variable has a default that matches production, so no
+# terraform.tfvars is needed today. Copy to terraform.tfvars (gitignored) only
+# to override one. Never put a secret here or in any committed file.
+#
+# aws_region        = "ca-central-1"
+# environment       = "Production"
+# media_bucket_name = "campusvibe-prod-media"

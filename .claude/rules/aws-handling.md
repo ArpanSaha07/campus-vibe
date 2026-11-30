@@ -1,6 +1,7 @@
 ---
 description: The CampusVibe AWS account — what a session may do unasked, what needs Arpan, and the shape of what is already deployed
 paths:
+  - "infra/terraform/**"
   - "backend/src/main/java/com/campusvibe/s3/**"
   - "backend/src/main/resources/application-prod.yml"
   - "docker/Dockerrun.aws.json"
@@ -23,6 +24,15 @@ never fall back to `default`, which holds a dead static key and fails
 `InvalidClientTokenId`. Confirm with `aws sts get-caller-identity` before the
 first write of a session.
 
+**Terraform cannot use `campusvibe-admin` on Arpan's machine.**
+`~/.aws/credentials` holds a dead static key under the same name, and
+Terraform's Go SDK takes it over the SSO profile in `~/.aws/config`, failing
+`InvalidClientTokenId` while the `aws` CLI with the same profile works. Run
+Terraform with `AWS_PROFILE=AdministratorAccess-<account>`, the same SSO role
+with no static key, until Arpan deletes that credentials section. A `!` command
+does not reliably carry the session's pinned `AWS_PROFILE` either: name the
+profile in the command. Found 2026-11-29, first Terraform apply.
+
 Never request, create, display, store or commit AWS access keys.
 
 **One named exception —
@@ -32,22 +42,35 @@ console, never a session; the IAM user may only `ses:SendRawEmail` on the
 `campusvibe-mcgill.com` identity; the values live in two Elastic Beanstalk
 properties and nowhere else. It is not a precedent for any other key.
 
-**Two ways in, one rulebook.** The AWS CLI, and the aws-core MCP tool
-`aws___run_script`, which runs arbitrary boto3 and never passes through Bash.
-Everything below binds to both.
+**Three ways in, one rulebook.** The AWS CLI, the aws-core MCP tool
+`aws___run_script`, which runs arbitrary boto3 and never passes through Bash,
+and Terraform (`infra/terraform/`), which calls AWS through its own SDK.
+Everything below binds to all three. A Terraform apply is an infrastructure
+change like any other: a session plans, Arpan reads the plan and applies
+([ADR-027](../../docs/decisions/ADR-027-infrastructure-as-code-with-terraform.md)).
 
 ## What is already there
 
-- **Production is paused since 2026-11-07** to cut cost (first paused
-  2026-10-01, resumed in between): the Auto Scaling group is at 0/0/0 and
-  `campusvibe-prod-db` is stopped, so the environment reads Grey and the API
-  hangs about 30 s and answers a CloudFront 504 — expected, not a bug. RDS
-  starts itself after 7 days; the
-  EventBridge schedule `campusvibe-stop-rds-daily` (role
-  `CampusVibe-Scheduler-StopRDS`, stop-only) stops it again at 03:00 Toronto
-  daily. **Disable that schedule before resuming**, or it stops the live
-  database. Resume, re-stop and checks:
+- **Production is running** — confirmed by Arpan and read from the account
+  2026-11-29: `campusvibe-prod-db` is `available`, `CampusVibe-Backend-Prod` is
+  Green, and the EventBridge schedule `campusvibe-stop-rds-daily` (role
+  `CampusVibe-Scheduler-StopRDS`, stop-only, 03:00 Toronto) is **DISABLED**.
+  Keep it disabled while production runs, or it stops the live database.
+  Production has been paused twice to cut cost (2026-10-01 and 2026-11-07):
+  Auto Scaling group at 0/0/0, RDS stopped, the environment Grey and the API a
+  CloudFront 504 after about 30 s — expected while paused, not a bug. A stopped
+  RDS starts itself after 7 days, which is what the schedule is for. Pause,
+  resume and checks:
   [`pausing-production.md`](../../docs/architecture/pausing-production.md).
+- **What Terraform manages, since 2026-11-29:** `campusvibe-prod-media` and its
+  public access block, ownership controls and encryption, all tagged
+  `ManagedBy=Terraform` (`infra/terraform/s3.tf`). **Change those in code, never
+  in the console** — a console edit is drift the next apply reverts. Everything
+  else below is still hand-managed. State is in `campusvibe-tfstate-<account>`
+  (versioned, private, SSE-S3, `ManagedBy=Manual` on purpose: a state cannot
+  hold its own bucket); its name lives only in the gitignored `backend.hcl`.
+  Never import what Elastic Beanstalk creates (its service bucket, its instance
+  security group, its Elastic IP) — its own CloudFormation stack owns them.
 - **`campusvibe-prod-media`** — the media bucket, currently empty. Public access
   blocked on all four, `BucketOwnerEnforced`, SSE-S3 with bucket keys, no
   bucket policy, and **no CORS rule** — the `GET,PUT` one was deleted
@@ -180,15 +203,24 @@ closed: a service or verb it does not recognise is blocked, not waved through.
 A refusal is a stop-and-ask, never a thing to work around — once Arpan has
 approved the operation, `CAMPUSVIBE_ALLOW_AWS_WRITE=1` is the way through.
 **The hook reads that from its own process environment**, the one Claude Code
-was started in (`guard-aws.mjs:257`), so prefixing it to a command changes
+was started in (`guard-aws.mjs:337`), so prefixing it to a command changes
 nothing. For a one-off approved write, hand Arpan the exact command to run with
 `!` rather than asking him to restart with the bypass on for the whole session.
 **The S3 carve-out covers creating and configuring, not deleting:** every
 `delete-*` is refused, `delete-bucket-cors` included, which matches *deleting
 is still Arpan's* above.
+**Terraform:** `fmt`, `init`, `validate`, `plan`, `show`, `output`, `providers`,
+`graph`, `get`, `state list` and `state show` are free. `apply`, `destroy`,
+`import`, `refresh`, `test`, `taint`, `force-unlock`, every other `state`
+verb and `init -migrate-state` are refused, and so are `state pull`,
+`show -json` and `output -json`/`-raw`, which print sensitive values
+unmasked. **The hook watches Bash only — a `PowerShell` tool call is never
+judged**, `aws` or `terraform` alike. Never use that to get past a refusal;
+the fix is queued in `todo.md`.
 `AWS_PROFILE` is pinned for every tool call in `.claude/settings.local.json`,
 which is gitignored and exists only on Arpan's machine.
 
 An infrastructure change is recorded in
-[`docs/architecture/aws-deployment.md`](../../docs/architecture/aws-deployment.md).
-The bucket is tagged `ManagedBy=Manual`; nothing else tracks the drift.
+[`docs/architecture/aws-deployment.md`](../../docs/architecture/aws-deployment.md),
+and, for a Terraform-managed resource, in Git. `terraform plan` is the drift
+check for those; for every hand-managed resource, nothing tracks the drift.

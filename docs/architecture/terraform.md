@@ -1,0 +1,100 @@
+# Terraform — the AWS infrastructure as code
+
+**Date:** 2026-11-29 · **Branch:** `setup/terraform-integration`
+**Code as of:** b9435c5 *(plus the uncommitted `infra/terraform/` and `guard-aws.mjs` change this document describes)*
+**Authors:** Claude (Opus 5.5), with Arpan reviewing the plan and approving the apply
+**State:** ✅ **Live for one resource group.** `campusvibe-prod-media` is imported; a re-plan after the apply reported *No changes*.
+**Decision:** [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md) (Accepted) · **Spec:** [2026-11-29-terraform-foundation](../specs/2026-11-29-terraform-foundation.md) · **Guide:** [adoption guide](../CampusVibe_Terraform_Adoption_Guide.md)
+
+## What it does
+
+`infra/terraform/` is one Terraform root describing production in
+`ca-central-1`. Today it manages four resources, the media bucket and its three
+configuration resources, adopted from the console by `import` blocks
+(`imports.tf`). Everything else in the account is still hand-managed and
+recorded in [`rules/aws-handling.md`](../../.claude/rules/aws-handling.md).
+
+| File | Holds |
+|---|---|
+| `versions.tf` | Terraform `>= 1.10.0`, `hashicorp/aws ~> 6.0` (6.74.0 locked) |
+| `providers.tf` | Region from a variable; `default_tags` `Project`, `Environment`, `ManagedBy=Terraform`. No profile, no account id |
+| `backend.tf` | S3 backend, partial: key, region, `encrypt`, `use_lockfile`. The bucket name comes from the gitignored `backend.hcl` |
+| `s3.tf` | The media bucket (`prevent_destroy`), public access block, ownership controls, SSE-S3 with bucket keys |
+| `imports.tf` | The adoption record. Import blocks are no-ops once a resource is in state, and are kept as history |
+| `.terraform.lock.hcl` | Provider checksums for `windows_amd64`, `linux_amd64`, `darwin_arm64`, `darwin_amd64`, so a teammate or CI does not rewrite it |
+
+## Why it is shaped this way
+
+**Import, not recreate.** Production existed before Terraform. Writing
+equivalent resources and applying would have tried to create a second bucket
+under the same name. Import blocks (Terraform 1.5 and later) put the adoption
+in the plan, where it can be reviewed, rather than in an untracked
+`terraform import` command. The first apply read *4 imported, 0 added, 1
+changed, 0 destroyed*, and the one change was the `ManagedBy` tag.
+
+**The tag moved through `default_tags`, so the plan shows it twice.** `tags`
+loses `ManagedBy` because the resource no longer sets it, and `tags_all`, the
+effective set AWS receives, goes from `Manual` to `Terraform`. `Project` and
+`Environment` already matched the defaults and did not move.
+
+**What is deliberately not modelled on the bucket.** No CORS (ADR-010: no
+browser calls the bucket), no bucket policy, no versioning, no lifecycle. Each
+absence is written in `s3.tf` so nobody adds one as a tidy-up. Turning on
+versioning is a behaviour change with BUG-039 attached, not part of an import.
+The live encryption rule also carries `blocked_encryption_types = [SSE-C]`.
+Provider 6.74 reads it and showed no diff, so the configuration does not
+repeat it.
+
+**State in S3, and the state bucket outside the state.**
+`campusvibe-tfstate-<account>` was created by hand under the S3 carve-out:
+versioned, all four public access blocks, SSE-S3, `ManagedBy=Manual`. A state
+that managed its own bucket could plan to delete the place it is stored.
+Locking uses S3's native lockfile (`use_lockfile`, Terraform 1.10 and later), so
+there is no DynamoDB table. Versioning has already paid off once: the lock
+objects' versions showed that a failed apply never reached the backend.
+
+**Public repository.** State and saved plans hold every attribute in
+plaintext, so `*.tfstate*`, `*.tfplan`, `tfplan`, `*.tfvars` and `backend.hcl`
+are gitignored. The account id appears in no committed file:
+`backend.hcl.example` carries zeros, and the docs write `<account>`.
+
+**Elastic Beanstalk stays out.** The environment is run by EB's own
+CloudFormation stack (`awseb-e-…-stack`, holding the Auto Scaling group, the
+launch template, the instance security group and the Elastic IP), which costs
+nothing itself. Terraform's EB resource keeps all settings in one block, so its
+secret properties would reach the state and the plan with no way to ignore
+only them. The agreed direction is to keep the environment and its properties
+in EB, with Terraform managing what surrounds it. That split is awaiting its
+own ADR. Anything Terraform later points at EB's security group should look it
+up by EB's environment tag, never by a hard-coded id, so it survives a rebuild.
+
+## Running it
+
+See [`infra/terraform/README.md`](../../infra/terraform/README.md). Two
+machine-specific traps, both held in `rules/aws-handling.md`:
+
+- Run Terraform as `AWS_PROFILE=AdministratorAccess-<account>`, not
+  `campusvibe-admin`: a dead static key under that name in
+  `~/.aws/credentials` wins inside Terraform's SDK and fails
+  `InvalidClientTokenId`, while the CLI still works.
+- Terraform installed by winget is on `PATH` only for processes started after
+  the install.
+
+## The guard
+
+`scripts/hooks/guard-aws.mjs` judges `terraform` command lines as well as `aws`
+ones: reads free, applies and state edits refused, and `state pull`,
+`show -json` and `output -json`/`-raw` refused because they print sensitive
+values unmasked. 17 cases in `guard-aws.test.mjs`. It watches Bash only, and
+the PowerShell gap is queued in `todo.md`. The first apply ran from a session
+through a one-line exception for `terraform apply tfplan`, which Arpan approved
+explicitly and which was removed straight after. The test suite was re-run
+green.
+
+## What is next
+
+In the guide's order, one group per unit: IAM roles and the instance profile,
+then `campusvibe-database-sg`, then RDS (`prevent_destroy`, `ignore_changes` on
+the self-managed password), then CloudFront with a `us-east-1` provider alias.
+Terraform in CI comes after, designed around what a public plan log may show,
+with GitHub OIDC instead of a stored key.

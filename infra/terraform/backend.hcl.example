@@ -1,0 +1,7 @@
+# Copy to backend.hcl (gitignored) and fill in, then:
+#   terraform init -backend-config=backend.hcl
+#
+# The state bucket is campusvibe-tfstate-<account id>. The account id is kept
+# out of the repository, so look it up with:
+#   aws sts get-caller-identity --query Account --output text
+bucket = "campusvibe-tfstate-000000000000"

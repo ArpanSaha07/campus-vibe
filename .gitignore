@@ -12,5 +12,26 @@
 # .claude/settings.json is the shared one and IS committed.
 .claude/settings.local.json
 
+# Terraform (infra/terraform). State and saved plans hold every attribute in
+# plaintext, secrets included, and this repository is public. The state lives
+# in S3; nothing here should ever hold it. .terraform.lock.hcl IS committed.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+backend.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
 # Build output. scripts/package-eb.mjs writes the EB source bundle here.
 dist/
