@@ -5,7 +5,7 @@
 **Status:** ✅ Live — every rule described here is enforced by code that runs,
 and the club half was exercised against the running stack.
 
-**Code as of:** `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of `security/`, `clubadmin/` and `ProtectedRoute.tsx`; `security/` changed only in `ratelimit/` (the right-to-left `X-Forwarded-For` read), the social-links comments and `@Size` in `clubadmin/` are as below, and the invitation email-confirmation switch (`20b39bd`) is club-half behaviour, documented in [`club-administration.md`](club-administration.md); no role, grant or endpoint guard moved. Before that, `f7a4399`, re-stamped 2026-09-16: the club social links unit
+**Code as of:** `0edfd4b` — scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths; the one change is `SecurityFilterChainConfig` pulling `/api/v1/clubs/*/instagram` back to `authenticated()`, now in the URL-rules paragraph, and the admin-only list below gains the Instagram import endpoints (outside the mapped paths, read in `AdminInstagramController.java`); no role or grant moved. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of `security/`, `clubadmin/` and `ProtectedRoute.tsx`; `security/` changed only in `ratelimit/` (the right-to-left `X-Forwarded-For` read), the social-links comments and `@Size` in `clubadmin/` are as below, and the invitation email-confirmation switch (`20b39bd`) is club-half behaviour, documented in [`club-administration.md`](club-administration.md); no role, grant or endpoint guard moved. Before that, `f7a4399`, re-stamped 2026-09-16: the club social links unit
 touched `ClubCreationRequest*` for two extra JSON keys and a raised `@Size`, and
 changes no role, no club-scoped check and no endpoint guard — nothing this
 document covers moved. Before that, `95418a1` plus the uncommitted planner backend unit — re-read on
@@ -171,8 +171,9 @@ club-scoped endpoint asks one of them:
 
 **`security/SecurityFilterChainConfig.java`** — URL-level rules, evaluated in
 order. The shape that matters: a `permitAll` block makes `GET /api/v1/clubs/**`
-public, and four club sub-paths are pulled back to `authenticated()` *above* it
-— `/admins`, `/ownership-transfer`, `/audit-logs` and `/managed`. Everything not
+public, and five club sub-paths are pulled back to `authenticated()` *above* it
+— `/admins`, `/ownership-transfer`, `/audit-logs`, `/managed` and, since
+2026-11-26, `/instagram` (`:90`). Everything not
 listed falls through to `anyRequest().authenticated()`, which is why the
 club-scoped POST and DELETE methods need no line of their own. **The first rule
 permits `DispatcherType.ASYNC`** (`:60`): the planner reply is an `SseEmitter`,
@@ -243,10 +244,12 @@ grant would throw and take startup with it, so the runner checks first.
 
 ## Known deviations, gaps and blockers
 
-- **Admin-only endpoints, as of 2026-09-09:** the club-admin-request queue
+- **Admin-only endpoints, as of 2026-11-26:** the club-admin-request queue
   (list, approve, reject), the club-creation-request queue (list, approve,
-  reject), `POST /api/v1/clubs`, `PATCH /clubs/{clubId}/official-email`, and
-  `POST /api/v1/search/reindex`. Creating clubs from an admin surface is now
+  reject), `POST /api/v1/clubs`, `PATCH /clubs/{clubId}/official-email`,
+  `POST /api/v1/search/reindex`, and the Instagram import controls under
+  `/api/v1/admin/instagram` (read, `PUT /account-count`, `POST /import`;
+  class-level `hasRole('ADMIN')`, `AdminInstagramController.java:12`). Creating clubs from an admin surface is now
   built; managing users and moderating events are not, so the role is still
   narrower in practice than the model implies.
 - **Club creation is now gated on there being an administrator at all.** With

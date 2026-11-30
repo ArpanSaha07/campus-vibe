@@ -1,6 +1,6 @@
 # Connecting Elastic Beanstalk
 
-**Code as of:** `0f4e1df` (scheduled refresh 2026-11-26: re-read `11c9993..0f4e1df` of the mapped paths; only `docker/EB-DEPLOYMENT.md` changed, its runbook path and the planner `OPENAI_*` rows §4 already names) · **Account read:** 2026-09-15 · **Changed:** 2026-09-14/15 — §0 (partly), §1, §2, §4, §5 and §6 done; see the note below
+**Code as of:** `0edfd4b` (scheduled refresh 2026-11-30: `git diff 0f4e1df..0edfd4b` over the mapped paths (`deploy/eb/`, `package-eb.mjs`, `application-prod.yml`, `CorsConfig.java`, `bootstrap/`, `docker/EB-DEPLOYMENT.md`) is empty, so nothing this runbook describes changed; re-stamped only. Before that, `0f4e1df`, scheduled refresh 2026-11-26: re-read `11c9993..0f4e1df` of the mapped paths; only `docker/EB-DEPLOYMENT.md` changed, its runbook path and the planner `OPENAI_*` rows §4 already names) · **Account read:** 2026-09-15 · **Changed:** 2026-09-14/15 — §0 (partly), §1, §2, §4, §5 and §6 done; see the note below
 **Order:** 2 of 4 — after [`connecting-rds.md`](connecting-rds.md) §1–§5. The S3 and SES properties from [`connecting-s3.md`](connecting-s3.md) and [`connecting-ses.md`](connecting-ses.md) go in the same property pass.
 **Related:** guide §12–§19 in [`CampusVibe_AWS_Deployment_Guide.md`](CampusVibe_AWS_Deployment_Guide.md) · packaging in [`aws-deployment.md`](aws-deployment.md) · property reference in [`docker/EB-DEPLOYMENT.md`](../../docker/EB-DEPLOYMENT.md)
 
