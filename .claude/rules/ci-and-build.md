@@ -73,7 +73,9 @@ paths:
   the ITs passed here on a two-month-old MinIO image CI could no longer pull.
   Check a new image with an anonymous pull before trusting a green local run.
   (BUG-063, ADR-026)
-- **`scripts/verify.mjs` mirrors `_frontend.yml` and `_backend.yml`.** Change a
+- **`scripts/verify.mjs` mirrors `_frontend.yml`, `_backend.yml` and
+  `_terraform.yml`** (the last since 2026-11-29; with no local binary it
+  skips rather than fails, and CI still runs it). Change a
   workflow and the script together — the moment they drift, local green stops
   meaning CI green, which is the only thing the script is for.
 - **Plain `node scripts/verify.mjs` scopes itself to committed work.** It picks

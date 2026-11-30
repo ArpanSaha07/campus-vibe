@@ -36,12 +36,21 @@
  *     - put-bucket-policy and put-bucket-acl, and any write aimed at the
  *       Elastic Beanstalk service bucket.
  *
- * TWO ENTRY POINTS
+ * THREE ENTRY POINTS
  *
  * The AWS CLI through Bash, and the aws-core MCP tool aws___run_script, which
  * runs arbitrary boto3 and never passes through a shell. Both are matched. The
  * boto3 side reads operation_name= out of the source; code that builds an
  * operation name dynamically cannot be judged and is refused.
+ *
+ * And Terraform through Bash, which reaches AWS through its own SDK and so
+ * never looks like an `aws` call (spec 2026-11-29-terraform-foundation).
+ * Allowed: version, fmt, init, validate, plan, show, output, providers, graph,
+ * get, and state list/show — the commands that read. Refused: apply, destroy,
+ * import, refresh, taint, untaint, force-unlock, test (which applies), every
+ * other state subcommand, init -migrate-state/-force-copy (they write the
+ * backend), and state pull, show -json and output -json/-raw, which print
+ * sensitive values unmasked. Anything unrecognised is refused.
  *
  * KNOWN GAPS — read these before trusting it
  *
@@ -203,10 +212,20 @@ const VALUE_FLAGS = new Set([
   "--cli-binary-format",
 ]);
 
+/**
+ * A command line cut at ; && || | newline $( and backtick — INCLUDING inside
+ * quotes, on purpose. Quoted text can still execute (`bash -c '...; aws ...'`,
+ * `eval`, `"$(aws ...)"`), so a quote-aware split would wave those through.
+ * The cost is false positives: a quoted grep pattern such as
+ * "x|terraform (fmt|y" is cut into a fake `terraform (fmt` command and
+ * refused. Rephrase the pattern; never loosen this (2026-11-29).
+ */
+const segments = (command) => command.split(/\n|;|\|\||&&|\||\$\(|`/);
+
 /** Every `aws ...` invocation in a command line, split on shell separators. */
 function awsInvocations(command) {
   const found = [];
-  for (const segment of command.split(/\n|;|\|\||&&|\||\$\(|`/)) {
+  for (const segment of segments(command)) {
     const tokens = segment.trim().split(/\s+/).filter(Boolean);
     let i = 0;
     while (i < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[i])) i++; // VAR=x aws ...
@@ -226,6 +245,78 @@ function awsInvocations(command) {
     if (words.length === 2) found.push({ service: words[0], operation: words[1], raw: segment });
   }
   return found;
+}
+
+// -------------------------------------------------------- Terraform, via Bash
+
+const TF_READS = new Set([
+  "version",
+  "fmt",
+  "init",
+  "validate",
+  "plan",
+  "show",
+  "output",
+  "providers",
+  "graph",
+  "get",
+]);
+const TF_STATE_READS = new Set(["list", "show"]);
+
+/** Every `terraform ...` invocation: the subcommand and, for `state`, its verb. */
+function terraformInvocations(command) {
+  const found = [];
+  for (const segment of segments(command)) {
+    const tokens = segment.trim().split(/\s+/).filter(Boolean);
+    let i = 0;
+    while (i < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[i])) i++; // VAR=x terraform ...
+    const head = (tokens[i] ?? "").replace(/^["']|["']$/g, "");
+    // Case-insensitive on purpose: Windows resolves `Terraform.exe apply` too.
+    if (!/(^|[/\\])terraform(\.exe)?$/i.test(head)) continue;
+
+    const words = tokens.slice(i + 1).filter((t) => !t.startsWith("-")); // -chdir=… and flags
+    found.push({ sub: words[0] ?? "", verb: words[1] ?? "", raw: segment });
+  }
+  return found;
+}
+
+const TF_WHY =
+  "Terraform writes to AWS or to its state with this command. aws-handling.md\nputs every infrastructure change behind Arpan, told first: what changes,\nwhy, the cost, the security effect, and the exact command.";
+
+/** Returns null to allow, or {what, why, remedy} to refuse. */
+function judgeTerraform({ sub, verb, raw }) {
+  const unmasked = {
+    why: "It prints sensitive values unmasked. This repository is public and .claude/\nis committed, so a value read into context is one paste away from a push.",
+    remedy: "Use the plain form, which masks sensitive values.",
+  };
+
+  if (sub === "state") {
+    if (TF_STATE_READS.has(verb)) return null;
+    if (verb === "pull") return { what: "terraform state pull prints the whole state.", ...unmasked };
+    return {
+      what: `terraform state ${verb || "(no verb)"} edits or replaces state.`,
+      why: TF_WHY,
+      remedy: "Hand Arpan the exact command to run with ! after he has read the plan.",
+    };
+  }
+
+  if (sub === "show" && /(^|\s)-json\b/.test(raw)) return { what: "terraform show -json.", ...unmasked };
+  if (sub === "output" && /(^|\s)-(json|raw)\b/.test(raw)) return { what: "terraform output -json/-raw.", ...unmasked };
+  if (sub === "init" && /(^|\s)-(migrate-state|force-copy)\b/.test(raw)) {
+    return {
+      what: "terraform init -migrate-state/-force-copy writes the state backend.",
+      why: TF_WHY,
+      remedy: "Hand Arpan the exact command to run with !.",
+    };
+  }
+
+  if (TF_READS.has(sub)) return null;
+
+  return {
+    what: `terraform ${sub || "(no subcommand)"} is not one of the read-only commands.`,
+    why: TF_WHY,
+    remedy: "Run terraform plan, show Arpan the plan, and hand him the exact\ncommand to run with ! once he has read it.",
+  };
 }
 
 // ------------------------------------------------------------ boto3, via MCP
@@ -271,7 +362,13 @@ try {
 
   if (tool === "Bash") {
     const command = typeof input.command === "string" ? input.command : "";
-    if (!command.includes("aws")) allow();
+    if (!command.includes("aws") && !/terraform/i.test(command)) allow();
+
+    for (const invocation of terraformInvocations(command)) {
+      const verdict = judgeTerraform(invocation);
+      if (verdict) refuse(verdict.what, verdict.why, verdict.remedy);
+    }
+
     invocations = awsInvocations(command);
     profilePinned =
       Boolean(process.env.AWS_PROFILE) ||
