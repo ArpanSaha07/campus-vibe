@@ -22,8 +22,8 @@ the first step of the import order in
   the VPC. Each one is its own later unit, in that import order.
 - A dev or staging environment, and any new billable resource apart from the state
   bucket.
-- Terraform in GitHub Actions (fmt/validate/plan on PRs) and GitHub OIDC. That is
-  guide PR 6, and on a public repo it needs its own thinking about what a plan log
+- Terraform in GitHub Actions (fmt/validate/plan on PRs) and GitHub OIDC. That is a later
+  unit, and on a public repo it needs its own thinking about what a plan log
   prints.
 - Elastic Beanstalk secret properties: Arpan chose *decide later*. They block only
   the Elastic Beanstalk import.
