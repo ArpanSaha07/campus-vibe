@@ -4,7 +4,11 @@
 **`main` is governed by the `Protect main` ruleset; the pipeline is a real merge
 gate** · **these workflows deploy nothing — but Vercel does, outside them.**
 **Authors:** main session (pre-dates the agent team).
-**Code as of:** `bb49c9e` plus the S3Mock swap
+**Code as of:** `7ec2397` plus the uncommitted Terraform checks
+([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md), [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md))
+for the overview, the coarse-filtering exception, `ci.yml`, `branch-checks.yml`,
+`_terraform.yml` and `verify.mjs`, re-read 2026-11-30; no other section was
+re-read. Before that, `bb49c9e` plus the S3Mock swap
 ([spec](../specs/2026-11-24-s3mock-replaces-minio.md), [ADR-026](../decisions/ADR-026-s3mock-replaces-minio.md))
 for `_backend.yml`, `_docker.yml`, `_database.yml`, `docker-compose.yml` and
 `.env.example`, re-read 2026-11-25: the BUG-063 stopgap is reverted, so the PR
@@ -177,6 +181,7 @@ ci.yml            on: pull_request → main | merge_group | workflow_dispatch
 ├─ frontend       →   _frontend.yml  │ all four, in parallel,
 ├─ database       →   _database.yml  │ unless the change is docs-only
 ├─ docker         →   _docker.yml    ┘
+├─ terraform      →   _terraform.yml   only when infra/terraform/** changed
 └─ ci-success  ← named `CI`. THE required check. Require this and nothing else.
 
 branch-checks.yml on: push, branches-ignore main / dependabot / merge queue
@@ -185,7 +190,8 @@ branch-checks.yml on: push, branches-ignore main / dependabot / merge queue
 ├─ secret-scan    →   _secret-scan.yml
 ├─ backend        →   _backend.yml   (run-integration-tests: false)
 ├─ frontend       →   _frontend.yml
-└─ database       →   _database.yml  (run-migrate: false)
+├─ database       →   _database.yml  (run-migrate: false)
+└─ terraform      →   _terraform.yml
 
 codeql.yml        standalone, on main + PR + weekly. NOT part of the gate.
 trivy-weekly.yml  standalone, Mondays 08:00 UTC, scans develop. NOT the gate.
@@ -218,6 +224,15 @@ the frontend job on a backend change would never have caught API drift, because
 the frontend has no compile-time knowledge of the backend's types. That gap is
 closed separately by the contract test — see
 [`contracts/api-dto-fields.json`](#contractsapi-dto-fieldsjson--the-api-contract).
+
+**The one exception: the Terraform job** (Arpan, 2026-11-29). It runs on its own
+`infra` filter (`infra/terraform/**` and `_terraform.yml`), not on `code`. The
+objection above, that an incomplete glob skips a job and reports green, does not
+bite here because the Terraform root reads nothing outside its own directory: no
+modules, no `file()` of another path. The day one is added, the `infra` filter
+has to widen with it, and the comment on the job in `ci.yml` says so. Running it
+on every code PR instead would buy nothing: a backend change cannot make
+`infra/terraform/` misformatted or invalid.
 
 ### The trigger model: two workflows, two check names
 
@@ -330,7 +345,10 @@ run rather than a queue of superseded ones. `cancel-in-progress` is restricted t
 fails that merge.
 
 **Job `changes`** answers one question: did anything that is not documentation
-change? It has a single output, `code`.
+change? Its output is `code`. A second output, `infra`, added 2026-11-29, asks
+the narrower question of whether `infra/terraform/**` or `_terraform.yml`
+changed, and fails open the same way (`all=true` or an output that is not
+`false` both give `true`).
 
 - Step `force` detects the two events where change detection cannot be trusted —
   `workflow_dispatch` and `merge_group`, neither of which gives paths-filter a
@@ -361,7 +379,7 @@ by hand.
 
 ```yaml
 if: always()
-needs: [changes, secret-scan, backend, frontend, database, docker]
+needs: [changes, secret-scan, backend, frontend, database, docker, terraform]
 steps:
   - name: Fail if any component failed or was cancelled
     if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
@@ -400,7 +418,8 @@ the PR lookup ends in `|| echo 0` so an API failure runs the checks instead of
 skipping them.
 
 Calls `_backend.yml` with `run-integration-tests: false` and `_database.yml` with
-`run-migrate: false`. Never calls `_docker.yml`. Nothing here may be named `CI`.
+`run-migrate: false`, and `_terraform.yml` as the PR does, since it is already
+under a minute. Never calls `_docker.yml`. Nothing here may be named `CI`.
 
 ### `.github/workflows/_secret-scan.yml`
 
@@ -448,6 +467,31 @@ Lint has been **blocking since 2026-08-05**. The build step sets
 `NEXT_PUBLIC_API_URL` and an empty `NEXT_PUBLIC_GOOGLE_CLIENT_ID` only so the
 build is deterministic in CI; the real Docker build passes them as build args
 (BUG-004).
+
+### `.github/workflows/_terraform.yml`
+
+Added 2026-11-29 ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)).
+One job, `Terraform fmt and validate`, in `infra/terraform`: `fmt -check
+-recursive -diff`, then `init -backend=false -lockfile=readonly`, then
+`validate`.
+
+**It touches no AWS, and that is the design, not a stage.** `-backend=false`
+means the S3 state bucket is never contacted, so the job has no secret, no
+`id-token: write` and no credential, only `contents: read`. That is what lets it
+run on a fork's PR in a public repository. `plan` needs an OIDC role and a rule
+for what a public log may print ([ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md)),
+so it is a separate item in `todo.md`; applies are Arpan's and never in CI.
+
+- **`-lockfile=readonly`** makes init fail instead of quietly adding hashes. A
+  lock file regenerated on one platform only would otherwise pass here while
+  disagreeing with what is committed. The lock file carries `linux_amd64`,
+  `windows_amd64` and both darwin hashes for this reason.
+- **The version, 1.17.2, is pinned in `TERRAFORM_VERSION`**, its one home in
+  CI, as `setup-trivy` is for Trivy. `versions.tf` only requires `>= 1.10.0`;
+  the pin is what CI actually runs. Bumped by hand, like the gitleaks version.
+- **`hashicorp/setup-terraform` is pinned to a commit sha**, like every action
+  here, with `terraform_wrapper: false`: the wrapper re-prints stdout as step
+  outputs nothing reads, and plain output keeps the log identical to a local run.
 
 ### `scripts/verify.mjs` + `.githooks/pre-push` — the same checks, before the push
 
@@ -499,6 +543,16 @@ on the migration lint's argument — milliseconds, no toolchain, gates nothing.
 Worth the cost because the failure is silent: a hook that stops refusing does
 not error, the session simply proceeds, and the first sign is an AWS operation
 that should have been blocked.
+
+A fourth component was added 2026-11-29: the Terraform checks (`--terraform`,
+also in `--all`), selected when `infra/terraform/` or `_terraform.yml` changes.
+They are the same three commands as `_terraform.yml`, with two local
+differences. Init writes to a throwaway `TF_DATA_DIR` in the OS temp directory,
+so it never re-initialises `infra/terraform/.terraform`, which is set up against
+the real S3 backend for `plan`. And a machine with no binary (on `PATH`, or at
+the winget install path the script also probes) gets a *skip* line, not a
+failure: a frontend contributor should not need Terraform to push, and CI still
+runs the check.
 
 The backend tier starts with **migration lint**, ahead of the JDK check so it
 still runs on a machine with no Java, and a failure there skips the Maven build
@@ -1265,6 +1319,14 @@ Ordered by value, each with the reason it has not been done. Tracked in
 ---
 
 ## Change log
+
+- **2026-11-29** — Terraform `fmt` and `validate` in CI
+  ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)). New reusable
+  `_terraform.yml`, called by `ci.yml` behind a new `infra` filter and inside
+  `ci-success`, and by `branch-checks.yml`; `verify.mjs` gained the Terraform
+  component. No AWS access and no secret; `plan` is queued in `todo.md`.
+  Proved locally (a misformatted `s3.tf` fails the check); unproved on GitHub
+  until the branch's PR runs. Implementing agent.
 
 - **2026-11-23** — A teammate's PRs target `develop`
   ([spec](../specs/2026-11-23-teammate-pr-workflow.md)). `ci.yml` and

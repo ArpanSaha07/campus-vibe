@@ -203,7 +203,7 @@ closed: a service or verb it does not recognise is blocked, not waved through.
 A refusal is a stop-and-ask, never a thing to work around — once Arpan has
 approved the operation, `CAMPUSVIBE_ALLOW_AWS_WRITE=1` is the way through.
 **The hook reads that from its own process environment**, the one Claude Code
-was started in (`guard-aws.mjs:337`), so prefixing it to a command changes
+was started in (`guard-aws.mjs:348`), so prefixing it to a command changes
 nothing. For a one-off approved write, hand Arpan the exact command to run with
 `!` rather than asking him to restart with the bypass on for the whole session.
 **The S3 carve-out covers creating and configuring, not deleting:** every
@@ -217,6 +217,14 @@ verb and `init -migrate-state` are refused, and so are `state pull`,
 unmasked. **The hook watches Bash only — a `PowerShell` tool call is never
 judged**, `aws` or `terraform` alike. Never use that to get past a refusal;
 the fix is queued in `todo.md`.
+**The hook splits a command on `|`, `;`, `&&`, newlines and `$(` even inside
+quotes, on purpose** (`guard-aws.mjs`, `segments`): a quote-aware split let
+`bash -c 'true; terraform apply'` and `echo "$(terraform apply)"` through, and
+a case-sensitive match missed `Terraform.exe apply`, which Windows runs. Three
+test cases hold that. The cost is false refusals: a quoted `grep` pattern like
+`"x|terraform fmt"`, or a heredoc whose prose has a line starting with
+`terraform`, is judged as a terraform command. Rephrase the pattern, or put the
+text in a file and run the file. Found 2026-11-29, Terraform CI unit.
 `AWS_PROFILE` is pinned for every tool call in `.claude/settings.local.json`,
 which is gitignored and exists only on Arpan's machine.
 

@@ -212,10 +212,20 @@ const VALUE_FLAGS = new Set([
   "--cli-binary-format",
 ]);
 
+/**
+ * A command line cut at ; && || | newline $( and backtick — INCLUDING inside
+ * quotes, on purpose. Quoted text can still execute (`bash -c '...; aws ...'`,
+ * `eval`, `"$(aws ...)"`), so a quote-aware split would wave those through.
+ * The cost is false positives: a quoted grep pattern such as
+ * "x|terraform (fmt|y" is cut into a fake `terraform (fmt` command and
+ * refused. Rephrase the pattern; never loosen this (2026-11-29).
+ */
+const segments = (command) => command.split(/\n|;|\|\||&&|\||\$\(|`/);
+
 /** Every `aws ...` invocation in a command line, split on shell separators. */
 function awsInvocations(command) {
   const found = [];
-  for (const segment of command.split(/\n|;|\|\||&&|\||\$\(|`/)) {
+  for (const segment of segments(command)) {
     const tokens = segment.trim().split(/\s+/).filter(Boolean);
     let i = 0;
     while (i < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[i])) i++; // VAR=x aws ...
@@ -256,11 +266,12 @@ const TF_STATE_READS = new Set(["list", "show"]);
 /** Every `terraform ...` invocation: the subcommand and, for `state`, its verb. */
 function terraformInvocations(command) {
   const found = [];
-  for (const segment of command.split(/\n|;|\|\||&&|\||\$\(|`/)) {
+  for (const segment of segments(command)) {
     const tokens = segment.trim().split(/\s+/).filter(Boolean);
     let i = 0;
     while (i < tokens.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(tokens[i])) i++; // VAR=x terraform ...
     const head = (tokens[i] ?? "").replace(/^["']|["']$/g, "");
+    // Case-insensitive on purpose: Windows resolves `Terraform.exe apply` too.
     if (!/(^|[/\\])terraform(\.exe)?$/i.test(head)) continue;
 
     const words = tokens.slice(i + 1).filter((t) => !t.startsWith("-")); // -chdir=… and flags

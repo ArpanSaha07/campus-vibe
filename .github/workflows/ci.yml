@@ -93,6 +93,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.decide.outputs.code }}
+      infra: ${{ steps.decide.outputs.infra }}
 
     steps:
       - name: Checkout repository
@@ -139,6 +140,12 @@ jobs:
               - '!.vscode/**'
               - '!LICENSE'
               - '!.gitattributes'
+            # Narrower than `code` on purpose: the Terraform checks have nothing
+            # to say about a backend or frontend change, and need no AWS access
+            # to say it about this one.
+            infra:
+              - 'infra/terraform/**'
+              - '.github/workflows/_terraform.yml'
 
       - name: Combine
         id: decide
@@ -155,9 +162,16 @@ jobs:
             echo "code=false" | tee -a "$GITHUB_OUTPUT"
             echo "Documentation-only change: no build, test or image job will run."
           fi
+          # Same fail-open rule for the Terraform checks.
+          if [ "$ALL" = "true" ] || [ "$INFRA" != "false" ]; then
+            echo "infra=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "infra=false" | tee -a "$GITHUB_OUTPUT"
+          fi
         env:
           ALL: ${{ steps.force.outputs.all }}
           CODE: ${{ steps.filter.outputs.code }}
+          INFRA: ${{ steps.filter.outputs.infra }}
 
   # ---------------------------------------------------------------------------
   # Runs whatever changed, including on a docs-only PR: a leaked credential is
@@ -200,6 +214,19 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     uses: ./.github/workflows/_docker.yml
 
+  # fmt and validate for infra/terraform. Its own filter, not `code` — the one
+  # per-component scope on this merge gate (Arpan, spec 2026-11-29-terraform-
+  # ci-fmt-validate). The usual objection, that an incomplete glob skips a job
+  # and reports green, does not hold here: the Terraform root reads nothing
+  # outside infra/terraform/ (no modules, no file() of another path). Add a
+  # module or a file reference elsewhere and widen the `infra` filter with it.
+  # No plan and no AWS access — see _terraform.yml for why.
+  terraform:
+    name: Terraform
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    uses: ./.github/workflows/_terraform.yml
+
   # ---------------------------------------------------------------------------
   # THE required status check — the `CI` context named in the `Protect main`
   # and `Protect develop` rulesets. Require this one, and only this one.
@@ -212,7 +239,7 @@ jobs:
   ci-success:
     name: CI
     if: always()
-    needs: [changes, secret-scan, backend, frontend, database, docker]
+    needs: [changes, secret-scan, backend, frontend, database, docker, terraform]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -224,6 +251,7 @@ jobs:
           echo "frontend:    ${{ needs.frontend.result }}"
           echo "database:    ${{ needs.database.result }}"
           echo "docker:      ${{ needs.docker.result }}"
+          echo "terraform:   ${{ needs.terraform.result }}"
 
       - name: Fail if any component failed or was cancelled
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

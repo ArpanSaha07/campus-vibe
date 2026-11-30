@@ -35,3 +35,7 @@ terraform.rc
 
 # Build output. scripts/package-eb.mjs writes the EB source bundle here.
 dist/
+
+.codex/
+.agents/
+/AGENTS.md

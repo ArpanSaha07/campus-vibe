@@ -49,6 +49,11 @@ Stop if a plan shows `-/+` (replace) or `-` (destroy) on anything you did not
 mean to remove. `prevent_destroy` guards the media bucket, but not every
 resource will have it.
 
+CI runs `fmt -check` and `validate` on every pull request that touches this
+folder (`.github/workflows/_terraform.yml`, no AWS access), and
+`node scripts/verify.mjs --terraform` runs the same before a push. CI does not
+run `plan` yet, and never runs `apply`.
+
 In a Claude Code session, `scripts/hooks/guard-aws.mjs` allows `fmt`, `init`,
 `validate`, `plan`, `show` and `output` and refuses `apply`, `destroy`,
 `import` and state edits. Those are run by a person, after reading the plan.

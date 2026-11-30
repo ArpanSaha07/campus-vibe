@@ -1,7 +1,7 @@
 # Terraform — the AWS infrastructure as code
 
 **Date:** 2026-11-29 · **Branch:** `setup/terraform-integration`
-**Code as of:** b9435c5 *(plus the uncommitted `infra/terraform/` and `guard-aws.mjs` change this document describes)*
+**Code as of:** `7ec2397` plus the uncommitted Terraform checks in CI ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)), re-read 2026-11-30 for *The guard* and *In CI*
 **Authors:** Claude (Opus 5.5), with Arpan reviewing the plan and approving the apply
 **State:** ✅ **Live for one resource group.** `campusvibe-prod-media` is imported; a re-plan after the apply reported *No changes*.
 **Decision:** [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md) (Accepted) · **Spec:** [2026-11-29-terraform-foundation](../specs/2026-11-29-terraform-foundation.md) · **Guide:** [adoption guide](../CampusVibe_Terraform_Adoption_Guide.md)
@@ -63,10 +63,13 @@ CloudFormation stack (`awseb-e-…-stack`, holding the Auto Scaling group, the
 launch template, the instance security group and the Elastic IP), which costs
 nothing itself. Terraform's EB resource keeps all settings in one block, so its
 secret properties would reach the state and the plan with no way to ignore
-only them. The agreed direction is to keep the environment and its properties
-in EB, with Terraform managing what surrounds it. That split is awaiting its
-own ADR. Anything Terraform later points at EB's security group should look it
-up by EB's environment tag, never by a hard-coded id, so it survives a rebuild.
+only them. And a Terraform-managed environment would be a second owner on top
+of EB's stack: every apply becomes an EB stack update, while EB, deploys and
+the console keep rewriting the same settings. So the environment and its
+properties stay in EB, and Terraform manages what surrounds it
+([ADR-027, amendment 2026-11-29](../decisions/ADR-027-infrastructure-as-code-with-terraform.md#amendment-2026-11-29--terraform-does-not-manage-the-elastic-beanstalk-environment)).
+Anything Terraform points at EB's security group looks it up by EB's
+environment tag, never by a hard-coded id, so it survives a rebuild.
 
 ## Running it
 
@@ -85,16 +88,35 @@ machine-specific traps, both held in `rules/aws-handling.md`:
 `scripts/hooks/guard-aws.mjs` judges `terraform` command lines as well as `aws`
 ones: reads free, applies and state edits refused, and `state pull`,
 `show -json` and `output -json`/`-raw` refused because they print sensitive
-values unmasked. 17 cases in `guard-aws.test.mjs`. It watches Bash only, and
-the PowerShell gap is queued in `todo.md`. The first apply ran from a session
+values unmasked. 21 cases in `guard-aws.test.mjs`. It watches Bash only, and
+the PowerShell gap is queued in `todo.md`. It splits a command line on `|`, `;`
+and `$(` without regard to quotes, so `bash -c '…; terraform apply'` is caught;
+the price is that a quoted grep pattern containing `|terraform …` is refused
+too. A quote-aware split was tried on 2026-11-29 and reverted for exactly the
+hole it opened. The first apply ran from a session
 through a one-line exception for `terraform apply tfplan`, which Arpan approved
 explicitly and which was removed straight after. The test suite was re-run
 green.
+
+## In CI
+
+Since 2026-11-29 ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md)),
+`.github/workflows/_terraform.yml` runs `fmt -check`, `init -backend=false
+-lockfile=readonly` and `validate` on Terraform 1.17.2, from `ci.yml` (inside
+the required `CI` check, only when `infra/terraform/**` changed) and from
+`branch-checks.yml`. It holds no secret and no AWS access, so it runs on a
+fork's PR. `node scripts/verify.mjs --terraform` runs the same three commands
+locally. What CI does not do, and why, is in
+[`ci-cd-pipeline.md`](ci-cd-pipeline.md).
+
+**`plan` is not in CI yet.** It needs a GitHub OIDC role and a rule for what a
+public plan log may print; the options are queued in `todo.md`. Applies stay
+Arpan's and never run in CI (ADR-027).
 
 ## What is next
 
 In the guide's order, one group per unit: IAM roles and the instance profile,
 then `campusvibe-database-sg`, then RDS (`prevent_destroy`, `ignore_changes` on
 the self-managed password), then CloudFront with a `us-east-1` provider alias.
-Terraform in CI comes after, designed around what a public plan log may show,
-with GitHub OIDC instead of a stored key.
+`plan` in CI comes when Arpan picks its role, designed around what a public plan
+log may show, with GitHub OIDC instead of a stored key.

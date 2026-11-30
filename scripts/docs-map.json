@@ -26,9 +26,10 @@
 
   "docs": {
     "terraform.md": {
-      "covers": "Terraform in infra/terraform: what is imported, the S3 state, what is deliberately not modelled, and the terraform half of the AWS guard",
+      "covers": "Terraform in infra/terraform: what is imported, the S3 state, what is deliberately not modelled, the terraform half of the AWS guard, and the fmt and validate checks in CI",
       "paths": [
-        "infra/terraform/"
+        "infra/terraform/",
+        ".github/workflows/_terraform.yml"
       ]
     },
     "instagram-import.md": {
