@@ -71,6 +71,12 @@
         "docker/EB-DEPLOYMENT.md"
       ]
     },
+    "connecting-github-oidc.md": {
+      "covers": "Runbook for the GitHub OIDC provider, the deploy role's trust and narrow policy, and the production Environment the backend deploy workflow assumes",
+      "paths": [
+        ".github/workflows/deploy-backend.yml"
+      ]
+    },
     "connecting-s3.md": {
       "covers": "Runbook for S3: the bucket property, CORS, policies and first-upload verification",
       "paths": [

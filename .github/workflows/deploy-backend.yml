@@ -1,0 +1,207 @@
+name: Deploy backend
+
+# Continuous deployment of the backend to Elastic Beanstalk (ADR-028, spec
+# docs/specs/2026-12-05-backend-cd-elastic-beanstalk.md).
+#
+# WHAT IT DOES
+#
+# Builds the jar with Maven, packages it with the same script a manual deploy
+# uses (scripts/package-eb.mjs --skip-build), uploads the zip to Elastic
+# Beanstalk's own service bucket and deploys it to CampusVibe-Backend-Prod as
+# an Application Version named after the bundle, which carries the commit sha.
+# No registry: the instance builds deploy/eb/Dockerfile, a JRE base plus one
+# COPY, so the expensive part (Maven) never runs on the t3.micro.
+#
+# WHY A WORKFLOW-LEVEL `paths:` FILTER IS SAFE HERE AND NOT IN ci.yml
+#
+# ci.yml avoids workflow `paths:` because a required check that never starts
+# blocks a merge forever. Nothing requires this check, and it runs after the
+# merge, so a skipped run is simply no deploy. The list is what the production
+# backend is built from, and nothing else:
+#   backend/**                 everything in the jar, migrations included
+#   deploy/eb/**               the production Dockerfile and the .platform/
+#                              nginx overrides; a change there changes what
+#                              runs without a backend change
+#   scripts/package-eb.mjs     decides the bundle shape
+#   this file                  a change to the pipeline is tested by running it
+# Deliberately absent: contracts/ (read only by tests), docker/ (local Compose
+# only), frontend/, docs/, .claude/, infra/terraform/ (applied by Arpan).
+#
+# WHY NOT ALSO NAMED `CI`
+#
+# The rulesets require exactly one check called CI (ci.yml). Nothing in this
+# file may emit that name.
+#
+# TESTS
+#
+# `mvnw -B clean package` runs the unit tests and not the ITs. The PR that
+# merged already ran the full suite on this exact merge result, because both
+# rulesets are strict (ci.yml). Never -DskipTests (BUG-002).
+#
+# AWS ACCESS
+#
+# GitHub OIDC only, never a stored key. The role is created by Arpan in the
+# console from docs/architecture/connecting-github-oidc.md, and its ARN is the
+# repository variable AWS_DEPLOY_ROLE_ARN. Its trust admits only this repo's
+# `Production` GitHub Environment, and that Environment admits only `main`.
+# The name is case-sensitive in the OIDC subject the trust policy matches:
+# rename it here, in GitHub and in the trust policy together.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '!backend/**/*.md'
+      - 'deploy/eb/**'
+      - 'scripts/package-eb.mjs'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
+
+# One deploy at a time, and never cancel one mid-flight: an interrupted
+# update-environment leaves EB mid-deploy with nobody watching it. A later
+# push queues behind it instead.
+concurrency:
+  group: deploy-backend-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ca-central-1
+  EB_APPLICATION: CampusVibe
+  EB_ENVIRONMENT: CampusVibe-Backend-Prod
+  # The one prefix of the EB service bucket the deploy role may write.
+  S3_PREFIX: github-deploys
+  HEALTH_URL: https://api.campusvibe-mcgill.com/actuator/health
+
+jobs:
+  deploy:
+    name: Build and deploy to Elastic Beanstalk
+    # A manual run from a branch other than main would be refused by the
+    # Environment's branch rule anyway; this makes the refusal a skip.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: Production
+      url: https://api.campusvibe-mcgill.com/actuator/health
+    permissions:
+      contents: read
+      id-token: write # the OIDC token configure-aws-credentials exchanges
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: 'temurin'
+          java-version: '25'
+          cache: 'maven'
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+
+      # Build before touching AWS: a red build should never need credentials.
+      - name: Build the jar (unit tests, no ITs)
+        working-directory: backend
+        run: ./mvnw -B clean package
+
+      - name: Package the Elastic Beanstalk bundle
+        id: bundle
+        run: |
+          node scripts/package-eb.mjs --skip-build
+          shopt -s nullglob
+          zips=(dist/eb/campusvibe-backend-*.zip)
+          if [ "${#zips[@]}" -ne 1 ]; then
+            echo "::error::expected exactly one bundle in dist/eb, found ${#zips[@]}"
+            exit 1
+          fi
+          zip="${zips[0]}"
+          label="$(basename "$zip" .zip)"
+          case "$label" in
+            *-dirty) echo "::error::the bundle was built from a dirty tree ($label)"; exit 1 ;;
+          esac
+          # The rules/ci-and-build.md trap: entries must use forward slashes.
+          if unzip -Z1 "$zip" | grep -qF -- '\'; then
+            echo "::error::a zip entry contains a backslash"; unzip -Z1 "$zip"; exit 1
+          fi
+          unzip -Z1 "$zip"
+          echo "zip=$zip" >> "$GITHUB_OUTPUT"
+          echo "label=$label" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-backend-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # A paused production (Auto Scaling group 0/0/0) reads Grey; deploying
+      # into it hangs or fails obscurely. Refuse before uploading anything.
+      - name: Check the environment is running
+        run: |
+          read -r status health current <<< "$(aws elasticbeanstalk describe-environments \
+            --application-name "$EB_APPLICATION" --environment-names "$EB_ENVIRONMENT" \
+            --no-include-deleted \
+            --query 'Environments[0].[Status,Health,VersionLabel]' --output text)"
+          echo "status=$status health=$health running=$current"
+          if [ "$status" != "Ready" ] || [ "$health" = "Grey" ]; then
+            echo "::error::$EB_ENVIRONMENT is $status/$health, not ready for a deploy. If production is paused, resume it first (docs/architecture/pausing-production.md), then re-run this workflow."
+            exit 1
+          fi
+
+      - name: Upload the bundle and register the version
+        run: |
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          bucket="elasticbeanstalk-${AWS_REGION}-${account}"
+          key="${S3_PREFIX}/${{ steps.bundle.outputs.label }}.zip"
+          aws s3 cp "${{ steps.bundle.outputs.zip }}" "s3://${bucket}/${key}" --only-show-errors
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APPLICATION" \
+            --version-label "${{ steps.bundle.outputs.label }}" \
+            --description "${GITHUB_SHA} run ${GITHUB_RUN_ID}" \
+            --source-bundle "S3Bucket=${bucket},S3Key=${key}" \
+            --no-auto-create-application \
+            --query 'ApplicationVersion.VersionLabel' --output text
+
+      - name: Deploy
+        run: |
+          aws elasticbeanstalk update-environment \
+            --environment-name "$EB_ENVIRONMENT" \
+            --version-label "${{ steps.bundle.outputs.label }}" \
+            --query '[Status,VersionLabel]' --output text
+          # Polls until Status is Ready again; the CLI waiter gives up after
+          # about 20 minutes, inside the job timeout.
+          aws elasticbeanstalk wait environment-updated \
+            --application-name "$EB_APPLICATION" --environment-names "$EB_ENVIRONMENT"
+
+      - name: Confirm the new version is live and healthy
+        run: |
+          read -r version health <<< "$(aws elasticbeanstalk describe-environments \
+            --application-name "$EB_APPLICATION" --environment-names "$EB_ENVIRONMENT" \
+            --query 'Environments[0].[VersionLabel,Health]' --output text)"
+          echo "running=$version health=$health"
+          if [ "$version" != "${{ steps.bundle.outputs.label }}" ]; then
+            echo "::error::EB is running $version, not ${{ steps.bundle.outputs.label }}; the deploy did not take. Recent events:"
+            aws elasticbeanstalk describe-events --environment-name "$EB_ENVIRONMENT" \
+              --max-items 15 --query 'Events[].[EventDate,Severity,Message]' --output text
+            exit 1
+          fi
+          # Through CloudFront, as a user would reach it. Health can lag the
+          # deploy by a minute while the JVM and Flyway start.
+          for i in $(seq 1 18); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$HEALTH_URL" || true)"
+            echo "attempt $i: $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::error::$HEALTH_URL did not answer 200 within 3 minutes of the deploy"
+          aws elasticbeanstalk describe-events --environment-name "$EB_ENVIRONMENT" \
+            --max-items 15 --query 'Events[].[EventDate,Severity,Message]' --output text
+          exit 1
