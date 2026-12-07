@@ -2,9 +2,9 @@
 
 **Status:** 2026-08-16 · branch `develop` ·
 **`main` is governed by the `Protect main` ruleset; the pipeline is a real merge
-gate** · **these workflows deploy nothing — but Vercel does, outside them.**
+gate** · **one workflow deploys the backend (`deploy-backend.yml`, since 2026-12-05, unproved on GitHub); Vercel deploys the frontend, outside them.**
 **Authors:** main session (pre-dates the agent team).
-**Code as of:** `e81df9e` — scheduled refresh 2026-12-03: re-read `ef35366..e81df9e` of the mapped paths, whose only change is the new `delete-staleness-branch.yml` (`cd45bda`), against its section under the file-by-file breakdown; the trigger, the merged-and-prefix-and-same-repo condition (`delete-staleness-branch.yml:33-36`), `contents: write`, the branch name through `env:` and the 422 handling (`:51-54`) match, and no other workflow, script or pin changed. Before that, `ef35366` — the Terraform checks ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md), [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md)), merged to `main` by PR #92, for the overview, the coarse-filtering exception, `ci.yml`, `branch-checks.yml`, `_terraform.yml` and `verify.mjs`, re-read 2026-11-30 at `7ec2397` plus the then-uncommitted checks, and re-checked the same day against the committed `5f8a937`, the only later commit to touch them: the `infra` filter, the job inside `ci-success`, the `branch-checks.yml` caller and `verify.mjs --terraform` match. Before that, `0edfd4b`, scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths, whose changes are the Instagram import's `anthropic-java` dependency in `backend/pom.xml`, five `INSTAGRAM_*`/`ANTHROPIC_API_KEY` variables in `docker-compose.yml` and `.env.example`, and `images.qualities` in `next.config.ts`, now a bullet in the image section; no workflow, build step, image or pin changed, and the variables, like the `OPENAI_*` ones, are enumerated nowhere here. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `bb49c9e..0f4e1df` of the mapped paths, whose only commit is the S3Mock swap `2815585` (`_backend.yml`, `_docker.yml`, `_database.yml`, `docker-compose.yml`, `.env.example`), against the BUG-063 note and the `_backend.yml` and `_docker.yml` sections; they match, and the note now records PR #85's green run. Before that, `bb49c9e` plus the S3Mock swap, re-read 2026-11-25. Before that, `750f250` plus the uncommitted knowledge-base move
+**Code as of:** `04788e7` plus the uncommitted `deploy-backend.yml` — added 2026-12-05 with its own section under the file-by-file breakdown, the overview's CD sentence, the design-decisions row and improvement 8 rewritten; no other workflow changed. Before that, `e81df9e` — scheduled refresh 2026-12-03: re-read `ef35366..e81df9e` of the mapped paths, whose only change is the new `delete-staleness-branch.yml` (`cd45bda`), against its section under the file-by-file breakdown; the trigger, the merged-and-prefix-and-same-repo condition (`delete-staleness-branch.yml:33-36`), `contents: write`, the branch name through `env:` and the 422 handling (`:51-54`) match, and no other workflow, script or pin changed. Before that, `ef35366` — the Terraform checks ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md), [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md)), merged to `main` by PR #92, for the overview, the coarse-filtering exception, `ci.yml`, `branch-checks.yml`, `_terraform.yml` and `verify.mjs`, re-read 2026-11-30 at `7ec2397` plus the then-uncommitted checks, and re-checked the same day against the committed `5f8a937`, the only later commit to touch them: the `infra` filter, the job inside `ci-success`, the `branch-checks.yml` caller and `verify.mjs --terraform` match. Before that, `0edfd4b`, scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths, whose changes are the Instagram import's `anthropic-java` dependency in `backend/pom.xml`, five `INSTAGRAM_*`/`ANTHROPIC_API_KEY` variables in `docker-compose.yml` and `.env.example`, and `images.qualities` in `next.config.ts`, now a bullet in the image section; no workflow, build step, image or pin changed, and the variables, like the `OPENAI_*` ones, are enumerated nowhere here. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `bb49c9e..0f4e1df` of the mapped paths, whose only commit is the S3Mock swap `2815585` (`_backend.yml`, `_docker.yml`, `_database.yml`, `docker-compose.yml`, `.env.example`), against the BUG-063 note and the `_backend.yml` and `_docker.yml` sections; they match, and the note now records PR #85's green run. Before that, `bb49c9e` plus the S3Mock swap, re-read 2026-11-25. Before that, `750f250` plus the uncommitted knowledge-base move
 ([ADR-025](../decisions/ADR-025-knowledge-base-lives-in-docs-claude-keeps-the-wiring.md)),
 re-stamped 2026-11-23 without a content change: `check-links.mjs` now scans
 `.claude/`, `docs/` and `CONTRIBUTING.md`, the checkers and CODEOWNERS read
@@ -107,9 +107,10 @@ push to a working branch gets a fast, scoped run from `branch-checks.yml`, a pul
 request gets everything from `ci.yml`, and a branch that already has an open PR
 skips the push run rather than doing both. Nothing runs after a merge to main,
 because the ruleset's up-to-date requirement makes that provably redundant.
-**These workflows deploy
-nothing** — there is no AWS
-account or registry yet — but that is not the same as nothing being deployed:
+**One workflow deploys**: since 2026-12-05 a push to `main` that touches the
+backend builds it and ships it to Elastic Beanstalk (`deploy-backend.yml`,
+[ADR-028](../decisions/ADR-028-backend-deploys-as-a-ci-built-source-bundle.md)).
+The frontend is not deployed from here:
 **Vercel builds and previews the frontend on its own**, triggered by GitHub
 rather than by anything here, so it can fail on a commit this suite calls green.
 It has already paid for itself several times over:
@@ -152,7 +153,7 @@ visitor's browser alongside an entire build toolchain nobody meant to deploy.
 The workflow files under `.github/workflows/`, one composite action under
 `.github/actions/` (since 2026-11-07), plus `.github/dependabot.yml`, and
 `.dockerignore`, `.gitleaksignore` and `.trivyignore.yaml` at the repo root.
-There is **no CD**: no deploy job, no registry, no cloud credentials.
+CD is one workflow, `deploy-backend.yml`, with no registry and no stored cloud credential: it assumes an AWS role through GitHub OIDC.
 
 The whole design turns on one constraint. The goal was branch protection on
 `main` — a rule that blocks a merge until CI passes — and since 2026-08-07 it is
@@ -873,6 +874,36 @@ branches he keeps.
   workflow file from the merge result, so a refresh PR into a branch that lacks
   this file leaves its branch in place.
 
+### `.github/workflows/deploy-backend.yml` — continuous deployment of the backend
+
+Added 2026-12-05 ([spec](../specs/2026-12-05-backend-cd-elastic-beanstalk.md),
+[ADR-028](../decisions/ADR-028-backend-deploys-as-a-ci-built-source-bundle.md),
+setup runbook [`connecting-github-oidc.md`](connecting-github-oidc.md)).
+**Unproved on GitHub**: it needs the AWS role from the runbook first.
+
+- **Trigger:** `push` to `main` whose paths match `backend/**` (but not
+  `backend/**/*.md`), `deploy/eb/**`, `scripts/package-eb.mjs` or the workflow
+  itself; plus `workflow_dispatch`, skipped off `main`. Those are everything the
+  running backend is built from; `contracts/` is read only by tests and
+  `docker/` only by local Compose, so neither deploys.
+- **Why a workflow-level `paths:` is safe here** when `ci.yml` forbids it: that
+  rule exists because a required check that never starts blocks a merge. This
+  check is not required and runs after the merge, so a skipped run is simply no
+  deploy. It must never be named `CI`.
+- **Build:** `mvnw -B clean package`, unit tests but no ITs, never
+  `-DskipTests` (BUG-002); the PR already ran the full suite on the same merge
+  result. Then `package-eb.mjs --skip-build`, the same script a manual deploy
+  uses, and the job refuses a `-dirty` label or a backslash in a zip entry.
+- **AWS:** `configure-aws-credentials` with `vars.AWS_DEPLOY_ROLE_ARN`, OIDC
+  only. The `Production` GitHub Environment (case-sensitive in the token's
+  subject) admits only `main`, and the role trusts only that Environment.
+- **Deploy:** refuses unless the environment is `Ready` and not `Grey` (a paused
+  production), uploads to `elasticbeanstalk-ca-central-1-<account>/github-deploys/`,
+  registers the bundle name as the version label, `update-environment`, waits,
+  then checks the running label and `/actuator/health` through CloudFront.
+- **`concurrency: deploy-backend-prod`, never cancelled**: an interrupted
+  `update-environment` leaves EB mid-deploy with nobody watching.
+
 ### `.github/workflows/claude-code-review.yml`
 
 Runs on PRs into `main` and `develop`, on `opened`, `ready_for_review` and
@@ -1044,7 +1075,7 @@ fail on the push rather than on the PR — expired with the fast tier on
 | Any `.github/workflows/**` edit runs everything | The pipeline cannot be trusted to scope its own change | Filtering workflow edits like any other path | A broken workflow edit merges untested |
 | `permissions: contents: read` at every workflow top level | Default token scope is far wider than any job needs | Repo default | Every job carries write scope it never uses |
 | `timeout-minutes` on every job | The GitHub default is **six hours** | Leaving it unset | One hung job burns a day of runner minutes |
-| CI only; CD scoped out | No AWS account, registry, or OIDC role exists | Writing a deploy job against placeholders | A deploy workflow that cannot deploy — the exact stub deleted as BUG-008 |
+| CI only; CD scoped out (until 2026-12-05) | No AWS account, registry, or OIDC role existed | Writing a deploy job against placeholders | A deploy workflow that cannot deploy — the exact stub deleted as BUG-008. Superseded by `deploy-backend.yml` once the environment existed and a manual deploy had run |
 
 ### Task-specific
 
@@ -1325,7 +1356,9 @@ Ordered by value, each with the reason it has not been done. Tracked in
    `count(embedding) = count(*)`.
 7. **Build-once / promote-one-artifact** — removes the duplicate Maven build in
    `_docker.yml`. Needs a registry, so it belongs with CD.
-8. **CD itself.** Four prerequisites, none of which exist: an AWS account and EB
+8. **CD for the frontend.** The backend half shipped 2026-12-05
+   (`deploy-backend.yml`, ADR-028, no registry needed). What follows is the
+   original list, kept for the frontend half: an AWS account and EB
    environment (`docker/Dockerrun.aws.json` still carries the literal
    `<your-backend-image>:latest` placeholder), a GitHub OIDC role and trust
    policy, a registry decision between GHCR and ECR, and a Vercel project if the
@@ -1342,6 +1375,10 @@ Ordered by value, each with the reason it has not been done. Tracked in
 
 ## Change log
 
+- **2026-12-05** — Backend continuous deployment. New `deploy-backend.yml`
+  builds the jar on a push to `main` touching the backend, packages it with
+  `package-eb.mjs --skip-build` and deploys it to Elastic Beanstalk through a
+  GitHub OIDC role (ADR-028, Proposed). Unproved on GitHub. Implementing agent.
 - **2026-11-30** — Merged `docs/staleness-*` branches delete themselves. New
   `delete-staleness-branch.yml`, on `pull_request` `closed`, deletes the head
   branch only when the PR merged and the branch starts with `docs/staleness-`.
