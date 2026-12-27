@@ -1,6 +1,6 @@
 # ADR-028 — The backend deploys from GitHub Actions as a CI-built source bundle, not an image from a registry
 
-**Status:** Accepted 2026-12-06
+**Status:** Accepted 2026-12-06 (Arpan)
 **Date:** 2026-12-05
 **Decided in:** [spec](../specs/2026-12-05-backend-cd-elastic-beanstalk.md)
 **Participants:** Claude (session) · **Approved by:** Arpan, 2026-12-06
@@ -107,7 +107,7 @@ in the console. No registry is introduced.
 - Hard: what runs is built on the instance from a base pulled at deploy time,
   so a scanned image is not guaranteed to be the running image.
 - The deploy role writes into a bucket Elastic Beanstalk owns. The
-  session-level rule _never write to it_ (`rules/aws-handling.md`) still binds
+  session-level rule *never write to it* (`rules/aws-handling.md`) still binds
   sessions; the role is scoped to one key prefix.
 - `todo.md:351`'s registry prerequisite is no longer a blocker for the backend.
 

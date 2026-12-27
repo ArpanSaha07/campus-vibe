@@ -28,8 +28,8 @@ paths:
   version may not resolve. Check what the CVE needs before treating it as
   reachable here. The route is ADR-022: a `.trivyignore.yaml` entry scoped by
   id, `purl` and `expired_at`, never a bare id, and only with an ADR; then
-  Spring Boot 4. Two entries exist, expiring **2026-12-31** — when they do the
-  gate goes red by itself. Never move the date in place. (BUG-064, ADR-022)
+  Spring Boot 4. Three entries exist, expiring **2026-12-31** — when they do the
+  gate goes red by itself. Never move the date in place. (BUG-064, ADR-022, ADR-029)
 - **Every Trivy call passes `--ignorefile`**, in `_docker.yml` (report, gate,
   class list) and in `trivy-weekly.yml`'s `scan()`. A call without it
   disagrees with the gate. (ADR-022)
@@ -53,6 +53,13 @@ paths:
   and the config silently does nothing. `scripts/package-eb.mjs` builds entries
   one by one for this; check with `unzip -l` after changing it. Found
   2026-09-12, when the bundle first had a nested file.
+- **`deploy-backend.yml` deploys production on every matching push to
+  `main`.** Its `paths:` list is what the running backend is built from; a
+  new input to the jar or the bundle (a file `package-eb.mjs` reads, a
+  directory under `deploy/eb/`) must join it, or that change ships only with
+  the next unrelated backend push. Its GitHub Environment is `Production`,
+  capitalised, and the OIDC trust matches it case-sensitively; rename both
+  together. Never name it `CI`. (ADR-028)
 - **Actions are pinned to commit shas, not tags.** Keep the `# vX.Y.Z` comment
   beside the sha when bumping one, or the next reader cannot tell what moved.
 - **Never add `-DskipTests`.** (BUG-002)
