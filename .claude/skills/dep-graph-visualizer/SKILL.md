@@ -1,6 +1,7 @@
 ---
 name: dep-graph-visualizer
 description: Visualize the project dependency graph and detect circular dependencies. Use this before refactoring, during architecture reviews, before adding new domains, or when evaluating module separation. Trigger immediately when cross-domain coupling seems high or circular references are suspected. Triggers on /dep-graph-visualizer, "dependency graph", or "check circular dependencies".
+disable-model-invocation: true
 ---
 
 # Dependency Graph Analysis
@@ -139,7 +140,9 @@ See `references/output-formats.md` for detailed output format.
 
 Analysis results are saved to `.claude/architecture/dependencies/`:
 
-- `domain-graph.mmd` — Mermaid diagram
+- `domain-graph-<date>.mmd` — Mermaid diagram. `<date>` is the day of the run as
+  `YYYY-MM-DD`, e.g. `domain-graph-2026-12-27.mmd`. Keep earlier graphs; a second run
+  on the same day overwrites that day's file.
 - `module-graph.json` — Module-level dependencies
 - `api-graph.json` — API call relationships
 
