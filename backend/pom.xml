@@ -60,15 +60,19 @@
 		  remedy. BUG-019's note that the parent version is "the only lever" held
 		  while the 3.5 line still had room above the pin; it does not hold here.
 
+		  10.1.62 since 2026-12-27: CVE-2026-118028 (CRITICAL, RewriteValve rule
+		  matching) is fixed there, and it is on Maven Central. Nothing here uses
+		  RewriteValve; the gate reads the jar, not the call graph.
+
 		  This moves all four tomcat-embed-* artifacts together — the BOM declares
 		  every one of them at this property. Drop the override once a parent
-		  manages 10.1.58 or newer, not before.
+		  manages 10.1.62 or newer, not before.
 
 		  The options rejected on the way here — a Boot 4 migration, a scanner
 		  suppression — are recorded in
 		  docs/decisions/ADR-003-tomcat-pinned-beyond-the-boot-bom.md
 		-->
-		<tomcat.version>10.1.59</tomcat.version>
+		<tomcat.version>10.1.62</tomcat.version>
 
 		<!--
 		  Overrides the BOM, for the same reason and by the same lever as
