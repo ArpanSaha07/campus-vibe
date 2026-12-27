@@ -80,9 +80,12 @@ change like any other: a session plans, Arpan reads the plan and applies
   edge.
 - **`elasticbeanstalk-ca-central-1-<account>`** — created and owned by Elastic
   Beanstalk. Read it if you must; never write to it. **One writer is not a
-  session:** the deploy role `CampusVibe-GitHub-Deploy-Backend` may `PutObject`
-  under `github-deploys/` only, which is how CI uploads bundles (ADR-028,
-  Arpan 2026-12-05). Widening that prefix is an IAM change, so Arpan's.
+  session:** the deploy role `CampusVibe-GitHub-Deploy-Backend` may write under
+  `github-deploys/`, where CI uploads bundles (ADR-028, Arpan 2026-12-05), and
+  Elastic Beanstalk's own `_runtime/` folders for this environment and
+  application, because it works there with the caller's permissions. The exact
+  policy is in `connecting-github-oidc.md`. Widening it is an IAM change, so
+  Arpan's.
 - **`CampusVibe-Backend-Prod`** on Elastic Beanstalk, whose EC2 role carries an
   inline grant (`CampusVibe-S3-Media-Access`) of
   `GetObject`/`PutObject`/`DeleteObject` on `campusvibe-prod-media/*`, and
