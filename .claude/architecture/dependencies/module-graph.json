@@ -1,0 +1,477 @@
+{
+  "generated": "2026-12-13",
+  "commit": "da3e436 (working tree)",
+  "method": "parsed import statements; Java same-package references need no import and are not counted; frontend excludes __tests__ and *.test.*",
+  "backend": {
+    "metrics": {
+      "ai": {
+        "Ca": 3,
+        "Ce": 6,
+        "I": 0.67,
+        "files": 41
+      },
+      "auth": {
+        "Ca": 2,
+        "Ce": 5,
+        "I": 0.71,
+        "files": 14
+      },
+      "bootstrap": {
+        "Ca": 0,
+        "Ce": 1,
+        "I": 1.0,
+        "files": 2
+      },
+      "club": {
+        "Ca": 7,
+        "Ce": 7,
+        "I": 0.5,
+        "files": 9
+      },
+      "clubadmin": {
+        "Ca": 2,
+        "Ce": 5,
+        "I": 0.71,
+        "files": 36
+      },
+      "common": {
+        "Ca": 6,
+        "Ce": 1,
+        "I": 0.14,
+        "files": 2
+      },
+      "event": {
+        "Ca": 5,
+        "Ce": 6,
+        "I": 0.55,
+        "files": 8
+      },
+      "exception": {
+        "Ca": 11,
+        "Ce": 3,
+        "I": 0.21,
+        "files": 7
+      },
+      "instagram": {
+        "Ca": 0,
+        "Ce": 9,
+        "I": 1.0,
+        "files": 32
+      },
+      "jwt": {
+        "Ca": 2,
+        "Ce": 1,
+        "I": 0.33,
+        "files": 2
+      },
+      "mail": {
+        "Ca": 2,
+        "Ce": 1,
+        "I": 0.33,
+        "files": 5
+      },
+      "s3": {
+        "Ca": 3,
+        "Ce": 1,
+        "I": 0.25,
+        "files": 5
+      },
+      "search": {
+        "Ca": 4,
+        "Ce": 4,
+        "I": 0.5,
+        "files": 9
+      },
+      "security": {
+        "Ca": 1,
+        "Ce": 5,
+        "I": 0.83,
+        "files": 13
+      },
+      "seed": {
+        "Ca": 0,
+        "Ce": 2,
+        "I": 1.0,
+        "files": 1
+      },
+      "taxonomy": {
+        "Ca": 6,
+        "Ce": 1,
+        "I": 0.14,
+        "files": 11
+      },
+      "user": {
+        "Ca": 9,
+        "Ce": 5,
+        "I": 0.36,
+        "files": 34
+      }
+    },
+    "edges": {
+      "ai": {
+        "event": 13,
+        "user": 5,
+        "club": 12,
+        "exception": 4,
+        "taxonomy": 7,
+        "search": 3
+      },
+      "auth": {
+        "user": 21,
+        "exception": 2,
+        "jwt": 1,
+        "mail": 2,
+        "security": 1
+      },
+      "bootstrap": {
+        "user": 6
+      },
+      "club": {
+        "common": 2,
+        "s3": 4,
+        "search": 3,
+        "user": 2,
+        "exception": 4,
+        "clubadmin": 4,
+        "taxonomy": 1
+      },
+      "clubadmin": {
+        "club": 15,
+        "user": 13,
+        "exception": 10,
+        "auth": 2,
+        "mail": 4
+      },
+      "common": {
+        "exception": 1
+      },
+      "event": {
+        "club": 3,
+        "common": 1,
+        "exception": 4,
+        "s3": 4,
+        "taxonomy": 1,
+        "search": 3
+      },
+      "exception": {
+        "ai": 1,
+        "auth": 1,
+        "common": 1
+      },
+      "instagram": {
+        "user": 3,
+        "ai": 2,
+        "exception": 8,
+        "taxonomy": 7,
+        "club": 10,
+        "common": 5,
+        "event": 6,
+        "s3": 6,
+        "search": 1
+      },
+      "jwt": {
+        "user": 2
+      },
+      "mail": {
+        "common": 2
+      },
+      "s3": {
+        "exception": 3
+      },
+      "search": {
+        "ai": 1,
+        "club": 6,
+        "event": 6,
+        "taxonomy": 1
+      },
+      "security": {
+        "clubadmin": 3,
+        "event": 1,
+        "user": 2,
+        "jwt": 1,
+        "exception": 1
+      },
+      "seed": {
+        "user": 5,
+        "club": 3
+      },
+      "taxonomy": {
+        "exception": 1
+      },
+      "user": {
+        "club": 5,
+        "exception": 6,
+        "event": 3,
+        "common": 1,
+        "taxonomy": 1
+      }
+    },
+    "domain_cycles": [
+      [
+        "ai",
+        "auth",
+        "club",
+        "clubadmin",
+        "common",
+        "event",
+        "exception",
+        "jwt",
+        "mail",
+        "s3",
+        "search",
+        "security",
+        "taxonomy",
+        "user"
+      ]
+    ],
+    "file_cycles": []
+  },
+  "frontend": {
+    "metrics": {
+      "app(root)": {
+        "Ca": 0,
+        "Ce": 3,
+        "I": 1.0,
+        "files": 2
+      },
+      "components(root)": {
+        "Ca": 5,
+        "Ce": 4,
+        "I": 0.44,
+        "files": 5
+      },
+      "components/admin": {
+        "Ca": 1,
+        "Ce": 3,
+        "I": 0.75,
+        "files": 1
+      },
+      "components/auth-components": {
+        "Ca": 2,
+        "Ce": 2,
+        "I": 0.5,
+        "files": 13
+      },
+      "components/club": {
+        "Ca": 6,
+        "Ce": 7,
+        "I": 0.54,
+        "files": 10
+      },
+      "components/event": {
+        "Ca": 6,
+        "Ce": 5,
+        "I": 0.45,
+        "files": 9
+      },
+      "components/legal": {
+        "Ca": 1,
+        "Ce": 0,
+        "I": 0.0,
+        "files": 1
+      },
+      "components/main-page": {
+        "Ca": 1,
+        "Ce": 5,
+        "I": 0.83,
+        "files": 9
+      },
+      "components/manage": {
+        "Ca": 1,
+        "Ce": 7,
+        "I": 0.88,
+        "files": 5
+      },
+      "components/my-clubs": {
+        "Ca": 1,
+        "Ce": 2,
+        "I": 0.67,
+        "files": 2
+      },
+      "components/my-events": {
+        "Ca": 1,
+        "Ce": 4,
+        "I": 0.8,
+        "files": 3
+      },
+      "components/planner": {
+        "Ca": 1,
+        "Ce": 5,
+        "I": 0.83,
+        "files": 8
+      },
+      "components/profile": {
+        "Ca": 4,
+        "Ce": 4,
+        "I": 0.5,
+        "files": 10
+      },
+      "components/ui": {
+        "Ca": 12,
+        "Ce": 0,
+        "I": 0.0,
+        "files": 8
+      },
+      "data": {
+        "Ca": 0,
+        "Ce": 1,
+        "I": 1.0,
+        "files": 2
+      },
+      "hooks": {
+        "Ca": 5,
+        "Ce": 2,
+        "I": 0.29,
+        "files": 5
+      },
+      "lib": {
+        "Ca": 14,
+        "Ce": 1,
+        "I": 0.07,
+        "files": 33
+      },
+      "routes/(main)": {
+        "Ca": 0,
+        "Ce": 8,
+        "I": 1.0,
+        "files": 15
+      },
+      "routes/(planner)": {
+        "Ca": 0,
+        "Ce": 3,
+        "I": 1.0,
+        "files": 3
+      },
+      "routes/(protected)": {
+        "Ca": 0,
+        "Ce": 12,
+        "I": 1.0,
+        "files": 26
+      },
+      "types": {
+        "Ca": 17,
+        "Ce": 0,
+        "I": 0.0,
+        "files": 2
+      }
+    },
+    "edges": {
+      "app(root)": {
+        "types": 1,
+        "components/auth-components": 3,
+        "lib": 4
+      },
+      "routes/(main)": {
+        "components(root)": 2,
+        "components/main-page": 5,
+        "components/ui": 21,
+        "lib": 15,
+        "components/club": 8,
+        "types": 3,
+        "components/event": 5,
+        "components/legal": 2
+      },
+      "routes/(planner)": {
+        "components(root)": 1,
+        "components/planner": 4,
+        "types": 1
+      },
+      "routes/(protected)": {
+        "components(root)": 3,
+        "lib": 55,
+        "types": 11,
+        "components/ui": 36,
+        "components/admin": 1,
+        "components/club": 6,
+        "components/event": 5,
+        "components/manage": 8,
+        "components/my-clubs": 1,
+        "components/my-events": 2,
+        "components/profile": 18,
+        "hooks": 5
+      },
+      "components(root)": {
+        "components/ui": 2,
+        "components/auth-components": 1,
+        "lib": 8,
+        "types": 2
+      },
+      "components/admin": {
+        "lib": 2,
+        "types": 1,
+        "components/ui": 5
+      },
+      "components/auth-components": {
+        "lib": 25,
+        "components/ui": 6
+      },
+      "components/club": {
+        "types": 4,
+        "components/event": 1,
+        "components/ui": 6,
+        "lib": 13,
+        "components/profile": 1,
+        "hooks": 2,
+        "components(root)": 1
+      },
+      "components/event": {
+        "lib": 20,
+        "types": 5,
+        "components/profile": 1,
+        "components/ui": 4,
+        "hooks": 1
+      },
+      "components/main-page": {
+        "lib": 8,
+        "components/club": 1,
+        "components/ui": 6,
+        "components/event": 1,
+        "types": 3
+      },
+      "components/manage": {
+        "components/profile": 1,
+        "components/ui": 10,
+        "components/club": 1,
+        "components(root)": 1,
+        "hooks": 1,
+        "lib": 13,
+        "types": 4
+      },
+      "components/my-clubs": {
+        "types": 2,
+        "components/club": 1
+      },
+      "components/my-events": {
+        "lib": 6,
+        "components/event": 2,
+        "types": 2,
+        "components/ui": 2
+      },
+      "components/planner": {
+        "components/club": 1,
+        "components/event": 2,
+        "lib": 12,
+        "types": 3,
+        "components/ui": 3
+      },
+      "components/profile": {
+        "types": 3,
+        "lib": 2,
+        "hooks": 1,
+        "components/ui": 4
+      },
+      "data": {
+        "types": 4
+      },
+      "hooks": {
+        "lib": 8,
+        "types": 4
+      },
+      "lib": {
+        "types": 25
+      }
+    },
+    "domain_cycles": [],
+    "file_cycles": []
+  }
+}
