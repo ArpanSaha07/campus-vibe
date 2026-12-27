@@ -6,6 +6,8 @@ COPY frontend/package.json frontend/package-lock.json ./
 # `npm install` is free to resolve a different tree from the same commit. Two
 # dependency graphs for one commit is exactly the drift the lockfile exists to
 # prevent.
+# Use npm install during active development to add or update packages, and use npm ci (clean install) 
+# in automated environments like CI/CD pipelines or Docker builds to guarantee exact, reproducible installs.
 RUN npm ci
 
 # Development image, selected by `build.target: dev` in docker/docker-compose.yml.

@@ -8,6 +8,15 @@
 Phases 2–6 — RDS, S3, Elastic Beanstalk, the Vercel/Cloudflare front, CI/CD —
 have **not been started**. Nothing of CampusVibe runs on AWS yet.
 
+> **2026-12-05 — backend deploys are automated, pending first run.** A push to
+> `main` touching the backend now builds, packages and deploys it through
+> `.github/workflows/deploy-backend.yml`, assuming the console-made role
+> `CampusVibe-GitHub-Deploy-Backend` by GitHub OIDC and uploading the bundle to
+> the EB service bucket under `github-deploys/`. The manual `package-eb.mjs`
+> path still works and is the fallback. Not yet run on GitHub.
+> [ADR-028](../decisions/ADR-028-backend-deploys-as-a-ci-built-source-bundle.md),
+> [`connecting-github-oidc.md`](connecting-github-oidc.md).
+
 > **2026-11-29 — the media bucket is managed by Terraform.**
 > `campusvibe-prod-media` and its public access, ownership and encryption
 > settings were imported into `infra/terraform/`, and the only change was
