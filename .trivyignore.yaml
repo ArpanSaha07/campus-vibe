@@ -23,3 +23,14 @@ vulnerabilities:
     statement: >-
       Needs Server-Sent Events carrying view fragments. The planner's
       SseEmitter sends JSON data only (SseReplySink.java:94). ADR-022.
+  # ADR-029. Same shape and same expiry as the two above: no free 6.2.x fix
+  # exists (7.0.9 is the first fixed version), so Spring Boot 4 removes it.
+  - id: CVE-2026-59313
+    purls:
+      - pkg:maven/org.springframework/spring-webmvc@6.2.19
+    expired_at: 2026-12-31
+    statement: >-
+      Needs Server-Sent Events sent from the functional web framework
+      (RouterFunction, ServerResponse.sse). The backend has neither; its one
+      stream is an SseEmitter from an annotated controller
+      (PlannerController.java:83). ADR-029.

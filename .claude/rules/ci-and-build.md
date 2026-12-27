@@ -28,8 +28,8 @@ paths:
   version may not resolve. Check what the CVE needs before treating it as
   reachable here. The route is ADR-022: a `.trivyignore.yaml` entry scoped by
   id, `purl` and `expired_at`, never a bare id, and only with an ADR; then
-  Spring Boot 4. Two entries exist, expiring **2026-12-31** — when they do the
-  gate goes red by itself. Never move the date in place. (BUG-064, ADR-022)
+  Spring Boot 4. Three entries exist, expiring **2026-12-31** — when they do the
+  gate goes red by itself. Never move the date in place. (BUG-064, ADR-022, ADR-029)
 - **Every Trivy call passes `--ignorefile`**, in `_docker.yml` (report, gate,
   class list) and in `trivy-weekly.yml`'s `scan()`. A call without it
   disagrees with the gate. (ADR-022)
