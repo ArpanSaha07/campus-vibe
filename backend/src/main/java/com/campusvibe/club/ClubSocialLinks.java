@@ -2,10 +2,10 @@ package com.campusvibe.club;
 
 import com.campusvibe.common.WebLinks;
 import com.campusvibe.exception.RequestValidationException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -51,7 +51,7 @@ public record ClubSocialLinks(
         String linkedin,
         String linktree) {
 
-    private static final ObjectMapper MAPPER = JsonMapper.builder()
+    private static final ObjectMapper MAPPER = JsonMapper.builderWithJackson2Defaults()
             // A club editor that learns a fifth link should not break every
             // older row, and an unknown key is not worth a 400 to a user who
             // cannot see the payload.
@@ -101,7 +101,7 @@ public record ClubSocialLinks(
         ClubSocialLinks parsed;
         try {
             parsed = MAPPER.readValue(rawJson, ClubSocialLinks.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // Includes a JSON array or a bare number: readValue refuses to bind
             // either to a record. The message says nothing about what was sent.
             throw new RequestValidationException("Contact links are not in a form we can read");
@@ -132,7 +132,7 @@ public record ClubSocialLinks(
         }
         try {
             return MAPPER.writeValueAsString(clean);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // Six strings cannot fail to serialise. Not swallowed, because a
             // silent null here would clear a club's links.
             throw new IllegalStateException("Could not serialise club social links", e);
@@ -165,7 +165,7 @@ public record ClubSocialLinks(
         try {
             ClubSocialLinks parsed = MAPPER.readValue(json, ClubSocialLinks.class);
             return parsed == null ? null : normaliseOfficialEmail(parsed.email());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // Only ever reads what normalise() wrote, so this cannot happen
             // through the API. Null rather than a throw: a club failing to be
             // created over an unreadable links column would be the worse

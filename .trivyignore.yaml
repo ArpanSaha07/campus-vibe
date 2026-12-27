@@ -3,34 +3,6 @@
 # expiry date after which Trivy stops honouring it and the gate fails again.
 # Read by .github/workflows/_docker.yml through --ignorefile.
 
-vulnerabilities:
-  # ADR-022, accepted by Arpan 2026-11-07. spring-webmvc 6.2.19 is the last
-  # free 6.2.x and Spring Boot 3.5.16 the last 3.5, so no version override
-  # exists; the public fix is Spring Framework 7 (Spring Boot 4), which removes
-  # both entries. Do not move the date: extend only by a new decision.
-  - id: CVE-2026-47884
-    purls:
-      - pkg:maven/org.springframework/spring-webmvc@6.2.19
-    expired_at: 2026-12-31
-    statement: >-
-      Needs XsltView rendering a view without an explicit view name. The
-      backend is a JSON API with no XsltView, no ViewResolver and no template
-      engine. ADR-022.
-  - id: CVE-2026-47890
-    purls:
-      - pkg:maven/org.springframework/spring-webmvc@6.2.19
-    expired_at: 2026-12-31
-    statement: >-
-      Needs Server-Sent Events carrying view fragments. The planner's
-      SseEmitter sends JSON data only (SseReplySink.java:94). ADR-022.
-  # ADR-029. Same shape and same expiry as the two above: no free 6.2.x fix
-  # exists (7.0.9 is the first fixed version), so Spring Boot 4 removes it.
-  - id: CVE-2026-59313
-    purls:
-      - pkg:maven/org.springframework/spring-webmvc@6.2.19
-    expired_at: 2026-12-31
-    statement: >-
-      Needs Server-Sent Events sent from the functional web framework
-      (RouterFunction, ServerResponse.sse). The backend has neither; its one
-      stream is an SseEmitter from an annotated controller
-      (PlannerController.java:83). ADR-029.
+# Empty since 2026-12-27: Spring Boot 4 (ADR-030) removed the three entries of
+# ADR-022 and ADR-029. The file stays because every trivy call names it.
+vulnerabilities: []

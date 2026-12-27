@@ -2,7 +2,7 @@ package com.campusvibe.ai.feature.planner;
 
 import com.campusvibe.club.ClubDTO;
 import com.campusvibe.event.EventDTO;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

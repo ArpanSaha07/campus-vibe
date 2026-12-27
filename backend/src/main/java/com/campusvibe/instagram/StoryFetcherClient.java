@@ -1,7 +1,8 @@
 package com.campusvibe.instagram;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -66,7 +67,7 @@ public class StoryFetcherClient {
                 .body(String.class);
         try {
             return parse(mapper.readTree(body), handles);
-        } catch (java.io.IOException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("The story fetcher answered something that is not JSON", e);
         }
     }
@@ -82,7 +83,7 @@ public class StoryFetcherClient {
                 .body(String.class);
         try {
             return parsePosts(mapper.readTree(body), handles);
-        } catch (java.io.IOException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("The post fetcher answered something that is not JSON", e);
         }
     }
@@ -117,7 +118,7 @@ public class StoryFetcherClient {
 
         if (!root.path("ok").asBoolean(true)) {
             throw new IllegalStateException("The story fetcher reported failure: "
-                    + root.path("error").asText("no reason given"));
+                    + root.path("error").asString("no reason given"));
         }
         for (JsonNode item : root.path("items")) {
             String owner = text(item.path("owner").path("username"));
@@ -223,7 +224,7 @@ public class StoryFetcherClient {
         requested.forEach(h -> wanted.add(h.toLowerCase(Locale.ROOT)));
         if (!root.path("ok").asBoolean(true)) {
             throw new IllegalStateException("The post fetcher reported failure: "
-                    + root.path("error").asText("no reason given"));
+                    + root.path("error").asString("no reason given"));
         }
         Map<String, String> statuses = new LinkedHashMap<>();
         List<FetchedStory> posts = new ArrayList<>();
@@ -240,11 +241,11 @@ public class StoryFetcherClient {
                 continue;
             }
             statuses.put(owner, "ok");
-            boolean video = "Video".equalsIgnoreCase(item.path("type").asText(""));
+            boolean video = "Video".equalsIgnoreCase(item.path("type").asString(""));
 
             List<String> extra = new ArrayList<>();
             for (JsonNode img : item.path("images")) {
-                String u = img.isTextual() ? text(img) : text(img.path("url"));
+                String u = img.isString() ? text(img) : text(img.path("url"));
                 addIfPresent(extra, u);
             }
             for (JsonNode child : item.path("childPosts")) {
@@ -297,7 +298,7 @@ public class StoryFetcherClient {
 
     private static String text(JsonNode node) {
         if (node == null || node.isMissingNode() || node.isNull()) return null;
-        String s = node.asText();
+        String s = node.asString("");
         return s == null || s.isBlank() ? null : s.trim();
     }
 

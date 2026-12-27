@@ -37,7 +37,7 @@ class AuthenticationFlowIT extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString();
 
         // The JWT itself carries identity + roles only
-        String token = objectMapper.readTree(response).get("token").asText();
+        String token = objectMapper.readTree(response).get("token").asString();
         Long userId = objectMapper.readTree(response).get("user").get("id").asLong();
         assertEquals(String.valueOf(userId), jwtUtil.getSubject(token));
         assertEquals("alice@campus.com", jwtUtil.getEmail(token));
@@ -82,7 +82,7 @@ class AuthenticationFlowIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.user.roles", containsInAnyOrder("ROLE_USER", "ROLE_ADMIN")))
                 .andReturn().getResponse().getContentAsString();
 
-        String token = objectMapper.readTree(response).get("token").asText();
+        String token = objectMapper.readTree(response).get("token").asString();
         assertEquals(List.of("ROLE_ADMIN", "ROLE_USER"), jwtUtil.getRoles(token));
     }
 

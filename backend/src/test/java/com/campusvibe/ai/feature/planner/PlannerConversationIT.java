@@ -48,7 +48,7 @@ class PlannerConversationIT extends PlannerIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.conversation.title").value("New chat"))
                 .andExpect(jsonPath("$.evictedId").doesNotExist())
-                .andReturn().getResponse().getContentAsString()).path("conversation").path("id").asText();
+                .andReturn().getResponse().getContentAsString()).path("conversation").path("id").asString();
 
         mockMvc.perform(get("/api/v1/planner/conversations").header("Authorization", bearer(user)))
                 .andExpect(status().isOk())

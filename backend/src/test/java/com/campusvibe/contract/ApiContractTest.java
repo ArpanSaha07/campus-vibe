@@ -30,10 +30,12 @@ import com.campusvibe.taxonomy.InterestDTO;
 import com.campusvibe.user.profile.NotificationPreferencesDTO;
 import com.campusvibe.user.profile.ProfileSocialLinksDTO;
 import com.campusvibe.user.profile.UserProfileDTO;
-import com.fasterxml.jackson.databind.BeanDescription;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
+import tools.jackson.databind.BeanProperty;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.jsonFormatVisitors.JsonFormatVisitorWrapper;
+import tools.jackson.databind.jsonFormatVisitors.JsonObjectFormatVisitor;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
 
@@ -142,7 +144,7 @@ class ApiContractTest {
         JsonNode contract = mapper.readTree(contractFile().toFile());
 
         Set<String> documented = new TreeSet<>();
-        contract.fieldNames().forEachRemaining(field -> {
+        contract.propertyNames().forEach(field -> {
             if (!field.startsWith("$")) {
                 documented.add(field);
             }
@@ -160,12 +162,23 @@ class ApiContractTest {
      * left unset.
      */
     private Set<String> serialisedFieldNames(Class<?> type) {
-        BeanDescription description = mapper.getSerializationConfig()
-                .introspect(mapper.constructType(type));
         Set<String> names = new TreeSet<>();
-        for (BeanPropertyDefinition property : description.findProperties()) {
-            names.add(property.getName());
-        }
+        mapper.acceptJsonFormatVisitor(type, new JsonFormatVisitorWrapper.Base() {
+            @Override
+            public JsonObjectFormatVisitor expectObjectFormat(JavaType object) {
+                return new JsonObjectFormatVisitor.Base(getContext()) {
+                    @Override
+                    public void property(BeanProperty property) {
+                        names.add(property.getName());
+                    }
+
+                    @Override
+                    public void optionalProperty(BeanProperty property) {
+                        names.add(property.getName());
+                    }
+                };
+            }
+        });
         return names;
     }
 
@@ -176,7 +189,7 @@ class ApiContractTest {
                 .isNotNull();
 
         Set<String> agreed = new TreeSet<>();
-        names.forEach(name -> agreed.add(name.asText()));
+        names.forEach(name -> agreed.add(name.asString()));
         return agreed;
     }
 

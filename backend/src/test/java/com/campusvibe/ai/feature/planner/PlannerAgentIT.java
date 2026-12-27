@@ -5,7 +5,7 @@ import com.campusvibe.ai.client.LlmRequest;
 import com.campusvibe.club.Club;
 import com.campusvibe.event.Event;
 import com.campusvibe.user.User;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -69,13 +69,13 @@ class PlannerAgentIT extends PlannerIntegrationTest {
 
         assertThat(eventsOf(frames)).contains("status", "delta", "done");
         assertThat(frames.stream().filter(frame -> frame.event().equals("status")).findFirst().orElseThrow()
-                .data().path("text").asText()).isEqualTo("Following clubs…");
+                .data().path("text").asString()).isEqualTo("Following clubs…");
         JsonNode done = done(frames);
         assertThat(done.path("actions")).hasSize(1);
-        assertThat(done.path("actions").get(0).path("type").asText()).isEqualTo(PlannerAction.FOLLOW);
-        assertThat(done.path("actions").get(0).path("id").asText()).isEqualTo("chess-club");
-        assertThat(done.path("actions").get(0).path("name").asText()).isEqualTo("Chess Club");
-        assertThat(done.path("actions").get(0).path("outcome").asText()).isEqualTo(PlannerAction.DONE);
+        assertThat(done.path("actions").get(0).path("type").asString()).isEqualTo(PlannerAction.FOLLOW);
+        assertThat(done.path("actions").get(0).path("id").asString()).isEqualTo("chess-club");
+        assertThat(done.path("actions").get(0).path("name").asString()).isEqualTo("Chess Club");
+        assertThat(done.path("actions").get(0).path("outcome").asString()).isEqualTo(PlannerAction.DONE);
         assertThat(done.path("usage").path("used").asInt()).isEqualTo(1);
 
         assertThat(rows("SELECT count(*) FROM user_followed_clubs WHERE user_id = ? AND club_id = 'chess-club'",
@@ -135,7 +135,7 @@ class PlannerAgentIT extends PlannerIntegrationTest {
         done = done(frames(send(user, chat, "Cancel both")));
 
         assertThat(done.path("actions")).hasSize(3);
-        assertThat(done.path("actions").get(2).path("outcome").asText()).isEqualTo(PlannerAction.UNCHANGED);
+        assertThat(done.path("actions").get(2).path("outcome").asString()).isEqualTo(PlannerAction.UNCHANGED);
         assertThat(rows("SELECT count(*) FROM user_event_rsvps WHERE user_id = ?", user.getId())).isZero();
         assertThat(rows("SELECT count(*) FROM user_saved_events WHERE user_id = ?", user.getId())).isZero();
         assertThat(usedToday(user)).isEqualTo(2);
@@ -153,7 +153,7 @@ class PlannerAgentIT extends PlannerIntegrationTest {
 
         JsonNode done = done(frames(send(user, chat, "I'm going to the simul")));
 
-        assertThat(done.path("actions").get(0).path("outcome").asText()).isEqualTo(PlannerAction.ENDED);
+        assertThat(done.path("actions").get(0).path("outcome").asString()).isEqualTo(PlannerAction.ENDED);
         assertThat(rows("SELECT count(*) FROM user_event_rsvps WHERE user_id = ?", user.getId())).isZero();
     }
 
@@ -169,8 +169,8 @@ class PlannerAgentIT extends PlannerIntegrationTest {
         JsonNode done = done(frames(send(user, chat, "chess workshop this week")));
 
         assertThat(llm.requests().get(0).messages().get(0).content()).doesNotContain("Rowing Club");
-        assertThat(done.path("actions").get(0).path("outcome").asText()).isEqualTo(PlannerAction.NOT_ALLOWED);
-        assertThat(done.path("actions").get(1).path("outcome").asText()).isEqualTo(PlannerAction.NOT_FOUND);
+        assertThat(done.path("actions").get(0).path("outcome").asString()).isEqualTo(PlannerAction.NOT_ALLOWED);
+        assertThat(done.path("actions").get(1).path("outcome").asString()).isEqualTo(PlannerAction.NOT_FOUND);
         assertThat(rows("SELECT count(*) FROM user_followed_clubs WHERE user_id = ?", user.getId())).isZero();
     }
 
@@ -185,9 +185,9 @@ class PlannerAgentIT extends PlannerIntegrationTest {
         JsonNode done = done(frames(send(user, chat, "Add the chess workshop to my calendar")));
 
         JsonNode action = done.path("actions").get(0);
-        assertThat(action.path("outcome").asText()).isEqualTo(PlannerAction.OFFERED);
+        assertThat(action.path("outcome").asString()).isEqualTo(PlannerAction.OFFERED);
         assertThat(action.path("event").path("id").asLong()).isEqualTo(workshop.getId());
-        assertThat(action.path("event").path("title").asText()).isEqualTo("Chess opening workshop");
+        assertThat(action.path("event").path("title").asString()).isEqualTo("Chess opening workshop");
         assertThat(rows("SELECT count(*) FROM user_event_rsvps WHERE user_id = ?", user.getId())).isZero();
         assertThat(rows("SELECT count(*) FROM user_saved_events WHERE user_id = ?", user.getId())).isZero();
     }
@@ -203,7 +203,7 @@ class PlannerAgentIT extends PlannerIntegrationTest {
         MvcResult result = send(user, chat, "Follow the chess club");
         JsonNode done = done(frames(result));
 
-        assertThat(done.path("actions").get(0).path("outcome").asText()).isEqualTo(PlannerAction.DONE);
+        assertThat(done.path("actions").get(0).path("outcome").asString()).isEqualTo(PlannerAction.DONE);
         assertThat(usedToday(user)).isEqualTo(1);
         mockMvc.perform(get("/api/v1/planner/conversations/{id}", chat).header("Authorization", bearer(user)))
                 .andExpect(jsonPath("$.messages.length()").value(2))

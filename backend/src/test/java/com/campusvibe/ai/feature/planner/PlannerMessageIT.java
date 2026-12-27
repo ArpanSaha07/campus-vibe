@@ -88,13 +88,13 @@ class PlannerMessageIT extends PlannerIntegrationTest {
 
         var done = frames.get(frames.size() - 1).data();
         assertThat(done.path("picks")).hasSize(2);
-        assertThat(done.path("picks").get(0).path("id").asText()).isEqualTo(String.valueOf(running.getId()));
-        assertThat(done.path("picks").get(1).path("id").asText()).isEqualTo(String.valueOf(nextWeek.getId()));
+        assertThat(done.path("picks").get(0).path("id").asString()).isEqualTo(String.valueOf(running.getId()));
+        assertThat(done.path("picks").get(1).path("id").asString()).isEqualTo(String.valueOf(nextWeek.getId()));
         assertThat(done.path("events")).hasSize(2);
         assertThat(done.path("clubs")).isEmpty();
         assertThat(done.path("usage").path("used").asInt()).isEqualTo(1);
-        assertThat(done.path("conversation").path("title").asText()).isEqualTo("What's on right now?");
-        assertThat(done.path("messageId").asText()).isNotBlank();
+        assertThat(done.path("conversation").path("title").asString()).isEqualTo("What's on right now?");
+        assertThat(done.path("messageId").asString()).isNotBlank();
 
         // The model was never offered the ended event.
         String system = llm.lastRequest().messages().get(0).content();
@@ -110,7 +110,7 @@ class PlannerMessageIT extends PlannerIntegrationTest {
                 .andExpect(jsonPath("$.messages[1].role").value("assistant"))
                 .andExpect(jsonPath("$.messages[1].status").value("complete"))
                 .andExpect(jsonPath("$.messages[1].content").value("Two things on for you, one right now é later."))
-                .andExpect(jsonPath("$.messages[1].id").value(done.path("messageId").asText()))
+                .andExpect(jsonPath("$.messages[1].id").value(done.path("messageId").asString()))
                 .andExpect(jsonPath("$.messages[1].picks.length()").value(2))
                 .andExpect(jsonPath("$.messages[1].events.length()").value(2));
     }
@@ -186,8 +186,8 @@ class PlannerMessageIT extends PlannerIntegrationTest {
 
         assertThat(frames).hasSize(1);
         assertThat(frames.get(0).event()).isEqualTo("error");
-        assertThat(frames.get(0).data().path("code").asText()).isEqualTo(PlannerReplyService.PROVIDER_ERROR);
-        assertThat(frames.get(0).data().path("message").asText()).isEqualTo(PlannerReplyService.PROVIDER_ERROR_MESSAGE);
+        assertThat(frames.get(0).data().path("code").asString()).isEqualTo(PlannerReplyService.PROVIDER_ERROR);
+        assertThat(frames.get(0).data().path("message").asString()).isEqualTo(PlannerReplyService.PROVIDER_ERROR_MESSAGE);
         assertThat(usedToday(user)).isZero();
         assertThat(messagesIn(chat)).isZero();
         mockMvc.perform(get("/api/v1/planner/conversations/{id}", chat).header("Authorization", bearer(user)))
@@ -238,8 +238,8 @@ class PlannerMessageIT extends PlannerIntegrationTest {
 
         assertThat(frames).hasSize(1);
         assertThat(frames.get(0).event()).isEqualTo("error");
-        assertThat(frames.get(0).data().path("code").asText()).isEqualTo(PlannerReplyService.CONVERSATION_FULL);
-        assertThat(frames.get(0).data().path("message").asText()).isEqualTo(PlannerReplyService.CONVERSATION_FULL_MESSAGE);
+        assertThat(frames.get(0).data().path("code").asString()).isEqualTo(PlannerReplyService.CONVERSATION_FULL);
+        assertThat(frames.get(0).data().path("message").asString()).isEqualTo(PlannerReplyService.CONVERSATION_FULL_MESSAGE);
         assertThat(usedToday(user)).isZero();
         assertThat(llm.lastRequest()).isNull();
     }

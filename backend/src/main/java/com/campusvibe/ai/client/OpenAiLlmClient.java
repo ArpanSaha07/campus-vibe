@@ -1,7 +1,8 @@
 package com.campusvibe.ai.client;
 
 import com.campusvibe.ai.config.OpenAiProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -142,7 +143,8 @@ public class OpenAiLlmClient implements LlmClient {
     /**
      * Reads the stream, closing it from the watchdog if it runs past
      * {@code chatTimeout}. A read blocked on a stalled connection then fails
-     * with an IOException, which becomes UNAVAILABLE.
+     * with an IOException, which becomes UNAVAILABLE. So does a chunk that is not
+     * JSON: Jackson 3 throws that unchecked, not as an IOException.
      */
     private OpenAiChatStream.Result readWithDeadline(InputStream stream, Consumer<String> onText) throws IOException {
         AtomicBoolean timedOut = new AtomicBoolean(false);
@@ -156,7 +158,7 @@ public class OpenAiLlmClient implements LlmClient {
         }, properties.chatTimeout().toMillis(), TimeUnit.MILLISECONDS);
         try {
             return OpenAiChatStream.read(stream, objectMapper, onText);
-        } catch (IOException e) {
+        } catch (IOException | JacksonException e) {
             throw new LlmException(LlmException.Reason.UNAVAILABLE,
                     timedOut.get() ? "The stream ran past chatTimeout" : "The stream broke off", e);
         } finally {

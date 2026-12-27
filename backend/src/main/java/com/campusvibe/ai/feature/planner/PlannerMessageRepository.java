@@ -1,8 +1,8 @@
 package com.campusvibe.ai.feature.planner;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -94,7 +94,7 @@ public class PlannerMessageRepository {
     private <T> List<T> read(String json, TypeReference<List<T>> type) {
         try {
             return json == null ? List.of() : List.copyOf(objectMapper.readValue(json, type));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("A planner_messages JSONB column is not the expected array", e);
         }
     }
@@ -102,7 +102,7 @@ public class PlannerMessageRepository {
     private String write(List<?> values) {
         try {
             return objectMapper.writeValueAsString(values);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Planner message JSON could not be written", e);
         }
     }

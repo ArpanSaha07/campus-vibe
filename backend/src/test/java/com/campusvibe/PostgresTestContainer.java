@@ -1,7 +1,7 @@
 package com.campusvibe;
 
 import org.springframework.test.context.DynamicPropertyRegistry;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
@@ -52,8 +52,8 @@ public final class PostgresTestContainer {
             .parse("pgvector/pgvector:pg15")
             .asCompatibleSubstituteFor("postgres");
 
-    private static final PostgreSQLContainer<?> INSTANCE =
-            new PostgreSQLContainer<>(IMAGE)
+    private static final PostgreSQLContainer INSTANCE =
+            new PostgreSQLContainer(IMAGE)
                     .withDatabaseName("campusvibe")
                     .withUsername("test")
                     .withPassword("test");

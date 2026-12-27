@@ -9,8 +9,8 @@ import com.campusvibe.s3.S3Service;
 import com.campusvibe.taxonomy.EventFormatDTO;
 import com.campusvibe.taxonomy.InterestDTO;
 import com.campusvibe.taxonomy.TaxonomyService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -676,7 +676,7 @@ public class InstagramImportService {
     private String toJson(StoryExtraction extraction) {
         try {
             return mapper.writeValueAsString(extraction);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null;
         }
     }

@@ -1,7 +1,7 @@
 package com.campusvibe.ai.client;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -56,7 +56,7 @@ final class OpenAiChatStream {
             if (chunk.hasNonNull("error")) {
                 // The error object can quote the request; only its type is kept.
                 throw new LlmException(LlmException.Reason.FAILED,
-                        "Provider stream error of type " + chunk.path("error").path("type").asText("unknown"));
+                        "Provider stream error of type " + chunk.path("error").path("type").asString("unknown"));
             }
             if (chunk.path("usage").hasNonNull("total_tokens")) {
                 totalTokens = chunk.path("usage").path("total_tokens").asInt();
@@ -67,11 +67,11 @@ final class OpenAiChatStream {
                 continue;
             }
             JsonNode delta = choice.path("delta");
-            if (delta.hasNonNull("refusal") && !delta.path("refusal").asText().isEmpty()) {
+            if (delta.hasNonNull("refusal") && !delta.path("refusal").asString("").isEmpty()) {
                 throw new LlmException(LlmException.Reason.REFUSED, "The model refused the request");
             }
             if (delta.hasNonNull("content")) {
-                String fragment = delta.path("content").asText();
+                String fragment = delta.path("content").asString("");
                 if (!fragment.isEmpty()) {
                     text.append(fragment);
                     onText.accept(fragment);
@@ -80,13 +80,13 @@ final class OpenAiChatStream {
             for (JsonNode call : delta.path("tool_calls")) {
                 PartialCall partial = calls.computeIfAbsent(call.path("index").asInt(calls.size()),
                         index -> new PartialCall());
-                if (call.hasNonNull("id")) partial.id = call.path("id").asText();
+                if (call.hasNonNull("id")) partial.id = call.path("id").asString("");
                 JsonNode function = call.path("function");
-                if (function.hasNonNull("name")) partial.name = function.path("name").asText();
-                if (function.hasNonNull("arguments")) partial.arguments.append(function.path("arguments").asText());
+                if (function.hasNonNull("name")) partial.name = function.path("name").asString("");
+                if (function.hasNonNull("arguments")) partial.arguments.append(function.path("arguments").asString(""));
             }
             if (choice.hasNonNull("finish_reason")) {
-                finishReason = choice.path("finish_reason").asText();
+                finishReason = choice.path("finish_reason").asString("");
             }
         }
 
