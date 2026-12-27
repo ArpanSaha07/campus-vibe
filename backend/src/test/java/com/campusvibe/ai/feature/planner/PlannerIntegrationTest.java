@@ -5,7 +5,7 @@ import com.campusvibe.club.Club;
 import com.campusvibe.event.Event;
 import com.campusvibe.user.RoleName;
 import com.campusvibe.user.User;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -89,7 +89,7 @@ abstract class PlannerIntegrationTest extends AbstractIntegrationTest {
     protected static String streamedText(List<Frame> frames) {
         StringBuilder text = new StringBuilder();
         frames.stream().filter(frame -> frame.event().equals("delta"))
-                .forEach(frame -> text.append(frame.data().get("text").asText()));
+                .forEach(frame -> text.append(frame.data().get("text").asString()));
         return text.toString();
     }
 

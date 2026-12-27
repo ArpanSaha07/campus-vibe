@@ -10,9 +10,9 @@ import com.campusvibe.user.MyClubService;
 import com.campusvibe.user.MyEventService;
 import com.campusvibe.user.User;
 import com.campusvibe.user.UserRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -197,12 +197,12 @@ public class PlannerToolExecutor {
             }
             Set<String> ids = new LinkedHashSet<>();
             for (JsonNode id : root.path("ids")) {
-                String value = id.asText("").trim();
+                String value = id.asString("").trim();
                 if (!value.isEmpty()) ids.add(value);
                 if (ids.size() == PlannerLimits.MAX_IDS_PER_TOOL_CALL) break;
             }
             return List.copyOf(ids);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null;
         }
     }
@@ -212,7 +212,7 @@ public class PlannerToolExecutor {
             return objectMapper.writeValueAsString(Map.of("results", actions.stream()
                     .map(action -> Map.of("id", action.id(), "name", action.name(), "outcome", action.outcome()))
                     .toList()));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("A tool result could not be written as JSON", e);
         }
     }

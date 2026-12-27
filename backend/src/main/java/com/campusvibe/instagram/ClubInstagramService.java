@@ -10,9 +10,9 @@ import com.campusvibe.exception.DuplicateResourceException;
 import com.campusvibe.exception.RequestValidationException;
 import com.campusvibe.exception.ResourceNotFoundException;
 import com.campusvibe.exception.TooManyAttemptsException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -186,7 +186,7 @@ public class ClubInstagramService {
             links = club.getSocialLinks() == null || club.getSocialLinks().isBlank()
                     ? mapper.createObjectNode()
                     : (ObjectNode) mapper.readTree(club.getSocialLinks());
-        } catch (JsonProcessingException | ClassCastException e) {
+        } catch (JacksonException | ClassCastException e) {
             // Only normalise() writes this column, so it is always an object.
             throw new IllegalStateException("Club [%s] has unreadable contact links".formatted(club.getId()), e);
         }

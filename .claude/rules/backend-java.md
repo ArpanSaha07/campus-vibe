@@ -67,13 +67,21 @@ Kept deliberately short: this loads on every backend Java read.
   proves by failing when the line is removed. Set an explicit emitter timeout
   too: Tomcat's default async timeout is 30 seconds.
   ([`ai-planner.md`](../../docs/architecture/ai-planner.md))
-- **No view rendering in the backend while ADR-022's exception stands** —
-  no `ViewResolver`, `XsltView`, `ModelAndView`, template engine, or SSE
-  carrying view fragments. Two `spring-webmvc` 6.2.19 CRITICALs are excepted
-  in `.trivyignore.yaml` only because none of those exists; adding one voids
-  the exception, so delete both entries and fix the version first (Spring
-  Boot 4). The planner's `SseEmitter` must keep sending JSON data.
-  (BUG-064, [ADR-022](../../docs/decisions/ADR-022-spring-webmvc-cves-excepted-until-boot-4.md))
+- **JSON is Jackson 3: `tools.jackson.*`, with annotations still in
+  `com.fasterxml.jackson.annotation`.** Jackson 2 is on the classpath too, for
+  the Google, JWT and Anthropic libraries, so a wrong import compiles and gets
+  a mapper Spring never configured. Two traps:
+  **`JacksonException` is unchecked and is not an `IOException`**, so
+  `catch (IOException e)` around a parse no longer sees bad JSON (that is how
+  `OpenAiLlmClient.readWithDeadline` nearly broke); and `asString()` throws on
+  an object or array where `asText()` gave an empty string, so pass a default.
+  (ADR-030)
+- **`spring.jackson.use-jackson2-defaults: true` is load-bearing.** Jackson 3
+  otherwise sorts properties and refuses a missing primitive, which the
+  notification and profile forms may send. (ADR-030)
+- **Boot 4 auto-configuration is one module per technology.** Add the starter,
+  not the bare library: `flyway-core` alone compiles, boots and runs no
+  migration. (ADR-030)
 - **The planner agent's permissions live in `PlannerToolExecutor`, never in
   the prompt.** The user is the JWT principal; an id must be one of this turn's
   candidates or the student's own; an ended event is refused before the

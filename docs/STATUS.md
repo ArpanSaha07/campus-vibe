@@ -1,30 +1,28 @@
 # CampusVibe — status
 
-**Code as of:** `f390964` · 2026-12-27 · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
+**Code as of:** `93de445` · 2026-12-27 · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
 
 Where the project actually is. Orient from this, **not from [`todo.md`](TODO/todo.md)**, which is the full queue. `/wrap-up` refreshes this file. **Keep it under 8 KB:** a session-start hook prints it, and at 52 KB sessions received only a 2 KB preview. A trap goes in `.claude/rules/`, a write-up in [`tasks-completed.md`](TODO/tasks-completed.md); here they get one line.
 
 ## Where things are
 
-- **`main` is at `f390964`**: PR #98 (the Trivy gate fix) and PR #95 (backend deploy) merged 2026-12-27. V38 to V44 are frozen.
+- **The backend is on Spring Boot 4.1.4** (`feature/spring-boot-4`, 2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)), on top of `main` at `93de445` with PRs #95, #97 and #98 merged. No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V44 are frozen.
 - **Production** has run since 2026-11-16 behind CloudFront, with the planner agent live since 2026-11-23 (†). It still runs that build: the first automated deploy failed before touching it.
 
 ## Now (in order)
 
-1. **P0: fix the deploy role's AWS side.** The first *Deploy backend* run (52137462662) built and packaged the jar, then failed at *Configure AWS credentials*: AWS answered that the web identity token could not be validated. That points at the IAM identity provider, not the policy. Check [`connecting-github-oidc.md`](architecture/connecting-github-oidc.md) steps 1 and 2, provider URL and audience first, then re-run the workflow and confirm port 80 on `sg-0e9453ad8fbde508e` admits only `pl-38a64351`. **The next green run ships everything since 2026-11-23, V38 to V44 included.**
-2. **P1, due 2026-12-31: Spring Boot 4**, on `feature/spring-boot-4`. All three `spring-webmvc` exceptions ([ADR-022](decisions/ADR-022-spring-webmvc-cves-excepted-until-boot-4.md), [ADR-029](decisions/ADR-029-functional-sse-cve-excepted-until-boot-4.md)) expire that day and the gate goes red again.
-3. **Close PR #96**: it only re-stamps docs, and conflicts.
-4. **P0: finish cleaning up the Instagram import** (†), already on `main`: four review findings that lose or wrongly merge events or accept any https link, events on placeholder clubs, no review screen for held candidates, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
-5. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
+1. **P0: fix the deploy role's AWS side.** The first *Deploy backend* run (52137462662) built and packaged the jar, then failed at *Configure AWS credentials*: AWS answered that the web identity token could not be validated. That points at the IAM identity provider, not the policy. Check [`connecting-github-oidc.md`](architecture/connecting-github-oidc.md) steps 1 and 2, provider URL and audience first, then re-run the workflow and confirm port 80 on `sg-0e9453ad8fbde508e` admits only `pl-38a64351`. **The next green run ships everything since 2026-11-23: V38 to V44 and Spring Boot 4 together.** Take an RDS snapshot first.
+2. **P0: finish cleaning up the Instagram import** (†), already on `main`: four review findings that lose or wrongly merge events or accept any https link, events on placeholder clubs, no review screen for held candidates, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
+3. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
    - the homepage redesign: six cards at phone and desktop width, *Personalised for you* signed in with and without interests, and signed out
    - planner retrieval: *suggest tech events happening today* offers the GDG workshop and no bake sale
    - the Instagram admin section, and the planner agent's manual checks on the live site ([spec](specs/2026-11-16-planner-agent.md))
-6. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
-7. **Terraform follow-ups** (†): see a misformatted file turn `CI` red, delete the dead `[campusvibe-admin]` section from `~/.aws/credentials`, then the guard's PowerShell gap (P1), the IAM import, and `plan` in CI.
-8. **What clubs need next** (P1, [review](reviews/2026-09-10-club-and-event-management.md)): who is coming to an event (CEM-12, names only) and event lifecycle status (CEM-11).
-9. **Smaller** (†): point `AWS_S3_ENDPOINT` in your own `docker/.env` at `http://s3mock:9090` if it still names MinIO, the forged `X-Forwarded-For` test through CloudFront (P2), and the first-deploy follow-ups in `todo.md` under *Infrastructure & CI/CD*.
+4. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
+5. **Terraform follow-ups** (†): see a misformatted file turn `CI` red, delete the dead `[campusvibe-admin]` section from `~/.aws/credentials`, then the guard's PowerShell gap (P1), the IAM import, and `plan` in CI.
+6. **What clubs need next** (P1, [review](reviews/2026-09-10-club-and-event-management.md)): who is coming to an event (CEM-12, names only) and event lifecycle status (CEM-11).
+7. **Smaller** (†): point `AWS_S3_ENDPOINT` in your own `docker/.env` at `http://s3mock:9090` if it still names MinIO, the forged `X-Forwarded-For` test through CloudFront (P2), and the first-deploy follow-ups in `todo.md` under *Infrastructure & CI/CD*.
 
-**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md), [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) and [ADR-029](decisions/ADR-029-functional-sse-cve-excepted-until-boot-4.md) are Proposed; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration is now V45 or later.
+**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md), [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md), [ADR-029](decisions/ADR-029-functional-sse-cve-excepted-until-boot-4.md) and [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md) are Proposed; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration is now V45 or later.
 
 ## Open bugs that block
 
@@ -52,6 +50,7 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2026-12-27 | Spring Boot 4.1.4 and Jackson 3 ([spec](specs/2026-12-27-spring-boot-4.md)), **not deployed** |
 | 2026-12-27 | Backend continuous deployment merged (PR #95), **first deploy failed at AWS login** |
 | 2026-11-30 | Terraform `fmt` and `validate` in CI |
 | 2026-11-29 | Terraform foundation, media bucket imported ([ADR-027](decisions/ADR-027-infrastructure-as-code-with-terraform.md)) |
@@ -61,4 +60,3 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-11-25 | Instagram auto-import, with known gaps |
 | 2026-11-25 | S3Mock replaces MinIO ([ADR-026](decisions/ADR-026-s3mock-replaces-minio.md)) |
 | 2026-11-25 | `node scripts/dev.mjs` starts the local stack ([doc](architecture/dev-script.md)) |
-| 2026-11-23 | Teammate PR workflow, and the knowledge base moved to `docs/` |

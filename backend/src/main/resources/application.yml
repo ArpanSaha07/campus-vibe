@@ -25,6 +25,12 @@ spring:
     enabled: true
     locations: classpath:db/migrations
     validate-on-migrate: true   # Fail fast if the schema is out of sync with the migrations. This value is true by default.
+  jackson:
+    # Jackson 3 (Boot 4) changed defaults that reach the wire and the database:
+    # properties sorted alphabetically, a null or missing primitive refused, and
+    # trailing text after a JSON value refused. This keeps the Boot 3 behaviour
+    # that clients, stored JSON and the planner's model output were built on.
+    use-jackson2-defaults: true
   servlet:
     multipart:
       # 5MB per image, per s3-media/reference.md §12 -- was 10MB until

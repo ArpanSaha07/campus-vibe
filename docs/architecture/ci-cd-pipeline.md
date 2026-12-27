@@ -1008,25 +1008,22 @@ ignored, because rewriting history does not help once the commit is pushed.
 
 The Trivy gate's exceptions, added 2026-11-07 by
 [ADR-022](../decisions/ADR-022-spring-webmvc-cves-excepted-until-boot-4.md).
-Two entries, CVE-2026-47884 and CVE-2026-47890 in `spring-webmvc` 6.2.19. No
-free 6.2.x carries the fix and 3.5.16 is the last Boot 3.5, so the override
-lever below has nothing to point at; neither CVE's precondition (`XsltView`,
-SSE view fragments) exists in the backend.
+**Empty since 2026-12-27:** Spring Boot 4 fixed all three `spring-webmvc` CVEs
+it held ([ADR-030](../decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)).
+The file stays because every `trivy` call names it, and because the shape below
+is the one a future entry must take.
 
 Each entry is scoped three ways, which is what answers ADR-003's objection
 that a suppression *silences the next one too*:
 - **`id`** — a new CVE is still gated.
 - **`purls`, versioned** — `pkg:maven/org.springframework/spring-webmvc@6.2.19`,
   so a version change, or any other package, falls out of scope.
-- **`expired_at: 2026-12-31`** — after which Trivy stops honouring the entry
-  and the gate fails again with no one having to remember. Spring Boot 4 is
-  due first, and deletes both entries.
+- **`expired_at`** — after which Trivy stops honouring the entry and the gate
+  fails again with no one having to remember.
 
 YAML rather than a plain `.trivyignore`, because only the YAML form carries
-`purls`, `expired_at` and a `statement`. **Unproved as of this writing:** a
-local Trivy run was not possible, so PR #71's Docker job is the first to read
-the file. If Trivy 0.74.0 does not match the versioned purl, the two CVEs stay
-in the report; drop `@6.2.19`, never the `purls` line.
+`purls`, `expired_at` and a `statement`. Trivy 0.74.0
+was proved to match a versioned purl by PR #71.
 
 ### `backend/pom.xml` — the unit/integration split
 
@@ -1123,17 +1120,19 @@ green branch went red with nothing in the repo changing — a new advisory
 against a version the Spring Boot BOM picked
 ([BUG-019](../bugs/fixed_bugs.md#bug-019),
 [BUG-035](../bugs/fixed_bugs.md#bug-035),
-[BUG-050](../bugs/fixed_bugs.md#bug-050)). The parent is at the last 3.5.x,
-so the lever is a property override in `backend/pom.xml`: `<tomcat.version>`
-([ADR-003](../decisions/ADR-003-tomcat-pinned-beyond-the-boot-bom.md)) and, since
-2026-09-11, `<netty.version>`
-([ADR-008](../decisions/ADR-008-netty-pinned-beyond-the-boot-bom.md)). **Dependabot
+[BUG-050](../bugs/fixed_bugs.md#bug-050)). The lever is a
+newer 4.1.x parent or, until one exists, a property override in
+`backend/pom.xml`: `<tomcat.version>`
+([ADR-003](../decisions/ADR-003-tomcat-pinned-beyond-the-boot-bom.md)) or
+`<netty.version>`
+([ADR-008](../decisions/ADR-008-netty-pinned-beyond-the-boot-bom.md)). Neither is
+set since the move to Boot 4.1.4 on 2026-12-27. **Dependabot
 does not bump a property that overrides a BOM**, so this gate is the only thing
 that notices either going stale. BUG-050 also carried `next` 16.3.0 on the
 frontend image, which was an ordinary lockfile bump.
 
-**On Spring Framework itself the lever is gone** (BUG-064, 2026-11-07).
-`spring-webmvc` 6.2.19 is the last free 6.2.x, so two CRITICALs had no version
+**On Spring Framework 6.2 there was no lever** (BUG-064, 2026-11-07; closed by
+Boot 4, 2026-12-27). `spring-webmvc` 6.2.19 is the last free 6.2.x, so two CRITICALs had no version
 to pin. ADR-022 rejected the Boot 4 migration as the immediate fix (days,
 while the same red gate held a Next.js RCE fix off the live site), paid 6.2
 support, and leaving the gate red, and chose the scoped, expiring exception in

@@ -1,7 +1,7 @@
 package com.campusvibe.ai.feature.planner;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -71,7 +71,7 @@ final class PlannerAnswers {
                 throw new IllegalArgumentException("The answer is missing a required property");
             }
             return answer;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             // Not rethrown with the cause's message: it quotes the model output.
             throw new IllegalArgumentException("The answer is not valid JSON");
         }

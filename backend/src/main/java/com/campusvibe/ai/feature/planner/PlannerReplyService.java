@@ -5,7 +5,7 @@ import com.campusvibe.ai.client.LlmClient;
 import com.campusvibe.ai.client.LlmException;
 import com.campusvibe.ai.client.LlmRequest;
 import com.campusvibe.exception.RequestValidationException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

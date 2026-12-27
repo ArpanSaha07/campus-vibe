@@ -84,7 +84,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
                         .content(json(Map.of("email", "uma@campus.com", "password", "password123"))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        String token = objectMapper.readTree(loginResponse).get("token").asText();
+        String token = objectMapper.readTree(loginResponse).get("token").asString();
         assertEquals(java.util.List.of("ROLE_USER"), jwtUtil.getRoles(token));
 
         // The club shows up in the caller's managed list, with the role held.

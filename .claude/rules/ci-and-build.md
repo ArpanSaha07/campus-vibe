@@ -12,24 +12,18 @@ paths:
 
 # CI, hooks and the build
 
-- **Tomcat CVEs: the parent-version lever is exhausted at 3.5.16.** Bump
-  `<tomcat.version>` in `backend/pom.xml` instead, and re-check it on every
-  parent bump. Spring Boot 4 is a framework migration, not a CVE remedy.
-  (BUG-019, BUG-035, ADR-003)
-- **Netty takes the same lever: `<netty.version>`, beside it.** Netty arrives
-  only through the AWS SDK's async client, which nothing runs, so its
-  advisories fail the gate for code that never executes. Pin, do not exclude,
-  unless a second netty advisory fires or you are removing the async client on
-  purpose — and verify the fixed version exists on Maven Central before pinning
-  it. Drop both overrides once a parent catches up. (BUG-050, ADR-008)
-- **Spring Framework CVEs have no lever at all on Boot 3.5.** 6.2.19 is the
-  last free 6.2.x on Maven Central (later 6.2 fixes are commercial), so there
-  is no `<spring-framework.version>` to point at, and a scanner's 6.2.x fixed
-  version may not resolve. Check what the CVE needs before treating it as
-  reachable here. The route is ADR-022: a `.trivyignore.yaml` entry scoped by
-  id, `purl` and `expired_at`, never a bare id, and only with an ADR; then
-  Spring Boot 4. Three entries exist, expiring **2026-12-31** — when they do the
-  gate goes red by itself. Never move the date in place. (BUG-064, ADR-022, ADR-029)
+- **A CVE in something Boot manages: bump the parent first, then override.**
+  On Boot 4.1 the BOM manages fixed Tomcat, Netty and Spring Framework, so
+  `backend/pom.xml` carries no override. If an advisory lands before a 4.1.x
+  does, pin `<tomcat.version>` or `<netty.version>` there, check the version
+  exists on Maven Central, and drop the pin once the parent catches up.
+  Dependabot maintains no override. (BUG-035, BUG-050, ADR-003, ADR-008, ADR-030)
+- **Stay on a Boot line that still gets free patches.** On 3.5, out of support
+  since 2026-06-30, `spring-webmvc` CVEs had no free fix and forced three gate
+  exceptions. 4.1 is supported to **2027-07-31**. An exception is the last
+  resort: a `.trivyignore.yaml` entry scoped by id, `purl` and `expired_at`,
+  never a bare id, and only with an ADR. The list is empty today. (BUG-064,
+  ADR-022, ADR-029, ADR-030)
 - **Every Trivy call passes `--ignorefile`**, in `_docker.yml` (report, gate,
   class list) and in `trivy-weekly.yml`'s `scan()`. A call without it
   disagrees with the gate. (ADR-022)
