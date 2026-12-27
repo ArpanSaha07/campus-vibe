@@ -72,7 +72,7 @@ unreviewed since 2026-08-16.
 > Dependabot PRs. That decision is now blocking rather than upcoming; see
 > [Known gaps](#known-gaps-and-blockers).
 >
-> **Correction, 2026-08-07: this document said *nothing is deployed*, and that
+> **Correction, 2026-08-07: this document said _nothing is deployed_, and that
 > was wrong.** Vercel has been building the frontend through its GitHub
 > integration all along — outside `ci.yml`, outside `ci-success`, and outside
 > branch protection. It surfaced only when a Vercel preview build failed
@@ -198,8 +198,8 @@ round. Per-component globs are a **hand-written dependency graph**, and an
 incomplete one does not fail — it skips a job and reports green. A CI system can
 survive almost any defect except silently not running.
 
-Inverted, the burden moves from *prove this component is affected* to *prove
-nothing is affected*, and the only list to maintain is of paths that provably
+Inverted, the burden moves from _prove this component is affected_ to _prove
+nothing is affected_, and the only list to maintain is of paths that provably
 cannot influence a build (`**/*.md`, `.claude/**`, `.vscode/**`, `LICENSE`,
 `.gitattributes`). Anything not on that list runs everything, so forgetting to
 update it costs minutes rather than coverage. The `decide` step tests
@@ -229,7 +229,7 @@ on every code PR instead would buy nothing: a backend change cannot make
 
 ### The trigger model: two workflows, two check names
 
-GitHub fires `push` *and* `pull_request` for the same commit, so when both live
+GitHub fires `push` _and_ `pull_request` for the same commit, so when both live
 in one workflow every commit on a branch with an open PR is tested twice, and
 again after the merge. Measured over twenty CI runs on 2026-08-16: **12 commits
 ran twice, one ran three times.** Dependabot was hit hardest, because it pushes a
@@ -260,27 +260,27 @@ hiccup runs the checks rather than skipping them.
 **Tiering came back, renamed.** `_backend.yml` takes `run-integration-tests` and
 `_database.yml` takes `run-migrate`, both defaulting to **true** so a caller that
 forgets one gets more testing rather than less. These are the `full-tier` input
-under a better name: `full-tier` described *which CI tier the caller was in*,
+under a better name: `full-tier` described _which CI tier the caller was in_,
 which is why it read as meaningless the moment the tiers were rearranged; the new
 names describe what the flag actually does.
 
 **`main` is governed by the `Protect main` ruleset** (repository ruleset id
 `20558306`, active, targeting `~DEFAULT_BRANCH`). Note that rulesets do **not**
 answer on the classic `/branches/main/protection` endpoint — that returns 404
-here, which reads as *unprotected* if you do not know to look at
+here, which reads as _unprotected_ if you do not know to look at
 `/repos/{owner}/{repo}/rulesets`. It enforces:
 
-| Rule | Effect |
-|---|---|
-| `pull_request` | No direct pushes to main; 0 approvals required (solo repo) |
-| `required_status_checks` | Exactly one context: **`CI`** — the `ci-success` job |
-| `strict_required_status_checks_policy: true` | The PR branch must be up to date with main before merging |
-| `deletion` | main cannot be deleted |
-| `non_fast_forward` | main cannot be force-pushed |
+| Rule                                         | Effect                                                     |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| `pull_request`                               | No direct pushes to main; 0 approvals required (solo repo) |
+| `required_status_checks`                     | Exactly one context: **`CI`** — the `ci-success` job       |
+| `strict_required_status_checks_policy: true` | The PR branch must be up to date with main before merging  |
+| `deletion`                                   | main cannot be deleted                                     |
+| `non_fast_forward`                           | main cannot be force-pushed                                |
 
 **The strict policy is why no CI runs on main, and this is the load-bearing
 sentence in this section.** Because a PR branch must be current with main before
-it can merge, what the PR tested *is* the merge result — a main run would
+it can merge, what the PR tested _is_ the merge result — a main run would
 re-prove the same commit seconds later. If `strict_required_status_checks_policy`
 is ever turned off, that reasoning dies and `push: branches: [main]` has to come
 back. Do not restore it before then thinking it is a gap; it is not.
@@ -295,15 +295,15 @@ an empty target list is silent in the UI. A teammate's PRs target `develop` and 
 release PR ([spec](../specs/2026-11-23-teammate-pr-workflow.md)), so
 `ci.yml` and `claude-code-review.yml` now run on PRs into `develop` too.
 
-| Setting | Value | Why |
-|---|---|---|
-| Target | `refs/heads/develop` | |
-| Enforcement | Active | |
-| Bypass list | Repository admin role (Arpan), *always* | GitHub never lets an author approve their own PR; without the bypass, the approval rule blocks Arpan's own PRs into `develop` |
-| `pull_request` | 1 approval · require review from Code Owners · dismiss stale approvals on push · require approval of the most recent push · require conversation resolution · merge methods `merge` and `squash` | The teammate cannot merge, or slip a commit in after approval; squash for feature PRs, merge for syncing `main` into `develop` |
-| `required_status_checks` | Exactly one context: **`CI`** | Same rule as `main`: never the component jobs, never `PR checks` |
-| `strict_required_status_checks_policy: true` | On (Arpan, 2026-11-23) | Keeps the *no CI after merge* reasoning above true for `develop` |
-| `deletion`, `non_fast_forward` | On | |
+| Setting                                      | Value                                                                                                                                                                                            | Why                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Target                                       | `refs/heads/develop`                                                                                                                                                                             |                                                                                                                                |
+| Enforcement                                  | Active                                                                                                                                                                                           |                                                                                                                                |
+| Bypass list                                  | Repository admin role (Arpan), _always_                                                                                                                                                          | GitHub never lets an author approve their own PR; without the bypass, the approval rule blocks Arpan's own PRs into `develop`  |
+| `pull_request`                               | 1 approval · require review from Code Owners · dismiss stale approvals on push · require approval of the most recent push · require conversation resolution · merge methods `merge` and `squash` | The teammate cannot merge, or slip a commit in after approval; squash for feature PRs, merge for syncing `main` into `develop` |
+| `required_status_checks`                     | Exactly one context: **`CI`**                                                                                                                                                                    | Same rule as `main`: never the component jobs, never `PR checks`                                                               |
+| `strict_required_status_checks_policy: true` | On (Arpan, 2026-11-23)                                                                                                                                                                           | Keeps the _no CI after merge_ reasoning above true for `develop`                                                               |
+| `deletion`, `non_fast_forward`               | On                                                                                                                                                                                               |                                                                                                                                |
 
 `PR checks` (`pr-checks.yml`: title, template, size) is **not** required and
 must not be while it only warns. `.github/CODEOWNERS` takes effect for PRs
@@ -320,7 +320,7 @@ superseded PR runs, so a burst of pushes collapses to one full run.
 
 The integration suites, the real migration and the Docker stack still first run
 at the PR. `scripts/verify.mjs` via `.githooks/pre-push` remains the only check
-that runs *before* the push — and it needs `git config core.hooksPath .githooks`
+that runs _before_ the push — and it needs `git config core.hooksPath .githooks`
 in each clone, which is a local setting and cannot be committed.
 
 ---
@@ -382,8 +382,8 @@ steps:
 `always()` makes it report even when every component skipped. The failure test
 counts only `failure` and `cancelled`, so `skipped` passes. That combination is
 exactly what lets job-level path filtering coexist with branch protection. A
-preceding step prints every component's result, so the log answers *why did
-nothing run* without opening the job graph.
+preceding step prints every component's result, so the log answers _why did
+nothing run_ without opening the job graph.
 
 ### `.github/workflows/branch-checks.yml` — the iteration loop
 
@@ -436,7 +436,7 @@ that forgets the input gets more testing rather than less.
 
 The check is an `if` in bash, not a GitHub expression, and that is not style. An
 empty string is falsy in GitHub expressions, so the tempting
-`inputs.run-integration-tests && '' || '-DskipITs'` evaluates wrong in the *true*
+`inputs.run-integration-tests && '' || '-DskipITs'` evaluates wrong in the _true_
 branch and silently skips the suites it meant to run.
 
 This input existed as `full-tier`, was deleted on 2026-08-16 when `ci.yml`
@@ -543,7 +543,7 @@ They are the same three commands as `_terraform.yml`, with two local
 differences. Init writes to a throwaway `TF_DATA_DIR` in the OS temp directory,
 so it never re-initialises `infra/terraform/.terraform`, which is set up against
 the real S3 backend for `plan`. And a machine with no binary (on `PATH`, or at
-the winget install path the script also probes) gets a *skip* line, not a
+the winget install path the script also probes) gets a _skip_ line, not a
 failure: a frontend contributor should not need Terraform to push, and CI still
 runs the check.
 
@@ -566,12 +566,12 @@ written, it claimed the backend suite ran entirely on in-memory H2 with
 That is now true only of the fast `*Test` surefire suites. Since 2026-08-17 the
 `*IT` failsafe suites run against a real `pgvector/pgvector:pg15` container with
 Flyway enabled and `ddl-auto: validate` (`application-it.yml`,
-`PostgresTestContainer`), so the migrations *do* run, in order, on every
+`PostgresTestContainer`), so the migrations _do_ run, in order, on every
 integration-test run, and an entity that drifts from a migration fails a test.
 
 What still justifies a separate job is the part the suites cannot do: this one
 boots the **packaged jar** twice, which is the only check that a migration
-applies to an empty schema *and* re-applies cleanly to a populated one. The test
+applies to an empty schema _and_ re-applies cleanly to a populated one. The test
 containers start empty every time and never exercise the second boot, where a
 checksum mismatch or a non-idempotent migration actually shows up.
 
@@ -592,6 +592,7 @@ Two jobs, split so the cheap one fails first:
   local check and CI cannot drift apart. Node rather than shell so it behaves
   identically on Windows, and it tests per match rather than per line, so a line
   carrying both an allowed placeholder and a real address still fails.
+
 - **`migrate`** — boots the packaged jar twice against a
   `pgvector/pgvector:pg15` service container.
 
@@ -629,7 +630,7 @@ runs once per PR rather than on every push.
 In order:
 
 1. **Assert compose refuses to start without secrets.** Runs before `.env` is
-   written and expects `docker compose config` to *fail*, mentioning
+   written and expects `docker compose config` to _fail_, mentioning
    `POSTGRES_PASSWORD` or `JWT_SECRET`. This guards the `:?` fail-fast markers;
    a regression would let an environment start with no JWT secret.
 2. Build the jar (`./mvnw -B -DskipTests -DskipITs package`) — `backend/Dockerfile`
@@ -646,7 +647,7 @@ In order:
 
    The compose file now gives the backend its own `healthcheck`, so this step
    could inspect container health instead. It deliberately does not: the compose
-   probe runs *inside* the container, so an HTTP poll from the runner is the
+   probe runs _inside_ the container, so an HTTP poll from the runner is the
    only thing that also proves the `8080:8080` mapping works. Container health
    is printed alongside the HTTP status on timeout, which separates a broken
    application from a broken port publish.
@@ -655,6 +656,7 @@ In order:
    `condition: service_healthy`, `up -d` itself blocks until the backend is
    healthy and fails outright if it never is. That moves the failure earlier and
    makes it clearer, and the `if: failure()` log dump still runs.
+
 5. Smoke-test the API: `/ping`; `/api/v1/clubs` asserted **non-empty** rather
    than a fixed count, which proves the backend reached Postgres over the compose
    network rather than merely starting; club search; and a protected route that
@@ -675,7 +677,7 @@ In order:
    ([BUG-038](../bugs/fixed_bugs.md#bug-038)). The step blocked the merge with
    a message about an unauthenticated request, which is the one thing that had
    not happened. **A renamed route and a route that quietly stopped being
-   protected both surface only as *not 401/403*,** so 404 is now its own branch
+   protected both surface only as _not 401/403_,** so 404 is now its own branch
    with its own message. The status is 403 rather than 401 because
    `DefaultExceptionHandler` maps `InsufficientAuthenticationException` to 403;
    the step accepts either, and `ClubAdminListingIT.managedClubsRequiresAuthentication()`
@@ -685,6 +687,7 @@ In order:
    compose, so **nothing local catches a stale assertion here.** Replay the job
    by hand (`docker compose up -d --build` from `docker/`, then the curls) when
    changing an endpoint this step names.
+
 6. **Build and boot the production frontend image.** Compose pins
    `target: dev`, so the `runner` stage — the image that would actually ship —
    is built nowhere else. Runs on port 3001 to avoid the dev container on 3000.
@@ -698,7 +701,7 @@ In order:
    one cause that applied to none of the three findings in the first real
    failure — see BUG-016. **Since 2026-11-07 all three `trivy image` calls —
    report, gate, and the class list on failure — pass `--ignorefile
-   "$GITHUB_WORKSPACE/.trivyignore.yaml"`**, so the three never disagree about
+"$GITHUB_WORKSPACE/.trivyignore.yaml"`**, so the three never disagree about
    what is excepted (ADR-022, BUG-064). The class-list call needed it too:
    without it, a failure message would name findings the gate had already
    excepted. Trivy itself is installed by the shared
@@ -717,12 +720,12 @@ that touches it or the shared action.
 
 **Four targets, one SARIF category each:**
 
-| Category | What | Why |
-|---|---|---|
-| `trivy-backend` | `backend/Dockerfile` | The image the gate scans |
-| `trivy-frontend` | `frontend/Dockerfile --target runner` | Likewise |
-| `trivy-eb` | `deploy/eb/Dockerfile` with the packaged jar as `app.jar` | **What Elastic Beanstalk runs.** Its `25-jre-alpine` base is not the gate's `25-jdk-alpine`, and nothing else ever builds it |
-| `trivy-fs` | `trivy fs .`, skipping `backend/target` | `pom.xml` and `package-lock.json`, which is what Vercel builds the live site from |
+| Category         | What                                                      | Why                                                                                                                          |
+| ---------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `trivy-backend`  | `backend/Dockerfile`                                      | The image the gate scans                                                                                                     |
+| `trivy-frontend` | `frontend/Dockerfile --target runner`                     | Likewise                                                                                                                     |
+| `trivy-eb`       | `deploy/eb/Dockerfile` with the packaged jar as `app.jar` | **What Elastic Beanstalk runs.** Its `25-jre-alpine` base is not the gate's `25-jdk-alpine`, and nothing else ever builds it |
+| `trivy-fs`       | `trivy fs .`, skipping `backend/target`                   | `pom.xml` and `package-lock.json`, which is what Vercel builds the live site from                                            |
 
 Separate categories matter. Code scanning closes an alert when a later upload
 in **the same category** no longer reports it, so one shared category would
@@ -739,6 +742,7 @@ and a final step fails the run, which is what emails Arpan.
 explicitly. The uploads pass `ref: refs/heads/develop` and that commit's sha,
 or the alerts would be filed against `main`. A PR run passes neither and
 scans the PR. Consequences, accepted:
+
 - **A green run says nothing about `main` while a fix sits unmerged.** On the
   day it was written, `develop` had `next` 16.4.5 while the live site served
   16.3.8.
@@ -769,8 +773,8 @@ Triggers on push to **`main` only**, PR to `main`, and a weekly Monday 07:00 UTC
 cron.
 
 **The main run is not a duplicate of the PR run, and must not be removed** when
-tidying triggers elsewhere. Code scanning decides which alerts are *new on this
-PR* by diffing against the most recent analysis of the default branch. With no
+tidying triggers elsewhere. Code scanning decides which alerts are _new on this
+PR_ by diffing against the most recent analysis of the default branch. With no
 main analysis there is nothing to diff against and PR triage degrades to
 reporting every alert in a touched file as new. It was a bare `push:` until
 2026-08-16, meaning both languages were analysed on every push to every branch on
@@ -798,7 +802,7 @@ that fires at that point. Nothing inside `codeql.yml` could do this job.
 **It never writes code, and `security-events` is `read`, not `write`.** A CodeQL
 finding splits three ways — a real defect, code that is correct as written, and a
 false positive needing dismissal — and only the first is safe to automate.
-Dismissal in particular is a judgement about *intent*, so it stays a human action
+Dismissal in particular is a judgement about _intent_, so it stays a human action
 on the Security tab. The triage exists to make the queue readable, not to empty
 it.
 
@@ -839,7 +843,7 @@ Title, template and size on PRs into `develop` only, **warnings only** (Arpan,
 line; the job succeeds regardless, and is not a required check. The title uses
 `.githooks/commit-msg`'s pattern, because a squash merge makes the PR title the
 commit subject and no hook ever sees that commit. The template check wants a
-`Spec:` value, a non-empty *What and why*, and *How I tested* holding something
+`Spec:` value, a non-empty _What and why_, and _How I tested_ holding something
 beyond the template's own unticked boxes — so the template and
 `pr-checks.test.mjs` change together. Size is additions + deletions from the
 paginated `pulls/N/files` endpoint, lockfiles excluded, warning over 4,000.
@@ -855,7 +859,7 @@ branch in this repository, one job deletes that branch with
 `gh api -X DELETE repos/…/git/refs/heads/<branch>`. Any other PR skips the job,
 so every other branch is kept. The scheduled docs refresh opens one dated
 branch per run, and Arpan chose to delete only those rather than turn on
-GitHub's repository-wide *Automatically delete head branches* setting
+GitHub's repository-wide _Automatically delete head branches_ setting
 (`delete_branch_on_merge`, still `false`), which would also delete feature
 branches he keeps.
 
@@ -865,7 +869,7 @@ branches he keeps.
 - **The branch name reaches the shell through `env:`**, because whoever pushes
   a branch chooses its name.
 - **A ref that is already gone is a success.** GitHub answers `422 Reference
-  does not exist` when the branch was deleted by hand first, and the job reports
+does not exist` when the branch was deleted by hand first, and the job reports
   that instead of failing.
 - **It cannot delete `main` or `develop`.** The `docs/staleness-` prefix
   excludes them, and both rulesets carry a `deletion` rule.
@@ -884,11 +888,11 @@ Runs on PRs into `main` and `develop`, on `opened`, `ready_for_review` and
 2. **Spec and template check** — PRs into `develop` only, `!cancelled()` so a
    failed step 1 does not skip it. One top-level comment: changes outside the
    linked spec, a spec still marked draft, a suggested semantic title, and a
-   drafted description whose *How I tested* is always a TODO for the author.
+   drafted description whose _How I tested_ is always a TODO for the author.
    A separate step rather than extra text on the plugin command, which is not
    documented to take a checklist (Arpan, 2026-11-23). `--permission-mode
-   default` makes its `--allowedTools` a strict list: `gh pr view`, `gh pr
-   diff`, `gh pr comment`, and file reads. The PR title and body are never
+default` makes its `--allowedTools` a strict list: `gh pr view`, `gh pr
+diff`, `gh pr comment`, and file reads. The PR title and body are never
    interpolated into its prompt; it reads them and is told they are data.
 
 The job holds `pull-requests: write` since 2026-11-23, for step 2's comment.
@@ -903,7 +907,7 @@ One list of JSON field names per DTO, read by a test on **each** side:
 
 **The gap it closes.** `frontend/app/types/index.ts` is a hand-written mirror of
 the backend records — no OpenAPI generation, no shared package, three types
-carrying a *Mirrors the backend…* comment and nothing enforcing it. Renaming a
+carrying a _Mirrors the backend…_ comment and nothing enforcing it. Renaming a
 field in `EventDTO` broke the frontend with **nothing failing anywhere**: the
 backend suite passed, the frontend suite passed, and the defect reached a
 browser. Neither suite could catch it alone, because neither side knows the
@@ -983,7 +987,8 @@ lever below has nothing to point at; neither CVE's precondition (`XsltView`,
 SSE view fragments) exists in the backend.
 
 Each entry is scoped three ways, which is what answers ADR-003's objection
-that a suppression *silences the next one too*:
+that a suppression _silences the next one too_:
+
 - **`id`** — a new CVE is still gated.
 - **`purls`, versioned** — `pkg:maven/org.springframework/spring-webmvc@6.2.19`,
   so a version change, or any other package, falls out of scope.
@@ -1014,8 +1019,8 @@ Measured 2026-08-07: `./mvnw test` → **16 tests in 15.5 s**, no Docker.
 `./mvnw verify` → **42 tests** expected, each run exactly once — 40 measured on
 2026-08-05 plus the two new actuator cases; not re-measured since.
 
-`ActuatorHealthEndpointTest` is the one deliberate exception to *surefire loads
-no Spring context*. It costs 8.3 s, and it is worth that because it guards the
+`ActuatorHealthEndpointTest` is the one deliberate exception to _surefire loads
+no Spring context_. It costs 8.3 s, and it is worth that because it guards the
 readiness contract the database and docker jobs both poll
 ([BUG-015](../bugs/fixed_bugs.md#bug-015)) — a unit test that fails in
 seconds beats a container job that times out after ten minutes saying only that
@@ -1024,9 +1029,9 @@ so the TestContext cache reuses one context and failsafe pays nothing extra.
 Keep new `@SpringBootTest` classes out of surefire unless they earn their place
 the same way.
 
-*(Its original justification — that the fast tier was the only place that could
+_(Its original justification — that the fast tier was the only place that could
 fail on the push rather than on the PR — expired with the fast tier on
-2026-08-16. The test is still worth its 8.3 s for the reason above.)*
+2026-08-16. The test is still worth its 8.3 s for the reason above.)_
 
 ---
 
@@ -1034,17 +1039,17 @@ fail on the push rather than on the PR — expired with the fast tier on
 
 ### General
 
-| Decision | Problem it solves | Rejected alternative | If reverted |
-|---|---|---|---|
-| One orchestrator + reusable `_*.yml` | Component scoping and a single required check are both needed | Four independent workflows with workflow-level `paths:` | Branch protection becomes impossible again |
-| `ci-success` gate treating `skipped` as pass | GitHub cannot require a check that never started | Requiring each component job | A frontend-only PR waits forever on `Expected — Waiting for status` |
-| Branch pushes in a separate workflow, not a `push:` trigger on `ci.yml` | A required check is matched by name; two runs emitting `CI` make it ambiguous which one gated the merge | Add `push` back and branch on `github.event_name` | The gate could go green on a run that skipped the integration, migration and Docker jobs |
-| Skip branch checks when the branch has an open PR | `push` + `pull_request` double-fire on the same commit | Let both run | Half of all CI minutes spent re-testing commits already tested |
-| Fail **open** when detection is unreliable | `github.event.before` is all zeros on a branch's first push | Treating no-diff as no-change | A branch's first push silently tests nothing |
-| Any `.github/workflows/**` edit runs everything | The pipeline cannot be trusted to scope its own change | Filtering workflow edits like any other path | A broken workflow edit merges untested |
-| `permissions: contents: read` at every workflow top level | Default token scope is far wider than any job needs | Repo default | Every job carries write scope it never uses |
-| `timeout-minutes` on every job | The GitHub default is **six hours** | Leaving it unset | One hung job burns a day of runner minutes |
-| CI only; CD scoped out | No AWS account, registry, or OIDC role exists | Writing a deploy job against placeholders | A deploy workflow that cannot deploy — the exact stub deleted as BUG-008 |
+| Decision                                                                | Problem it solves                                                                                       | Rejected alternative                                    | If reverted                                                                              |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| One orchestrator + reusable `_*.yml`                                    | Component scoping and a single required check are both needed                                           | Four independent workflows with workflow-level `paths:` | Branch protection becomes impossible again                                               |
+| `ci-success` gate treating `skipped` as pass                            | GitHub cannot require a check that never started                                                        | Requiring each component job                            | A frontend-only PR waits forever on `Expected — Waiting for status`                      |
+| Branch pushes in a separate workflow, not a `push:` trigger on `ci.yml` | A required check is matched by name; two runs emitting `CI` make it ambiguous which one gated the merge | Add `push` back and branch on `github.event_name`       | The gate could go green on a run that skipped the integration, migration and Docker jobs |
+| Skip branch checks when the branch has an open PR                       | `push` + `pull_request` double-fire on the same commit                                                  | Let both run                                            | Half of all CI minutes spent re-testing commits already tested                           |
+| Fail **open** when detection is unreliable                              | `github.event.before` is all zeros on a branch's first push                                             | Treating no-diff as no-change                           | A branch's first push silently tests nothing                                             |
+| Any `.github/workflows/**` edit runs everything                         | The pipeline cannot be trusted to scope its own change                                                  | Filtering workflow edits like any other path            | A broken workflow edit merges untested                                                   |
+| `permissions: contents: read` at every workflow top level               | Default token scope is far wider than any job needs                                                     | Repo default                                            | Every job carries write scope it never uses                                              |
+| `timeout-minutes` on every job                                          | The GitHub default is **six hours**                                                                     | Leaving it unset                                        | One hung job burns a day of runner minutes                                               |
+| CI only; CD scoped out                                                  | No AWS account, registry, or OIDC role exists                                                           | Writing a deploy job against placeholders               | A deploy workflow that cannot deploy — the exact stub deleted as BUG-008                 |
 
 ### Task-specific
 
@@ -1064,7 +1069,7 @@ pipeline.
 
 **Why `_docker.yml` builds its own jar.** Consuming `_backend.yml`'s artifact
 would mean `needs: backend`, which serialises two jobs that should run in
-parallel *and* breaks outright on a frontend-only PR — the docker job would still
+parallel _and_ breaks outright on a frontend-only PR — the docker job would still
 need a jar while the backend job was skipped. The trade is deliberate: extra
 runner minutes to keep the jobs parallel, accepting that docker smoke-tests a
 bit-different jar than the one the backend job tested. Build-once-and-promote is
@@ -1078,7 +1083,7 @@ errors were actually fixed. Fixable CRITICALs are a small, actionable set. The
 plan called for HIGH+CRITICAL; this is a deliberate departure, with tightening
 tracked in `todo.md`.
 
-The original wording here added *usually resolved by bumping a base image tag*.
+The original wording here added _usually resolved by bumping a base image tag_.
 [BUG-016](../bugs/fixed_bugs.md#bug-016) disproved it on the very first real
 failure: of three CRITICALs, one was a declared runtime dependency, one was a
 devDependency that had no business being in the image, and one was npm's own
@@ -1123,7 +1128,7 @@ a broken Java extractor still leaves the JavaScript results reporting and `main`
 mergeable. `build-mode: none` analyses source directly instead of observing a
 compile — fewer results, but it avoids needing CodeQL to drive Maven on JDK 25 at
 all, which is exactly the fragility the design tolerates rather than depends on.
-Security findings are advisory input to a human; the things that *must* stop a
+Security findings are advisory input to a human; the things that _must_ stop a
 merge — secrets, tests, migrations — live in `ci.yml`.
 
 **Why actions are pinned to SHAs.** A tag is mutable: `actions/checkout@v4`
@@ -1134,11 +1139,11 @@ they stay current without manual work. The same reasoning drove pinning gitleaks
 and trivy, which are downloaded and executed as root — trivy previously ran an
 install script piped from the upstream `main` branch.
 
-*(This replaced a note on why the fast/full tier check was written in shell
+_(This replaced a note on why the fast/full tier check was written in shell
 rather than a GitHub expression — an empty string is falsy in GitHub
 expressions, so `inputs.full-tier && '' || '-DskipITs'` evaluated wrong. Kept
 here because the trap is real and worth knowing; the code it applied to is
-gone.)*
+gone.)_
 
 **Why the database job boots the real jar instead of the Flyway CLI.** Booting
 exercises the exact code path production uses, and `ddl-auto: validate` makes a
@@ -1146,7 +1151,7 @@ successful start double as an entity/schema drift check. The CLI would apply the
 SQL and prove nothing about the entities.
 
 **Why majors are ungrouped in Dependabot.** Majors are the ones that need
-reading. Burying a major inside a *minor and patch* PR is how a breaking change
+reading. Burying a major inside a _minor and patch_ PR is how a breaking change
 gets rubber-stamped.
 
 **Why `--redact` on gitleaks.** The log is world-readable on a public repo.
@@ -1172,7 +1177,7 @@ history clean, second boot UP with no re-apply, containerised backend UP in ~15 
 serving 8 clubs — and the frontend image rebuilt, booted (HTTP 200) and rescanned
 to **zero fixable HIGH or CRITICAL findings**. **Neither fix is yet confirmed on
 GitHub.** What has still never executed on a runner is now a much shorter list:
-the Trivy gate *passing*, and the steps after it.
+the Trivy gate _passing_, and the steps after it.
 
 **Every readiness probe depends on one dependency.** Both full-tier jobs, the
 compose backend healthcheck, and any future deployment health check all poll
@@ -1183,14 +1188,14 @@ to fail with the exact CI symptom when the dependency is removed — so the
 coupling is no longer silent. It is still a single point of failure worth
 knowing about.
 
-**Nine open dependency PRs are red** as of 2026-08-07. Three fail the *fast*
+**Nine open dependency PRs are red** as of 2026-08-07. Three fail the _fast_
 tier and are genuine breaking majors: `#22` eslint-config-next 16, `#21` eslint
 10, `#20` lucide-react 1.28. Two fail both tiers: `#17` Spring Boot 4.1.0, `#15`
 maven-minor-patch. Four fail only the full tier and are probably BUG-001. This is
 the ungrouped-majors design working — but nothing tracked them for a day, which
 is a process gap rather than a pipeline one.
 
-**BUG-001 now blocks every merge.** This was a *predicted* blocker until
+**BUG-001 now blocks every merge.** This was a _predicted_ blocker until
 2026-08-07; branch protection made it a live one. Measured 2026-08-05 with
 Docker running: `./mvnw verify` was **40 tests, 39 pass**. Adding
 `ActuatorHealthEndpointTest`'s two cases should make that 42 and 41 — inferred,
@@ -1239,7 +1244,7 @@ Vercel builds every push through its GitHub integration. It is not in `ci.yml`,
 so it is not in `ci-success`, so branch protection has no opinion about it — a
 frontend change can be green in `CI` and still fail to deploy, which is exactly
 what [BUG-017](../bugs/fixed_bugs.md#bug-017) was. It also builds from a
-*different* configuration: `next.config.ts` branches on `process.env.VERCEL` and
+_different_ configuration: `next.config.ts` branches on `process.env.VERCEL` and
 skips `output: standalone` there, because Vercel does its own file tracing and
 `next build` crashes on the standalone step otherwise. That branch is deliberate,
 but it means **CI cannot prove the Vercel build works** — and did not. No
@@ -1252,11 +1257,11 @@ every `NEXT_PUBLIC_*` value live only in the Vercel dashboard
 
 - `images.remotePatterns` names Unsplash only. Uploaded club images are served
   from this origin through the rewrite below, so they are local as far as
-  `next/image` is concerned. Anything not listed is a *thrown error during
-  render*, not a broken image.
+  `next/image` is concerned. Anything not listed is a _thrown error during
+  render_, not a broken image.
 - **It is the object form, and deliberately not `new URL()`.** A URL literal
-  carries no query string, which Next reads as `search: ''` — *the src must not
-  have one either*. The seeded club photos are all `?w=400`, so every one was
+  carries no query string, which Next reads as `search: ''` — _the src must not
+  have one either_. The seeded club photos are all `?w=400`, so every one was
   refused with **400** under a message naming the hostname
   (`hostname "images.unsplash.com" is not configured`), which is the one thing
   that was correct. Nothing rendered `club.images` until the club page did on
@@ -1291,7 +1296,7 @@ every `NEXT_PUBLIC_*` value live only in the Vercel dashboard
 values are inlined at build time and the `builder` stage passes no build args, so
 the production image ships them empty. BUG-016 rebuilt the `runner` stage but did
 not touch the `builder` stage, which is where the defect lives. `_docker.yml` now
-builds *and boots* that image on every full-tier run, so CI is exercising an
+builds _and boots_ that image on every full-tier run, so CI is exercising an
 artifact that is already wrong in a way no assertion checks — the smoke test only
 asks for HTTP 200 on `/`, which an empty API URL still returns.
 
@@ -1342,6 +1347,10 @@ Ordered by value, each with the reason it has not been done. Tracked in
 
 ## Change log
 
+- **2026-12-05** — Backend continuous deployment. New `deploy-backend.yml`
+  builds the jar on a push to `main` touching the backend, packages it with
+  `package-eb.mjs --skip-build` and deploys it to Elastic Beanstalk through a
+  GitHub OIDC role (ADR-028, Accepted 2026-12-06). Unproved on GitHub. Implementing agent.
 - **2026-11-30** — Merged `docs/staleness-*` branches delete themselves. New
   `delete-staleness-branch.yml`, on `pull_request` `closed`, deletes the head
   branch only when the PR merged and the branch starts with `docs/staleness-`.
@@ -1392,7 +1401,7 @@ Ordered by value, each with the reason it has not been done. Tracked in
   `run-migrate` bring back the old tiering under names that describe behaviour
   rather than policy, defaulting to true. Secret scanning moved to
   `_secret-scan.yml` so its pinned scanner version has one home instead of two.
-  *(main session)*
+  _(main session)_
 
 - **2026-08-16 (b)** — **Coarsened path filtering, and added a real API
   contract.** Per-component globs are a hand-written dependency graph whose
@@ -1402,7 +1411,7 @@ Ordered by value, each with the reason it has not been done. Tracked in
   is the gap that actually mattered — `contracts/api-dto-fields.json` plus a test
   on each side now pins the six DTOs the frontend hand-mirrors. Nothing had ever
   checked them, and running more CI jobs would not have: the frontend has no
-  compile-time knowledge of the backend's types. *(main session)*
+  compile-time knowledge of the backend's types. _(main session)_
 - **2026-08-16 (a)** — **Halved the CI bill without losing a check.** `ci.yml` and
   `codeql.yml` both listened to `push` and `pull_request` with no branch filter,
   so GitHub fired both for the same commit: 12 of the last 20 CI commits ran
@@ -1414,49 +1423,49 @@ Ordered by value, each with the reason it has not been done. Tracked in
   main run, and the section says why so nobody prunes the code-scanning
   baseline. Also pinned every action to a SHA and gitleaks/trivy to versions,
   reversing the earlier deliberate choice to resolve gitleaks at run time.
-  *(main session)*
+  _(main session)_
 
 - **2026-08-16** — Added `codeql-triage.yml`, so CodeQL findings get read
   without anyone remembering to look. Triage only: it comments, never commits,
   and holds `security-events: read` rather than `write` so it cannot dismiss an
   alert. Also recorded that `codeql.yml` now triggers on push to **every**
-  branch, which is what gives the triage something to hang off. *(main session)*
+  branch, which is what gives the triage something to hang off. _(main session)_
 - **2026-08-06** — Created. Documents the pipeline as of `88a03b1` plus the
   uncommitted step 5–6 work (blocking lint, Dependabot, CodeQL, Node 24).
-  *(main session)*
+  _(main session)_
 - **2026-08-06** — Moved from `.claude/docs/` to `.claude/docs/architecture/`;
-  added the *In one paragraph* and *Read this before you change anything here*
+  added the _In one paragraph_ and _Read this before you change anything here_
   sections required by the revised `implementation-docs` skill. No change to any
-  described behaviour. *(main session)*
+  described behaviour. _(main session)_
 - **2026-08-07** — **The pipeline ran.** Status, opening banner, summary, known
   gaps and improvements all corrected: the fast tier is verified green on
   `00a0933`; the full tier remains unrun on this branch; nine dependency PRs are
   red. The prior claim that nothing had ever executed was stale for about a day
   and was being read as fact by every agent — found by `sparring` on its first
-  invocation. *(main session)*
+  invocation. _(main session)_
 - **2026-08-07** — **The full tier ran for the first time, on the merge to
   `main`, and failed.** Both full-tier jobs timed out on `/actuator/health`;
   `spring-boot-starter-actuator` had never been a dependency
   ([BUG-015](../bugs/fixed_bugs.md#bug-015)). Status block, opening banner,
   summary, the `_database.yml` and `_docker.yml` sections and known gaps all
   updated. Both wait loops now report the last HTTP status on timeout, and the
-  docker loop fails fast when the container stops. *(main session)*
+  docker loop fails fast when the container stops. _(main session)_
 - **2026-08-07** — Followed up on BUG-015 rather than only patching it.
   `ActuatorHealthEndpointTest` guards the readiness contract from the **fast**
   tier (verified to fail with the same `500` when the dependency is removed) and
   also asserts the actuator exposure ceiling holds. The compose backend gained a
   `healthcheck` and the frontend now waits on `service_healthy`. Fast tier is
-  16 tests / 15.5 s, full tier 42. *(main session)*
+  16 tests / 15.5 s, full tier 42. _(main session)_
 - **2026-08-07** — **Branch protection enabled on `main`**: require a pull
   request, require branches up to date, require the single check `CI`. The
   document now describes an enforced gate rather than an intended one. Status
   block, banner, summary, overview and the `ci-success` entry updated; the
-  *branch protection is not enabled* gap replaced with the settings that are now
+  _branch protection is not enabled_ gap replaced with the settings that are now
   live and the two consequences they carry (the check is matched by display
   name; up-to-date serialises merges). **BUG-001 reclassified from a predicted
   blocker to an active one** — it fails the full tier, every PR runs the full
   tier, so nothing merges until it is fixed or quarantined. Improvements
-  reordered behind it. *(main session)*
+  reordered behind it. _(main session)_
 - **2026-08-07** — **Second full-tier run: past the health probe, failed on the
   Trivy gate** with three fixable CRITICALs
   ([BUG-016](../bugs/fixed_bugs.md#bug-016)). Fixed by bumping `swiper` and
@@ -1465,14 +1474,14 @@ Ordered by value, each with the reason it has not been done. Tracked in
   stage — the third finding was npm's own bundled `tar`, which no published Node
   tag fixes. The gate's failure message no longer claims the base image is at
   fault; it reports the finding class and how to route it. Two documented
-  claims were **wrong and are corrected**: that fixable CRITICALs are *usually*
+  claims were **wrong and are corrected**: that fixable CRITICALs are _usually_
   a base-image bump, and — newly added — that a green image scan says anything
   about client-side dependencies, which it no longer can. The `output:
-  standalone` improvement item is now done and has been replaced by BUG-004,
+standalone` improvement item is now done and has been replaced by BUG-004,
   promoted because CI builds and boots that image on every full-tier run.
   Also picked up outside the gate: 12 HIGH findings against `next` 16.2.0,
   including an authentication bypass, cleared by an in-range update to 16.3.0.
-  *(main session)*
+  _(main session)_
 - **2026-08-07** — **`output: standalone` broke every Vercel build**
   ([BUG-017](../bugs/fixed_bugs.md#bug-017)), a regression from the commit
   above. `next build` reads `.next/next-server.js.nft.json` only inside the
@@ -1482,7 +1491,7 @@ Ordered by value, each with the reason it has not been done. Tracked in
   been building this repository through its GitHub integration the whole time,
   outside `ci.yml` and outside `ci-success`, so a green `CI` never implied a
   working deploy. Added as a known gap and as
-  [BUG-018](../bugs/bugs.md#bug-018). *(main session)*
+  [BUG-018](../bugs/bugs.md#bug-018). _(main session)_
 - **2026-08-18** — Reconciled the two sections the pre-push docs check kept
   flagging. `_database.yml`'s stated reason for existing was **wrong**: it said
   no test ever executes a migration, which stopped being true on 2026-08-17 when
@@ -1491,7 +1500,7 @@ Ordered by value, each with the reason it has not been done. Tracked in
   of the packaged jar, which the test containers cannot do because they start
   empty every time. Also recorded that the lint rules moved out of inline shell
   into `scripts/lint-migrations.mjs`, shared with `verify.mjs` so local and CI
-  cannot diverge, and that it gates the backend build. *(implementing agent)*
+  cannot diverge, and that it gates the backend build. _(implementing agent)_
 - **2026-08-14** — **Moved the first line of defence off the runner and onto the
   machine that writes the code.** Two consecutive pushes broke the Frontend job:
   [BUG-026](../bugs/fixed_bugs.md#bug-026), a type error from checks that
@@ -1507,4 +1516,4 @@ Ordered by value, each with the reason it has not been done. Tracked in
   backend container still up. Also fixed
   [BUG-025](../bugs/fixed_bugs.md#bug-025), without which the local suite
   reported a permanent false failure and the guardrail would have been ignored.
-  *(main session)*
+  _(main session)_
