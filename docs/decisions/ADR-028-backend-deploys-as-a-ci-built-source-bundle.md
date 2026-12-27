@@ -1,9 +1,9 @@
 # ADR-028 — The backend deploys from GitHub Actions as a CI-built source bundle, not an image from a registry
 
-**Status:** Approved (Arpan)
+**Status:** Accepted 2026-12-06 (Arpan)
 **Date:** 2026-12-05
 **Decided in:** [spec](../specs/2026-12-05-backend-cd-elastic-beanstalk.md)
-**Participants:** Claude (session) · **Approved by:** Arpan, pending
+**Participants:** Claude (session) · **Approved by:** Arpan, 2026-12-06
 **Implemented in:** — added when the work lands
 
 ## Context

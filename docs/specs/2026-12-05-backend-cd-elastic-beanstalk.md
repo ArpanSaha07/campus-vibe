@@ -64,7 +64,7 @@ a manual `package-eb.mjs` bundle uploaded in the console
   `role-to-assume`, actions pinned to commit shas (`rules/ci-and-build.md`).
 
 - [ADR-028](../decisions/ADR-028-backend-deploys-as-a-ci-built-source-bundle.md),
-  Proposed: a CI-built source bundle, no registry. Written at Arpan's
+  Accepted 2026-12-06: a CI-built source bundle, no registry. Written at Arpan's
   request, 2026-12-05.
 - The bundle is uploaded to Elastic Beanstalk's existing service bucket,
   `elasticbeanstalk-ca-central-1-<account>`, under one key prefix the deploy

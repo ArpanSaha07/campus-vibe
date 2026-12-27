@@ -1378,7 +1378,7 @@ Ordered by value, each with the reason it has not been done. Tracked in
 - **2026-12-05** — Backend continuous deployment. New `deploy-backend.yml`
   builds the jar on a push to `main` touching the backend, packages it with
   `package-eb.mjs --skip-build` and deploys it to Elastic Beanstalk through a
-  GitHub OIDC role (ADR-028, Proposed). Unproved on GitHub. Implementing agent.
+  GitHub OIDC role (ADR-028, Accepted 2026-12-06). Unproved on GitHub. Implementing agent.
 - **2026-11-30** — Merged `docs/staleness-*` branches delete themselves. New
   `delete-staleness-branch.yml`, on `pull_request` `closed`, deletes the head
   branch only when the PR merged and the branch starts with `docs/staleness-`.
