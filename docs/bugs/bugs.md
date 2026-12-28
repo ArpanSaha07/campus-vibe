@@ -1,13 +1,13 @@
 # CampusVibe — Bug Log
 
-Last updated: **2026-11-26** · Branch: `develop`
+Last updated: **2026-12-27** · Branch: `develop`
 
 Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 (BUG-005, BUG-008 … BUG-017, BUG-019 … BUG-037 — everything not in the table below). Bug ids are never reused.
 
 **Moved to [`fixed_bugs.md`](fixed_bugs.md):** BUG-070, opened and fixed the same day (2026-11-26, planner retrieval) · BUG-063 (2026-11-26, fixed 2026-11-25 by S3Mock) · BUG-066, opened and fixed the same day (2026-11-17, CodeQL triage) · BUG-064 (2026-11-07, Trivy gate) · BUG-060, opened and fixed the same day (2026-09-16, club page media) · BUG-005, BUG-028 … BUG-031 (2026-08-15) · BUG-032 … BUG-034 (2026-08-16) · BUG-035 (2026-09-03) · BUG-036, BUG-037 (2026-09-05) · BUG-038 (2026-09-08) · BUG-040, BUG-041, BUG-045 … BUG-047 (2026-09-09) · BUG-048, BUG-049 (2026-09-10) · BUG-039, BUG-050 (2026-09-11) · BUG-052, opened and fixed the same day (2026-09-14) · BUG-051, and BUG-054 opened and fixed the same day (2026-09-15) · BUG-006, BUG-043, and BUG-055 and BUG-056 opened and fixed the same day (2026-09-15, club and event management) · BUG-057, opened and fixed the same day (2026-09-15, Google sign-in). · BUG-058, BUG-059 (2026-09-16) · BUG-062, opened and fixed the same day (2026-09-17, event card actions on touch)
 
-**Highest id issued: BUG-070.** Grep *both* files before taking the next one — ids have collided three times. BUG-038 was issued twice, and so was BUG-040: the open production-bucket bug was renumbered BUG-051 on 2026-09-12, since the club-logo crash already holds `fixed_bugs.md#bug-040`.
+**Highest id issued: BUG-071.** Grep *both* files before taking the next one — ids have collided three times. BUG-038 was issued twice, and so was BUG-040: the open production-bucket bug was renumbered BUG-051 on 2026-09-12, since the club-logo crash already holds `fixed_bugs.md#bug-040`.
 
 | ID | Severity | Summary |
 |---|---|---|
@@ -19,6 +19,7 @@ Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 | [BUG-044](#bug-044) | High | `Club.images` and `Event.images` lose every write if the CodeQL autofix is accepted on them |
 | [BUG-042](#bug-042) | Low | Profile avatars have no read path — the events half was fixed 2026-09-12 |
 | [BUG-001](#bug-001) | High | Semantic-only search match returns 0 results — **root cause found and fixed 2026-09-14** (weights formatted into SQL under a `fr_CA` locale); open until a GitHub run |
+| [BUG-071](#bug-071) | Low | Malformed requests answer 500 instead of a 4xx: bad or empty JSON, wrong content type, a missing parameter or upload part, a wrong method |
 | [BUG-053](#bug-053) | Low | A URL with no handler answers 500 and logs an ERROR stack trace, instead of 404 — `/actuator/env` included |
 | [BUG-002](#bug-002) | High | Backend CI runs JDK 17 but the project requires Java 25 |
 | [BUG-003](#bug-003) | High | Frontend route protection never executes |
@@ -649,6 +650,40 @@ on a compose stack: upload, read back byte-identical through the API and the
 rewrite, and the event page rendering the `/media` path with no raw key. Kept
 open, downgraded to Low, for **profile avatars**, which still have no upload,
 column or read path.
+
+---
+
+### BUG-071
+**Malformed requests answer 500 instead of a 4xx** · Low · OPEN
+
+**Found:** 2026-12-27, comparing the Spring Boot 3 and Boot 4 images call by
+call. Identical on both, so the upgrade did not cause it. Confirmed in
+production the same day with the search request below.
+
+**Symptom.** Each of these is the caller's mistake, and each answers 500 with
+*Something went wrong. Please try again.*
+
+| Request | Answers | Should answer |
+|---|---|---|
+| Malformed or empty JSON body | 500 | 400 |
+| Wrong `Content-Type` | 500 | 415 |
+| `GET /api/v1/events/search` without `q` | 500 | 400 |
+| An upload without its file part | 500 | 400 |
+| A method the URL does not support | 500 | 405 |
+
+**Cause.** Spring raises its own exception for each, none has an
+`@ExceptionHandler`, and all fall to the catch-all `handleUnexpected`
+(`DefaultExceptionHandler.java:281`), which logs a stack trace at ERROR and
+returns 500. [BUG-053](#bug-053) is the same gap for a URL with no handler.
+
+**Why it matters, and why it is only Low.** Nothing leaks and no data is
+touched. But a caller is told the server broke when the request was wrong, real
+failures are buried in the log, and anyone can raise the 5xx rate at will, which
+would set off an alarm built on it.
+
+**Fix, not started:** handlers for those exceptions answering the codes above
+through `ApiError`, logged below ERROR, with a test for each row. Do it together
+with BUG-053. Queued in [`todo.md`](../TODO/todo.md).
 
 ---
 

@@ -93,7 +93,7 @@ Windows, `lsof -i :<port>` elsewhere).
 ### 4. The database accepts the new password
 
 Postgres applies `POSTGRES_PASSWORD` only when it initialises an **empty** data
-volume. A new `.env` against an existing `db_data` volume would therefore leave
+volume. A new `.env` against an existing `db_data_pg18` volume would therefore leave
 the backend failing with `28P01 password authentication failed` while the
 `db` container still reports healthy (BUG-020).
 
@@ -116,10 +116,33 @@ itself.
 
 **Every checkout shares one database volume.** Compose names the project after
 the folder holding the compose file, which is `docker/` in every clone and
-worktree, so all of them use `docker_db_data` and the same `campusvibe-*`
+worktree, so all of them use `docker_db_data_pg18` and the same `campusvibe-*`
 containers. Starting a new worktree with no `.env` resets the shared database
 to a new password, and the other checkout's `.env` stops working. Copy an
 existing `docker/.env` into the new checkout before the first run.
+
+#### Moving local data from PostgreSQL 15
+
+The compose database moved from 15 to 18 on 2026-12-28, to match production. 18
+has its own volume, `docker_db_data_pg18`, so the first start after that change
+shows an empty database that the `dev` seeder fills. The old volume,
+`docker_db_data`, is untouched. To bring its data over, from the repo root in
+Git Bash, **before** the backend first starts on 18:
+
+```sh
+node scripts/dev.mjs --down
+docker run -d --name pg15-old -v docker_db_data:/var/lib/postgresql/data pgvector/pgvector:pg15
+sleep 5
+docker exec pg15-old sh -c 'pg_dump -Fc -U arpan campusvibe' > pg15.dump
+docker compose -f docker/docker-compose.yml up -d --wait db
+docker exec -i campusvibe-db sh -c 'pg_restore --exit-on-error -U arpan -d campusvibe' < pg15.dump
+docker rm -f pg15-old
+```
+
+Use your own `POSTGRES_USER` and `POSTGRES_DB` if `docker/.env` changes them.
+PowerShell 5.1 corrupts a binary dump sent through `>`, so do not run this
+there. Once the data looks right, `docker volume rm docker_db_data` frees the
+old copy.
 
 ### 5. The backend jar exists
 

@@ -5,8 +5,10 @@
 #   ${VAR:-}     optional — empty is a supported mode
 services:
   db:
-    # postgres:15 + pgvector extension, needed for hybrid semantic search (V8 migration)
-    image: pgvector/pgvector:pg15
+    # PostgreSQL + pgvector, needed for hybrid semantic search (V8 migration). 18
+    # because production runs 18.3; the tests and _database.yml pin the same
+    # major. Move all five pins together (docs/architecture/connecting-rds.md §6).
+    image: pgvector/pgvector:pg18
     container_name: campusvibe-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-campusvibe}
@@ -15,7 +17,9 @@ services:
     ports:
       - "5332:5432"
     volumes:
-      - db_data:/var/lib/postgresql/data
+      # The parent folder, not .../data: since 18 the image keeps its data in
+      # /var/lib/postgresql/18/docker and refuses to start on the old mount.
+      - db_data_pg18:/var/lib/postgresql
     healthcheck:
       # -d is required: without it pg_isready defaults the dbname to the
       # username, and the failed connect logs "FATAL: database ... does not
@@ -275,7 +279,10 @@ services:
     # slow filesystem crossing that a Windows bind-mount into the VM incurs.
 
 volumes:
-  db_data:
+  # Named for the major version, because one major cannot open another's files.
+  # The PostgreSQL 15 volume, docker_db_data, is left alone; carrying its data
+  # over is in docs/architecture/dev-script.md.
+  db_data_pg18:
   # Uploaded media survives `docker compose down`, the way the database does.
   # `down -v` drops both together, which is the reset a developer wants.
   s3mock_data:

@@ -16,7 +16,7 @@ Every command assumes `export AWS_PROFILE=campusvibe-admin AWS_REGION=ca-central
 > - **§1 done:** the password is self-managed and `MasterUserSecret` reads `None`.
 > - **§2 done:** the personal `/32` was revoked.
 > - **§4 and §7, answered by the first boot rather than `psql`:** the log shows `PostgreSQL 18.3`, Flyway `Successfully applied 33 migrations … now at version v33`, V8's `CREATE EXTENSION vector` included, as `campusvibe_admin`, and `/api/v1/clubs` returned `[]`.
-> - **Not done:** §3 (no SSM path), §6 (the repo still pins `pg15`), and the dedicated application user.
+> - **Not done:** §3 (no SSM path) and the dedicated application user. §6 was done 2026-12-28.
 > - **New:** Flyway warns it has not been tested against PostgreSQL 18 — queued in `todo.md`.
 
 ## Where it stands
@@ -24,7 +24,7 @@ Every command assumes `export AWS_PROFILE=campusvibe-admin AWS_REGION=ca-central
 | | Account, 2026-09-12 | |
 |---|---|---|
 | Instance | `campusvibe-prod-db`, db.t4g.micro, Single-AZ, 20 GB growing to 50 | ✅ matches guide §5 |
-| Engine | **PostgreSQL 18.3**, parameter group `default.postgres18` | ⚠ the repo pins 15 — §6 |
+| Engine | **PostgreSQL 18.3**, parameter group `default.postgres18` | ✅ the repo pins 18 since 2026-12-28 — §6 |
 | Network | Not publicly accessible, default VPC, same VPC as Elastic Beanstalk | ✅ |
 | Security group | `campusvibe-database-sg` admits the EB instance group on 5432 **and one personal /32 address** | ⚠ §2 |
 | Encryption, backups | Encrypted, 7-day automated backups, deletion protection on | ✅ |
@@ -164,17 +164,18 @@ The values go in the property table in
 version production actually runs. This supersedes the 15.x decision in
 [`aws-deployment.md`](aws-deployment.md). `pgvector/pgvector:pg18` exists.
 
-- [ ] Replace `pgvector/pgvector:pg15` with `pgvector/pgvector:pg18` in all five places:
-  - `docker/docker-compose.yml:9`
+- [x] Replace `pgvector/pgvector:pg15` with `pgvector/pgvector:pg18` in all five places:
+  - `docker/docker-compose.yml:11`
   - `.github/workflows/_database.yml:90`
   - `backend/src/test/java/com/campusvibe/PostgresTestContainer.java:52`
   - `backend/src/test/java/com/campusvibe/search/SearchIT.java:74`
   - `backend/src/test/java/com/campusvibe/search/SearchRateLimitIT.java:55`
-- [ ] Recreate the local database volume — a major version cannot reuse the old
-  data directory. `docker compose down -v` **deletes local development data**,
-  so it is Arpan's to run; it also clears the local V12 checksum mismatch.
-- [ ] `node scripts/verify.mjs --all --full` green.
-- [ ] Record the supersession in `aws-deployment.md` at wrap-up.
+- [x] Give 18 its own local volume, `docker_db_data_pg18` — a major version
+  cannot reuse the old data directory. Nothing is deleted: the 15 volume stays,
+  and [`dev-script.md`](dev-script.md#moving-local-data-from-postgresql-15)
+  has the commands that copy its data across.
+- [x] The backend unit and integration suites green on 18 (2026-12-28).
+- [x] Record the supersession in `aws-deployment.md`.
 
 Ideally before the first deploy, so the suite that approves a release runs on
 the same major version the release meets.

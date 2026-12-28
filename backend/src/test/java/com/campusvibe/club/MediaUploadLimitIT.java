@@ -44,7 +44,7 @@ class MediaUploadLimitIT extends AbstractIntegrationTest {
         HttpResponse<String> response = uploadLogo(5 * MB + 1);
 
         assertThat(response.statusCode()).isEqualTo(413);
-        assertThat(response.body()).contains("5MB");
+        assertThat(response.body()).contains("\"statusCode\":413", "5MB", "10MB");
     }
 
     @Test

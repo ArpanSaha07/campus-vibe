@@ -87,7 +87,7 @@ jobs:
 
     services:
       postgres:
-        image: pgvector/pgvector:pg15
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_DB: campusvibe
           POSTGRES_USER: campusvibe_ci
