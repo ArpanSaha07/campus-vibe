@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthProvider, useAuth } from "@/app/lib/auth-context";
 import { Role, type User } from "@/app/types";
 import * as userLib from "@/app/lib/user";
-import { setToken, clearToken } from "@/app/lib/api";
+import { ApiError, setToken, clearToken } from "@/app/lib/api";
 
 jest.mock("@/app/lib/user");
 
@@ -36,7 +36,7 @@ function Probe() {
 
 describe("AuthProvider", () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
     clearToken();
   });
 
@@ -63,9 +63,10 @@ describe("AuthProvider", () => {
     expect(await screen.findByText("signed-in:test@campus.com")).toBeInTheDocument();
   });
 
-  it("clears the token when the stored token is rejected", async () => {
+  // The backend answers 403 for a bad or expired token, not 401.
+  it.each([401, 403])("clears the token when the stored token is rejected with %i", async (status) => {
     setToken("expired-jwt");
-    mockedUserLib.me.mockRejectedValueOnce(new Error("401"));
+    mockedUserLib.me.mockRejectedValueOnce(new ApiError(status, ""));
 
     render(
       <AuthProvider>
@@ -75,6 +76,124 @@ describe("AuthProvider", () => {
 
     expect(await screen.findByText("signed-out")).toBeInTheDocument();
     expect(localStorage.getItem("cv_jwt")).toBeNull();
+    expect(mockedUserLib.me).toHaveBeenCalledTimes(1);
+  });
+
+  /*
+   * BUG-072. A deploy takes the API down for about 30 seconds, and every page
+   * loaded in that window used to delete the visitor's login.
+   */
+  describe("when the API is unreachable", () => {
+    beforeEach(() => jest.useFakeTimers());
+    afterEach(() => jest.useRealTimers());
+
+    const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    const renderProbe = () =>
+      render(
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>
+      );
+
+    it.each([
+      ["a 500", new ApiError(500, "")],
+      ["a 502", new ApiError(502, "")],
+      ["a 503", new ApiError(503, "")],
+      ["a 504", new ApiError(504, "")],
+      ["a network failure", new TypeError("Failed to fetch")],
+    ])("keeps the login through %s and signs in when it recovers", async (_name, error) => {
+      setToken("good-jwt");
+      mockedUserLib.me.mockRejectedValueOnce(error).mockResolvedValueOnce(testUser);
+
+      renderProbe();
+      await advance(0);
+      // Still loading, not signed out: ProtectedRoute redirects on the latter.
+      expect(screen.getByText("loading")).toBeInTheDocument();
+      expect(localStorage.getItem("cv_jwt")).toBe("good-jwt");
+
+      await advance(1_000);
+      expect(screen.getByText("signed-in:test@campus.com")).toBeInTheDocument();
+    });
+
+    it("outlasts a 30-second deploy", async () => {
+      setToken("good-jwt");
+      const start = Date.now();
+      mockedUserLib.me.mockImplementation(async () => {
+        if (Date.now() - start < 30_000) throw new ApiError(502, "");
+        return testUser;
+      });
+
+      renderProbe();
+      await advance(60_000);
+
+      expect(screen.getByText("signed-in:test@campus.com")).toBeInTheDocument();
+    });
+
+    it("stops retrying in the end, and still keeps the login for the next visit", async () => {
+      setToken("good-jwt");
+      mockedUserLib.me.mockRejectedValue(new ApiError(503, ""));
+
+      renderProbe();
+      await advance(60_000);
+      expect(screen.getByText("signed-out")).toBeInTheDocument();
+      expect(localStorage.getItem("cv_jwt")).toBe("good-jwt");
+
+      const calls = mockedUserLib.me.mock.calls.length;
+      await advance(120_000);
+      expect(mockedUserLib.me).toHaveBeenCalledTimes(calls);
+    });
+
+    it("clears the login if the API comes back and rejects it", async () => {
+      setToken("expired-jwt");
+      mockedUserLib.me
+        .mockRejectedValueOnce(new ApiError(502, ""))
+        .mockRejectedValueOnce(new ApiError(403, ""));
+
+      renderProbe();
+      await advance(1_000);
+
+      expect(screen.getByText("signed-out")).toBeInTheDocument();
+      expect(localStorage.getItem("cv_jwt")).toBeNull();
+    });
+
+    it("stops retrying once the page is gone", async () => {
+      setToken("good-jwt");
+      mockedUserLib.me.mockRejectedValue(new ApiError(502, ""));
+
+      const { unmount } = renderProbe();
+      await advance(0);
+      unmount();
+      await advance(60_000);
+
+      expect(mockedUserLib.me).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not let an old token's rejection undo a sign-in made meanwhile", async () => {
+      setToken("old-jwt");
+      let rejectOld: (e: Error) => void = () => {};
+      mockedUserLib.me.mockReturnValueOnce(new Promise((_, reject) => (rejectOld = reject)));
+      mockedUserLib.login.mockImplementationOnce(async () => {
+        setToken("new-jwt");
+        return testUser;
+      });
+      function Login() {
+        const { login } = useAuth();
+        return <button onClick={() => void login("a@b.com", "x")}>early login</button>;
+      }
+
+      render(
+        <AuthProvider>
+          <Probe />
+          <Login />
+        </AuthProvider>
+      );
+      await act(async () => screen.getByRole("button", { name: "early login" }).click());
+      expect(screen.getByText("signed-in:test@campus.com")).toBeInTheDocument();
+
+      await act(async () => rejectOld(new ApiError(403, "")));
+      expect(localStorage.getItem("cv_jwt")).toBe("new-jwt");
+      expect(screen.getByText("signed-in:test@campus.com")).toBeInTheDocument();
+    });
   });
 
   it("login sets the user; logout clears user and token", async () => {

@@ -58,6 +58,13 @@ public class SecurityFilterChainConfig {
                         // reach: an async dispatch only exists for a request that
                         // already passed the rules below.
                         .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
+                        // Tomcat's dispatch to /error after a failure outside the
+                        // controllers, such as the database going away while the
+                        // JWT filter loads the user. Refused, it turned that 500
+                        // into a 403, which the frontend reads as a dead login
+                        // and deletes it (BUG-072). A caller asking for /error
+                        // directly is an ordinary request and still refused.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/register",

@@ -67,6 +67,11 @@ Kept deliberately short: this loads on every backend Java read.
   proves by failing when the line is removed. Set an explicit emitter timeout
   too: Tomcat's default async timeout is 30 seconds.
   ([`ai-planner.md`](../../docs/architecture/ai-planner.md))
+- **A 403 tells the frontend to delete the login, so a server fault must never
+  look like one.** An exception thrown in a filter leaves through Tomcat's
+  dispatch to `/error`, which security refused as anonymous until
+  `DispatcherType.ERROR` was permitted in `SecurityFilterChainConfig`. MockMvc
+  does not show it; `SessionCheckFailureIT` does. (BUG-072)
 - **JSON is Jackson 3: `tools.jackson.*`, with annotations still in
   `com.fasterxml.jackson.annotation`.** Jackson 2 is on the classpath too, for
   the Google, JWT and Anthropic libraries, so a wrong import compiles and gets

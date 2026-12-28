@@ -7,7 +7,7 @@ Where the project actually is. Orient from this, **not from [`todo.md`](TODO/tod
 ## Where things are
 
 - **The backend is on Spring Boot 4.1.4** on `main` and in production (2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)). No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V44 are frozen.
-- **Production** runs `95f8eca` since 2026-12-28, behind CloudFront. The first automated deploy, `f96e97c` on 2026-12-27, replaced a 2026-11-26 build (`0edfd4b`) that already had V44, whose version label misleadingly said 20261117. **A backend merge to `main` now deploys by itself.** Production sends no mail: `spring.mail.host` is unset, so password reset and verification links go to the container log. The pre-deploy snapshot is no longer needed (Arpan, 2026-12-27); automatic RDS backups, kept 7 days, are the way back.
+- **Production** runs `8b0e144` since 2026-12-28, behind CloudFront. The first automated deploy, `f96e97c` on 2026-12-27, replaced a 2026-11-26 build (`0edfd4b`) that already had V44, whose version label misleadingly said 20261117. **A backend merge to `main` now deploys by itself.** Production sends no mail: `spring.mail.host` is unset, so password reset and verification links go to the container log. The pre-deploy snapshot is no longer needed (Arpan, 2026-12-27); automatic RDS backups, kept 7 days, are the way back.
 
 ## Now (in order)
 
@@ -40,7 +40,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 - **Plain `verify.mjs` ignores uncommitted work**; use `--all --full`. On this machine it crashes before the frontend build ([BUG-069](bugs/bugs.md#bug-069)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
 - **The Instagram import needs a platform admin before its first run**, and never retries a failed publish ([checklist](TODO/todo-instagram-ingestion-cleanup.md)).
-- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-071.
+- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-072.
 - **ADR-004 has had two in-place amendments, the ceiling.** The next change supersedes it.
 - **The body of `aws-deployment.md` is the old 2026-08-18 plan**; only its dated sections at the top are current.
 
@@ -50,7 +50,8 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
-| 2026-12-28 | jjwt 0.13.0; tokens from 0.11.5 still work, on `feature/jjwt-0-13` |
+| 2026-12-28 | An outage or deploy no longer signs people out ([BUG-072](bugs/fixed_bugs.md#bug-072)), on `fix/keep-session-through-outage` |
+| 2026-12-28 | jjwt 0.13.0; tokens from 0.11.5 still work, deployed |
 | 2026-12-28 | PostgreSQL 18 in compose, tests and CI, matching RDS; Boot 4 follow-ups: ADR-029 and ADR-030 accepted, deprecated calls gone, Dependabot held on 4.1.x |
 | 2026-12-27 | Spring Boot 4.1.4 and Jackson 3 ([spec](specs/2026-12-27-spring-boot-4.md)), deployed |
 | 2026-12-27 | Backend continuous deployment merged (PR #95), first green deploy on attempt 5 of run 52140444439 |
@@ -59,4 +60,3 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-11-26 | Homepage redesign |
 | 2026-11-26 | Planner honours the topic and day a prompt names ([BUG-070](bugs/fixed_bugs.md#bug-070)) |
 | 2026-11-26 | Instagram import controls in both dashboards ([design](architecture/instagram-import.md)) |
-| 2026-11-25 | Instagram auto-import, with known gaps |
