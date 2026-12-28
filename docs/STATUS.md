@@ -7,7 +7,7 @@ Where the project actually is. Orient from this, **not from [`todo.md`](TODO/tod
 ## Where things are
 
 - **The backend is on Spring Boot 4.1.4** on `main` and in production (2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)). No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V44 are frozen.
-- **Production** runs `f96e97c` since 2026-12-27 23:44 UTC, the first automated deploy, behind CloudFront. It replaced a 2026-11-26 build (`0edfd4b`) that already had V44, whose version label misleadingly said 20261117. **A backend merge to `main` now deploys by itself.** Production sends no mail: `spring.mail.host` is unset, so password reset and verification links go to the container log. The pre-deploy snapshot is no longer needed (Arpan, 2026-12-27); automatic RDS backups, kept 7 days, are the way back.
+- **Production** runs `95f8eca` since 2026-12-28, behind CloudFront. The first automated deploy, `f96e97c` on 2026-12-27, replaced a 2026-11-26 build (`0edfd4b`) that already had V44, whose version label misleadingly said 20261117. **A backend merge to `main` now deploys by itself.** Production sends no mail: `spring.mail.host` is unset, so password reset and verification links go to the container log. The pre-deploy snapshot is no longer needed (Arpan, 2026-12-27); automatic RDS backups, kept 7 days, are the way back.
 
 ## Now (in order)
 
@@ -50,6 +50,7 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2026-12-28 | jjwt 0.13.0; tokens from 0.11.5 still work, on `feature/jjwt-0-13` |
 | 2026-12-28 | PostgreSQL 18 in compose, tests and CI, matching RDS; Boot 4 follow-ups: ADR-029 and ADR-030 accepted, deprecated calls gone, Dependabot held on 4.1.x |
 | 2026-12-27 | Spring Boot 4.1.4 and Jackson 3 ([spec](specs/2026-12-27-spring-boot-4.md)), deployed |
 | 2026-12-27 | Backend continuous deployment merged (PR #95), first green deploy on attempt 5 of run 52140444439 |
@@ -59,4 +60,3 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-11-26 | Planner honours the topic and day a prompt names ([BUG-070](bugs/fixed_bugs.md#bug-070)) |
 | 2026-11-26 | Instagram import controls in both dashboards ([design](architecture/instagram-import.md)) |
 | 2026-11-25 | Instagram auto-import, with known gaps |
-| 2026-11-25 | S3Mock replaces MinIO ([ADR-026](decisions/ADR-026-s3mock-replaces-minio.md)) |
