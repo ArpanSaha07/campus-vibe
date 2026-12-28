@@ -365,9 +365,9 @@ Implementation Sequence.
 
 ### Cloud (AWS)
 
-- [ ] **P2** **Shorten the outage on every backend deploy: Elastic Beanstalk immutable deployments.** Asked for by Arpan 2026-12-28, to do later. A deploy stops the old version before the new one is up; on 2026-12-28 the API answered 502, 503 or 504 for about 30 seconds. An immutable deploy starts a second server, checks its health, then retires the old one. It works on a single instance and costs pennies per deploy. AWS says it *reduces* downtime there, not that it removes it.
+- [ ] **P2** **Shorten the outage on every backend deploy: Elastic Beanstalk immutable deployments.** Asked for by Arpan 2026-12-28, to do later. A deploy stops the old version before the new one is up; measured on 2026-12-28, the API was down for 31 seconds. An immutable deploy starts a second server, checks its health, then retires the old one. It works on a single instance and costs pennies per deploy. AWS says it *reduces* downtime there, not that it removes it.
   - [ ] **Write the ADR (Proposed) first.** Reducing deploy downtime is one of [ADR-017](../decisions/ADR-017-api-https-through-cloudfront-not-a-load-balancer.md)'s *Revisit when* triggers. Options: immutable on one instance (recommended), blue-green with two environments, or the load balancer back (about $25 a month more, so about $60 against the $50 budget).
-  - [ ] **Record a baseline.** Probe `/actuator/health` every second or so through a normal deploy and note how long it fails. The 2026-12-28 figure came from probes about 5 seconds apart, so it is rough.
+  - [x] **Record a baseline** — **31 seconds, measured 2026-12-28** on the deploy of `35a93b3` (run 52400761413), probing `https://api.campusvibe-mcgill.com/actuator/health` about once a second. Down from 22:39:17 to 22:39:48 UTC: about 10 seconds of 504, then about 20 of 502.
   - [ ] **Check the GitHub deploy role can do it.** An immutable deploy creates and deletes an Auto Scaling group and an instance, and the role is scoped tightly ([`connecting-github-oidc.md`](../architecture/connecting-github-oidc.md)). Any IAM change is Arpan's.
   - [ ] **Check enhanced health reporting is on.** Immutable deploys require it.
   - [ ] **Turn it on:** `DeploymentPolicy: Immutable` in `aws:elasticbeanstalk:command`. A settings change is Arpan's to run. Do it as its own update, not together with a deploy.
