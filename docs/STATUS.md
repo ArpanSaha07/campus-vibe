@@ -1,13 +1,13 @@
 # CampusVibe — status
 
-**Code as of:** `cac85ef` plus the 2026-12-28 follow-ups below · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
+**Code as of:** `35a93b3` · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
 
 Where the project actually is. Orient from this, **not from [`todo.md`](TODO/todo.md)**, which is the full queue. `/wrap-up` refreshes this file. **Keep it under 8 KB:** a session-start hook prints it, and at 52 KB sessions received only a 2 KB preview. A trap goes in `.claude/rules/`, a write-up in [`tasks-completed.md`](TODO/tasks-completed.md); here they get one line.
 
 ## Where things are
 
 - **The backend is on Spring Boot 4.1.4** on `main` and in production (2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)). No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V44 are frozen.
-- **Production** runs `8b0e144` since 2026-12-28, behind CloudFront. The first automated deploy, `f96e97c` on 2026-12-27, replaced a 2026-11-26 build (`0edfd4b`) that already had V44, whose version label misleadingly said 20261117. **A backend merge to `main` now deploys by itself.** Production sends no mail: `spring.mail.host` is unset, so password reset and verification links go to the container log. The pre-deploy snapshot is no longer needed (Arpan, 2026-12-27); automatic RDS backups, kept 7 days, are the way back.
+- **Production** runs `35a93b3` since 2026-12-28, behind CloudFront. The first automated deploy, `f96e97c` on 2026-12-27, replaced a 2026-11-26 build (`0edfd4b`) that already had V44, whose version label misleadingly said 20261117. **A backend merge to `main` now deploys by itself**, and takes the API down for about 31 seconds; shortening that is queued in [`todo.md`](TODO/todo.md) under *Cloud (AWS)*. Production sends no mail: `spring.mail.host` is unset, so password reset and verification links go to the container log. The pre-deploy snapshot is no longer needed (Arpan, 2026-12-27); automatic RDS backups, kept 7 days, are the way back.
 
 ## Now (in order)
 
@@ -50,7 +50,7 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
-| 2026-12-28 | An outage or deploy no longer signs people out ([BUG-072](bugs/fixed_bugs.md#bug-072)), on `fix/keep-session-through-outage` |
+| 2026-12-28 | An outage or deploy no longer signs people out ([BUG-072](bugs/fixed_bugs.md#bug-072)), deployed |
 | 2026-12-28 | jjwt 0.13.0; tokens from 0.11.5 still work, deployed |
 | 2026-12-28 | PostgreSQL 18 in compose, tests and CI, matching RDS; Boot 4 follow-ups: ADR-029 and ADR-030 accepted, deprecated calls gone, Dependabot held on 4.1.x |
 | 2026-12-27 | Spring Boot 4.1.4 and Jackson 3 ([spec](specs/2026-12-27-spring-boot-4.md)), deployed |
