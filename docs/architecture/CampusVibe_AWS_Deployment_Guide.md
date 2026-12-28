@@ -862,7 +862,7 @@ Claude Code should follow this order.
 - [x] ~~Replace hard-coded production configuration with environment variables.~~
 - [x] ~~Verify Flyway production configuration.~~ `ddl-auto: validate`, `application.yml:16`
 - [x] ~~Ensure mock-data initialization cannot run in production.~~ `DevDataSeeder` is `dev` only
-- [x] ~~Add/verify Spring Boot Actuator health endpoint.~~ `health,info` only, `application.yml:41`
+- [x] ~~Add/verify Spring Boot Actuator health endpoint.~~ `health,info` only, `application.yml:47`
 - [x] ~~Review the backend Dockerfile.~~ Production image is `deploy/eb/Dockerfile`, not `backend/Dockerfile`
 - [x] ~~Build the Docker image locally.~~ `node scripts/package-eb.mjs`
 - [x] ~~Run the backend container successfully locally.~~
