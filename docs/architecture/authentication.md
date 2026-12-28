@@ -409,10 +409,14 @@ handling that would let the two 204 cases be told apart. `updateMyName`
 (`:46`) PATCHes `/users/me` for the profile editor.
 `auth-context` holds `user`, `isAuthenticated`, `loading` and exposes the three
 sign-in calls plus `logout`, which **only clears localStorage** — the token
-stays valid server-side until it expires (`auth-context.tsx:71-74`). It also
-exposes `refreshUser` and `applyUser` (`:76-84`), because `user` is fetched
+stays valid server-side until it expires (`auth-context.tsx:110-113`). It also
+exposes `refreshUser` and `applyUser` (`:115-123`), because `user` is fetched
 once on mount and a rename from `/profile/edit` would otherwise leave the
 navbar stale until a reload; `applyUser` takes a response already in hand.
+
+**Only a 401 or 403 deletes the token** when the session is restored on load.
+Any other failure is retried for 45 seconds with `loading` true, then shown as
+signed out with the token kept ([BUG-072](../bugs/fixed_bugs.md#bug-072)).
 
 #### `app/lib/validators/authValidator.ts`
 Client-side field checks, with the header comment stating the intent: name the

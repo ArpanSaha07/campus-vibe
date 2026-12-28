@@ -2,10 +2,11 @@
 
 Resolved issues, kept for history. Open issues live in [`bugs.md`](bugs.md).
 
-Last updated: **2026-11-26**
+Last updated: **2026-12-28**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-072](#bug-072) | High | 2026-12-28 | Opening or refreshing the site while the API was down signed you out for good, so every backend deploy could sign people out: any failure of `/users/me` deleted the saved login, and a database failure answered 403, the same as a bad token |
 | [BUG-070](#bug-070) | Medium | 2026-11-26 | Asked for tech events today, the planner offered a bake sale and Women in Tech's game night and missed the GDG workshop: filler words matched every event, *tech* never matched a tag, and *today* narrowed nothing |
 | [BUG-063](#bug-063) | High | 2026-11-25 | From 2026-09-30 to 2026-11-25 CI ran no integration tests and never started the stack: quay.io stopped serving MinIO's images without a login. S3Mock replaced MinIO ([ADR-026](../decisions/ADR-026-s3mock-replaces-minio.md)) |
 | [BUG-066](#bug-066) | Medium | 2026-11-17 | The CodeQL triage read `refs/heads/<branch>`, a stale analysis, instead of the PR's merge ref: on PR #74 it triaged nine old alerts and missed alert 73, the only new one |
@@ -57,6 +58,42 @@ Last updated: **2026-11-26**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-072
+**An outage signed people out** · High · FIXED 2026-12-28
+
+**Found:** 2026-12-28, reading `auth-context.tsx` while researching deploys
+without downtime. The API had been down for about 30 seconds in that day's
+deploy, so anyone signed in who loaded a page then lost their login.
+
+**Cause, in two parts.**
+1. `AuthProvider` restores the session with `GET /users/me` on load, and its
+   `catch` deleted the token whatever the error was: a 502, a timeout or a lost
+   connection as much as a refusal.
+2. The backend could not be trusted to tell them apart. When the JWT filter
+   failed to load the user, for example with the database down, Tomcat
+   dispatched the error to `/error`, `anyRequest().authenticated()` refused that
+   second dispatch, and the 500 left as a 403. Measured with the local database
+   stopped.
+
+**Fix.**
+- `auth-context.tsx` deletes the token only on a 401 or 403. Anything else is
+  retried for 45 seconds with `loading` still true, because `ProtectedRoute`
+  sends a signed-out visitor home. If every attempt fails, the page shows signed
+  out but keeps the token, so the next load tries again. Signing in or out
+  meanwhile wins over the retry.
+- `SecurityFilterChainConfig` permits `DispatcherType.ERROR`, so the real status
+  gets out. A direct request to `/error` is still refused.
+
+**Tests:** `auth-context.test.tsx` and `SessionCheckFailureIT`, on a real port
+because MockMvc never makes the error dispatch. Both failed before the fix. Also
+tried in Chrome against the local stack: with the backend stopped `/profile`
+waited, and it recovered without a reload once the backend was back.
+
+**Not covered:** the rest of a page still shows its own errors during an outage;
+only the session is retried.
 
 ---
 
