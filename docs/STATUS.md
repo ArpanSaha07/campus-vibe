@@ -1,12 +1,12 @@
 # CampusVibe — status
 
-**Code as of:** `93de445` · 2026-12-27 · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
+**Code as of:** `f96e97c` · 2026-12-27, branch line corrected by the 2026-12-28 scheduled refresh · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
 
 Where the project actually is. Orient from this, **not from [`todo.md`](TODO/todo.md)**, which is the full queue. `/wrap-up` refreshes this file. **Keep it under 8 KB:** a session-start hook prints it, and at 52 KB sessions received only a 2 KB preview. A trap goes in `.claude/rules/`, a write-up in [`tasks-completed.md`](TODO/tasks-completed.md); here they get one line.
 
 ## Where things are
 
-- **The backend is on Spring Boot 4.1.4** (`feature/spring-boot-4`, 2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)), on top of `main` at `93de445` with PRs #95, #97 and #98 merged. No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V44 are frozen.
+- **The backend is on Spring Boot 4.1.4** (`feature/spring-boot-4`, 2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)), merged to `main` by PR #100 at `f96e97c`, after PRs #95, #97 and #98. No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V44 are frozen.
 - **Production** has run since 2026-11-16 behind CloudFront, with the planner agent live since 2026-11-23 (†). It still runs that build: the first automated deploy failed before touching it.
 
 ## Now (in order)

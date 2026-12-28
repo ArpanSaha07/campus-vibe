@@ -1,6 +1,6 @@
 # Connecting GitHub Actions to AWS with OIDC
 
-**Code as of:** `04788e7` plus the uncommitted `deploy-backend.yml` this runbook sets up · 2026-12-05
+**Code as of:** `f96e97c` — scheduled refresh 2026-12-28, re-stamped: `deploy-backend.yml` was committed in `da3e436` and is unchanged since (`git diff da3e436..f96e97c` is empty); the `Production` Environment, `vars.AWS_DEPLOY_ROLE_ARN`, `id-token: write` and the region this runbook names match the committed file. Before that, `04788e7` plus the uncommitted `deploy-backend.yml` this runbook sets up · 2026-12-05
 
 Runbook for the one-time setup `.github/workflows/deploy-backend.yml` needs
 before its first run ([ADR-028](../decisions/ADR-028-backend-deploys-as-a-ci-built-source-bundle.md),

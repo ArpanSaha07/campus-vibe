@@ -14,7 +14,7 @@ names** ([spec](../specs/2026-11-26-planner-topic-and-date-retrieval.md)) —
 prompt rules and the first evaluation set; `verify.mjs --backend --full` green,
 not yet tried on `/planner` by hand.
 **Authors:** main session.
-**Code as of:** `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `bd07440..0edfd4b` of the mapped paths, whose one commit is the retrieval unit `8ebcace` this doc already described while uncommitted; every `PlannerRetrievalService`, `PlannerCandidateRepository`, `PlannerIntent` and `SearchRepository` citation checks out, and the prompt section gains the two topic and day rules and its moved `ACTIONS` line. Before that, `bd07440` plus the uncommitted retrieval unit for the retrieval section, the search leg and Tests, re-read 2026-11-26. Everything else: `0f4e1df` — re-read against `git diff 0ff0759..0f4e1df` (`927f5f5`, `8c41f59`) over `ai/feature/planner/`, `resources/prompts/`, `lib/planner.ts`, `lib/planner-api.ts`, `components/planner/` and `app/(planner)/`, with every `file:line` cited here checked, including those in `ai/client/`, `adapters.ts`, `types/index.ts`, `followed-clubs-context.tsx` and the other files outside those paths, as a scheduled refresh on 2026-11-26.
+**Code as of:** `f96e97c` — scheduled refresh 2026-12-28: re-read `git diff e81df9e..f96e97c` over the mapped paths and `ai/client/`, whose only change is the Jackson 3 move in `b02ff84`; the `OpenAiLlmClient` citations moved two lines and are corrected, and the client section now notes that a non-JSON chunk is caught as `JacksonException` beside `IOException` (`OpenAiLlmClient.java:161`, ADR-030). Before that, `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `bd07440..0edfd4b` of the mapped paths, whose one commit is the retrieval unit `8ebcace` this doc already described while uncommitted; every `PlannerRetrievalService`, `PlannerCandidateRepository`, `PlannerIntent` and `SearchRepository` citation checks out, and the prompt section gains the two topic and day rules and its moved `ACTIONS` line. Before that, `bd07440` plus the uncommitted retrieval unit for the retrieval section, the search leg and Tests, re-read 2026-11-26. Everything else: `0f4e1df` — re-read against `git diff 0ff0759..0f4e1df` (`927f5f5`, `8c41f59`) over `ai/feature/planner/`, `resources/prompts/`, `lib/planner.ts`, `lib/planner-api.ts`, `components/planner/` and `app/(planner)/`, with every `file:line` cited here checked, including those in `ai/client/`, `adapters.ts`, `types/index.ts`, `followed-clubs-context.tsx` and the other files outside those paths, as a scheduled refresh on 2026-11-26.
 **Specs:** [`2026-09-16-planner-chat-ui.md`](../specs/2026-09-16-planner-chat-ui.md)
 (frontend) · [`2026-09-16-planner-backend.md`](../specs/2026-09-16-planner-backend.md)
 (backend) · [`2026-11-16-planner-agent.md`](../specs/2026-11-16-planner-agent.md)
@@ -351,14 +351,16 @@ account (`:214`).
 tool calls made instead; `streamStructured` (`:50`) is a default that offers no
 tools. `OpenAiLlmClient` posts Chat Completions with `stream: true`,
 `stream_options.include_usage` and a `json_schema` response format; with tools
-it adds them as strict functions, `tool_choice` `auto` or `none` (`:193`), and
-`parallel_tool_calls: false` (`:196`), since strict argument schemas are not
+it adds them as strict functions, `tool_choice` `auto` or `none` (`:195`), and
+`parallel_tool_calls: false` (`:198`), since strict argument schemas are not
 guaranteed for parallel calls. Assistant tool-call and `tool` result messages
-are serialised by `message` (`:201`). `OpenAiChatStream` assembles tool calls
+are serialised by `message` (`:203`). `OpenAiChatStream` assembles tool calls
 from their fragments by `index` (`OpenAiChatStream.java:81`) and never passes them to `onText`. `OpenAiLlmClient` retries 429, 5xx and network failures **only before the first
-fragment** (`OpenAiLlmClient.java:117`, `:131`). A watchdog closes a stream that outlives
-`chatTimeout` (`:149`), because the JDK client's read timeout only covers the
-headers. `OpenAiChatStream` turns `finish_reason: length` into `TRUNCATED`, a
+fragment** (`OpenAiLlmClient.java:118`, `:132`). A watchdog closes a stream that outlives
+`chatTimeout` (`:151`), because the JDK client's read timeout only covers the
+headers. A broken-off stream and a chunk that is not JSON both become
+`UNAVAILABLE`: Jackson 3 throws the second as an unchecked `JacksonException`,
+not an `IOException`, so `readWithDeadline` catches both (`:161`, ADR-030). `OpenAiChatStream` turns `finish_reason: length` into `TRUNCATED`, a
 refusal or content filter into `REFUSED`, and a stream without `[DONE]` into
 `FAILED`; a provider error object is reduced to its type, since its message can
 quote the prompt.

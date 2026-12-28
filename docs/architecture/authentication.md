@@ -1,6 +1,6 @@
 # Authentication
 
-**Code as of:** `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: `git diff 0f4e1df..0edfd4b` over the mapped paths (`auth/`, `jwt/`, `mail/`, `auth-context.tsx`, `auth-errors.ts`, `user.tsx`, `components/auth-components/`) is empty, so nothing this document describes changed; re-stamped only. Before that, `0f4e1df` — re-read against `git diff 01e3b30..0f4e1df` and the current files under `backend/.../auth/`, `jwt/`, `mail/`, `frontend/app/lib/auth-context.tsx`, `auth-errors.ts`, `user.tsx` and `components/auth-components/`, as a scheduled refresh on 2026-11-26.
+**Code as of:** `f96e97c` — scheduled refresh 2026-12-28, re-stamped: `git diff e81df9e..f96e97c` over this doc's mapped paths is empty, because that range is the backend deploy workflow (PR #95), the Tomcat and Trivy fix (PR #98), Spring Boot 4 and Jackson 3 (PR #100) and docs, none of which touch what this doc describes; the CORS origins and Google client id citations had drifted (the `spring.jackson` block and earlier additions) and are corrected to `application.yml:50` and `:83`, and the compose pass-through to `docker-compose.yml:120`. Before that, `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: `git diff 0f4e1df..0edfd4b` over the mapped paths (`auth/`, `jwt/`, `mail/`, `auth-context.tsx`, `auth-errors.ts`, `user.tsx`, `components/auth-components/`) is empty, so nothing this document describes changed; re-stamped only. Before that, `0f4e1df` — re-read against `git diff 01e3b30..0f4e1df` and the current files under `backend/.../auth/`, `jwt/`, `mail/`, `frontend/app/lib/auth-context.tsx`, `auth-errors.ts`, `user.tsx` and `components/auth-components/`, as a scheduled refresh on 2026-11-26.
 
 Files outside those paths (`security/`, `exception/`, `user/`, migrations,
 `api.tsx`, `authValidator.ts`, config) were checked only where this doc cites a
@@ -234,7 +234,7 @@ them. Verified: probes 3, 4 and 15 below.
 
 #### `security/CorsConfig.java`
 Origins from `cors.allowed-origins`, defaulting to `http://localhost:3000`
-(`application.yml:44`). Applied to `/api/**` only. `Authorization` is both an
+(`application.yml:50`). Applied to `/api/**` only. `Authorization` is both an
 allowed and an exposed header.
 
 #### `jwt/JWTUtil.java`
@@ -445,7 +445,7 @@ Browser                          CampusVibe backend            Google
 **Configuration, and why there are two variables for one value.** The same
 public client id is needed in two places for two different reasons:
 `GOOGLE_CLIENT_ID` is the audience the backend validates against
-(`application.yml:77`, passed through at `docker-compose.yml:111`), and
+(`application.yml:83`, passed through at `docker-compose.yml:120`), and
 `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is inlined into the browser bundle so GIS can
 start the flow. The second is a **build-time** inline, so changing it requires
 recreating the frontend container, not just a `compose watch` sync. Both blank
