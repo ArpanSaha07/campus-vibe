@@ -322,6 +322,7 @@ clubs into every environment it touched.
 
 ### Security
 
+- [x] **P2** ~~Move jjwt from 0.11.5 to 0.13~~ — **done 2026-12-28.** `JWTUtil` uses the 0.12+ builder and parser calls; claims, issuer, the 15-day expiry and HS256 are unchanged. HS256 is named explicitly because `signWith(key)` alone picks HS512 for a 64-character secret. Tokens issued by the real 0.11.5 were read by the new code, and the reverse, at five secret lengths, so signed-in users stay signed in and a rollback is safe. `JWTUtilTest` now covers a pre-upgrade token, the algorithm, and expired, unsigned and malformed tokens.
 - [x] **P1** ~~**Write the presigned-upload ADR — the next unit, agreed 2026-09-11.**~~
       [BUG-039](../bugs/fixed_bugs.md#bug-039) was closed by the narrow fix
       (server-generated keys, bytes sniffed, 5MB), and Arpan chose to decide the
