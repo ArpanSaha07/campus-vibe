@@ -28,7 +28,7 @@ Where the project actually is. Orient from this, **not from [`todo.md`](TODO/tod
 - [BUG-044](bugs/bugs.md#bug-044) High: accepting the CodeQL autofix loses every write to `Club.images` and `Event.images`.
 - [BUG-003](bugs/bugs.md#bug-003) High: frontend route protection never executes; do not build on it.
 - [BUG-001](bugs/bugs.md#bug-001), [BUG-002](bugs/bugs.md#bug-002) High: fixed in code, open pending a green GitHub run. Backend CI now passes on PRs, so check whether both can close.
-- Lower: [BUG-004](bugs/bugs.md#bug-004), [BUG-007](bugs/bugs.md#bug-007), [BUG-018](bugs/bugs.md#bug-018), [BUG-042](bugs/bugs.md#bug-042), [BUG-053](bugs/bugs.md#bug-053). The rest are in [`bugs.md`](bugs/bugs.md).
+- Lower: [BUG-004](bugs/bugs.md#bug-004), [BUG-007](bugs/bugs.md#bug-007), [BUG-018](bugs/bugs.md#bug-018), [BUG-042](bugs/bugs.md#bug-042), [BUG-053](bugs/bugs.md#bug-053), [BUG-071](bugs/bugs.md#bug-071). The rest are in [`bugs.md`](bugs/bugs.md).
 
 ## Watch out
 
@@ -39,7 +39,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 - **Plain `verify.mjs` ignores uncommitted work**; use `--all --full`. On this machine it crashes before the frontend build ([BUG-069](bugs/bugs.md#bug-069)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
 - **The Instagram import needs a platform admin before its first run**, and never retries a failed publish ([checklist](TODO/todo-instagram-ingestion-cleanup.md)).
-- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-070.
+- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-071.
 - **ADR-004 has had two in-place amendments, the ceiling.** The next change supersedes it.
 - **The body of `aws-deployment.md` is the old 2026-08-18 plan**; only its dated sections at the top are current.
 
