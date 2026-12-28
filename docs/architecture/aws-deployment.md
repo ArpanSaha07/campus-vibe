@@ -45,7 +45,7 @@ have **not been started**. Nothing of CampusVibe runs on AWS yet.
 > *HTTPS without an ALB, through Cloudflare* is replaced: the environment that
 > exists is load balanced, DNS is at Namecheap, and TLS will terminate on the
 > ALB with an ACM certificate. *RDS will run PostgreSQL 15.x* is replaced: RDS
-> runs 18.3 and the repository's five pins move to 18. The runbooks are
+> runs 18.3 and the repository's five pins moved to 18 on 2026-12-28. The runbooks are
 > [`connecting-elastic-beanstalk.md`](connecting-elastic-beanstalk.md) and
 > [`connecting-rds.md`](connecting-rds.md).
 
@@ -83,9 +83,7 @@ have **not been started**. Nothing of CampusVibe runs on AWS yet.
 > **Open:**
 > - An HTTP→HTTPS redirect.
 > - An unmapped URL answers 500 ([BUG-053](../bugs/bugs.md#bug-053)).
-> - Flyway's untested-on-PostgreSQL-18 warning.
 > - The dedicated database user and its SSM path.
-> - The `pg18` test pins.
 > - SES.
 > - CI/CD.
 
@@ -288,8 +286,6 @@ above is evidence the *artifact* is sound; none of it is evidence about AWS.
   (`application.yml`, `campusvibe.auth.rate-limit.trust-forwarded-header`).
 - **The application will connect to RDS as the master user initially.** See the
   design decision above. Tracked in `todo.md`.
-- **PostgreSQL 15 reaches end of life in November 2027.** A major-version
-  upgrade is required before then, on RDS and in all four pinned images.
 - **The bundle carries a 77 MB fat jar to S3 on every deploy.** Acceptable at
   this cadence; a layered image in ECR is the fix if deploys become frequent.
 - **No automated test covers `package-eb.mjs`.** Its failure mode is loud and
@@ -304,7 +300,6 @@ above is evidence the *artifact* is sound; none of it is evidence about AWS.
 | Move to ECR with an immutable image tag per commit | The first time a deploy needs to be rolled back precisely, or when CI starts deploying | Nothing — Phase 6 work |
 | Layered Spring Boot image (`spring-boot-jarmode=tools`) so dependencies are a cached layer | Deploy upload time becomes annoying | Nothing |
 | Dedicated least-privilege database user | After the first successful production migration run | Requires `psql` reachability to a private RDS — a bastion or SSM session |
-| PostgreSQL 16+ everywhere | Before November 2027, or sooner if a pgvector feature requires it | Coordinated change to four pinned images plus a local volume rebuild |
 | AWS Secrets Manager instead of EB environment properties | When more than one environment exists, or when rotation needs an audit trail | Nothing — the migration path is already written up in `docker/EB-DEPLOYMENT.md` |
 
 ---

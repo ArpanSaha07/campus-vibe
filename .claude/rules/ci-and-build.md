@@ -20,7 +20,8 @@ paths:
   Dependabot maintains no override. (BUG-035, BUG-050, ADR-003, ADR-008, ADR-030)
 - **Stay on a Boot line that still gets free patches.** On 3.5, out of support
   since 2026-06-30, `spring-webmvc` CVEs had no free fix and forced three gate
-  exceptions. 4.1 is supported to **2027-07-31**. An exception is the last
+  exceptions. 4.1 is supported to **2027-07-31**, and `dependabot.yml` ignores
+  Boot minor and major bumps, so no PR will offer the next line. An exception is the last
   resort: a `.trivyignore.yaml` entry scoped by id, `purl` and `expired_at`,
   never a bare id, and only with an ADR. The list is empty today. (BUG-064,
   ADR-022, ADR-029, ADR-030)
@@ -121,6 +122,11 @@ paths:
   `Protect develop branch` (27950932) was created 2026-11-23 with every rule
   right and an empty target list — active, and protecting nothing until the
   target was added that evening. The UI does not warn. (spec 2026-11-23-teammate-pr-workflow)
+- **PostgreSQL's major version is pinned in five places, and they move
+  together with production's:** `docker-compose.yml`, `_database.yml`,
+  `PostgresTestContainer`, `SearchIT` and `SearchRateLimitIT`. All are 18, as RDS
+  is. A new major needs a new compose volume name, repeated in `dev.mjs`, since
+  it cannot open the old files. (`connecting-rds.md` §6)
 - **`--no-verify` is not a workflow.** `0357b78` went around the pre-push hook
   and put a backend that did not compile onto `develop`; CI found it minutes
   later, and clearing it took three more commits. If a hook is red, stop and

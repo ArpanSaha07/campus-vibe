@@ -565,7 +565,7 @@ been half dissolved and this section said otherwise until 2026-08-18.** As
 written, it claimed the backend suite ran entirely on in-memory H2 with
 `flyway.enabled: false`, so the migration files were never executed by any test.
 That is now true only of the fast `*Test` surefire suites. Since 2026-08-17 the
-`*IT` failsafe suites run against a real `pgvector/pgvector:pg15` container with
+`*IT` failsafe suites run against a real `pgvector/pgvector:pg18` container with
 Flyway enabled and `ddl-auto: validate` (`application-it.yml`,
 `PostgresTestContainer`), so the migrations *do* run, in order, on every
 integration-test run, and an entity that drifts from a migration fails a test.
@@ -594,7 +594,7 @@ Two jobs, split so the cheap one fails first:
   identically on Windows, and it tests per match rather than per line, so a line
   carrying both an allowed placeholder and a real address still fails.
 - **`migrate`** — boots the packaged jar twice against a
-  `pgvector/pgvector:pg15` service container.
+  `pgvector/pgvector:pg18` service container.
 
 The double boot is the important part. First boot on an empty schema applies
 every migration; because `application.yml` sets `ddl-auto: validate`, a
@@ -967,7 +967,9 @@ contract: the backend test failed and the frontend test failed, independently.
 Six entries, all weekly on Monday: maven `/backend`, npm `/frontend`,
 github-actions `/`, docker `/backend`, docker `/frontend`, docker `/deploy/eb`.
 Minor and patch are grouped into one PR per ecosystem; **majors are deliberately
-ungrouped**.
+ungrouped**. The one exclusion is the Spring Boot parent, where minor and major
+version updates are ignored so it stays on 4.1.x, the line
+[ADR-030](../decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md) chose.
 
 Docker needs one entry per Dockerfile directory — Dependabot does not search
 recursively. `/deploy/eb` was missing until 2026-11-08, so the base of the image
@@ -1257,7 +1259,7 @@ and `SearchIT.clubSearchFindsSeededClubs()` depend on.
 move that seed into a dev seeder — that migration breaks both assertions, so they
 must move together.
 
-**Docker Hub rate limits.** `pgvector/pgvector:pg15` is pulled by the database
+**Docker Hub rate limits.** `pgvector/pgvector:pg18` is pulled by the database
 service container, the compose stack and Testcontainers. Anonymous pulls from
 GitHub-hosted runners share an IP pool. If pulls start failing, mirror to GHCR.
 

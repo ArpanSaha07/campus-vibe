@@ -71,7 +71,7 @@ class SearchIT {
 
     @Container
     static PostgreSQLContainer postgres = new PostgreSQLContainer(
-            DockerImageName.parse("pgvector/pgvector:pg15").asCompatibleSubstituteFor("postgres"));
+            DockerImageName.parse("pgvector/pgvector:pg18").asCompatibleSubstituteFor("postgres"));
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {

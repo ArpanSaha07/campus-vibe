@@ -1,6 +1,6 @@
 # CampusVibe — status
 
-**Code as of:** `f96e97c` · 2026-12-27 · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
+**Code as of:** `cac85ef` plus the 2026-12-28 follow-ups below · branch, PR and CI state read from GitHub. Items marked † are carried over from 2026-12-05 and were not re-checked.
 
 Where the project actually is. Orient from this, **not from [`todo.md`](TODO/todo.md)**, which is the full queue. `/wrap-up` refreshes this file. **Keep it under 8 KB:** a session-start hook prints it, and at 52 KB sessions received only a 2 KB preview. A trap goes in `.claude/rules/`, a write-up in [`tasks-completed.md`](TODO/tasks-completed.md); here they get one line.
 
@@ -21,7 +21,7 @@ Where the project actually is. Orient from this, **not from [`todo.md`](TODO/tod
 5. **What clubs need next** (P1, [review](reviews/2026-09-10-club-and-event-management.md)): who is coming to an event (CEM-12, names only) and event lifecycle status (CEM-11).
 6. **Smaller** (†): point `AWS_S3_ENDPOINT` in your own `docker/.env` at `http://s3mock:9090` if it still names MinIO, the forged `X-Forwarded-For` test through CloudFront (P2), and the first-deploy follow-ups in `todo.md` under *Infrastructure & CI/CD*. Also decide whether to grant the deploy role `ec2:DeleteLaunchTemplateVersions` (P3): each deploy logs it as denied, but it is only cleanup ([runbook](architecture/connecting-github-oidc.md) step 3).
 
-**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md), [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md), [ADR-029](decisions/ADR-029-functional-sse-cve-excepted-until-boot-4.md) and [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md) are Proposed; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration is now V45 or later.
+**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration is now V45 or later.
 
 ## Open bugs that block
 
@@ -36,6 +36,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 
 - **AWS changes are Arpan's**, and the guard hook does not watch PowerShell. Read [`rules/aws-handling.md`](../.claude/rules/aws-handling.md) before the first AWS call. Never release Elastic IP `3.97.216.208`, and change the media bucket in Terraform, never the console.
 - **`docker compose up -d` does not rebuild images.** Use `node scripts/dev.mjs --rebuild` before believing a feature is missing.
+- **Local PostgreSQL is 18 with a new, empty volume.** Copy a 15 database across before the backend first starts on it ([steps](architecture/dev-script.md#moving-local-data-from-postgresql-15)).
 - **Plain `verify.mjs` ignores uncommitted work**; use `--all --full`. On this machine it crashes before the frontend build ([BUG-069](bugs/bugs.md#bug-069)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
 - **The Instagram import needs a platform admin before its first run**, and never retries a failed publish ([checklist](TODO/todo-instagram-ingestion-cleanup.md)).
@@ -49,6 +50,7 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2026-12-28 | PostgreSQL 18 in compose, tests and CI, matching RDS; Boot 4 follow-ups: ADR-029 and ADR-030 accepted, deprecated calls gone, Dependabot held on 4.1.x |
 | 2026-12-27 | Spring Boot 4.1.4 and Jackson 3 ([spec](specs/2026-12-27-spring-boot-4.md)), deployed |
 | 2026-12-27 | Backend continuous deployment merged (PR #95), first green deploy on attempt 5 of run 52140444439 |
 | 2026-11-30 | Terraform `fmt` and `validate` in CI |
@@ -58,4 +60,3 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-11-26 | Instagram import controls in both dashboards ([design](architecture/instagram-import.md)) |
 | 2026-11-25 | Instagram auto-import, with known gaps |
 | 2026-11-25 | S3Mock replaces MinIO ([ADR-026](decisions/ADR-026-s3mock-replaces-minio.md)) |
-| 2026-11-25 | `node scripts/dev.mjs` starts the local stack ([doc](architecture/dev-script.md)) |

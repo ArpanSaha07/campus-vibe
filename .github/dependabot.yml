@@ -25,6 +25,14 @@ updates:
       maven-minor-patch:
         patterns: ['*']
         update-types: [minor, patch]
+    # Boot stays on the 4.1 line, chosen in ADR-030: 4.1.x patches still arrive,
+    # 4.2 and 5 do not. Without this the grouped PR above carries a new Boot line
+    # beside routine bumps (PR #101 did). Moving lines is a decision: revisit
+    # before 4.1 leaves free support on 2027-07-31. Security updates are not
+    # affected by update-types here.
+    ignore:
+      - dependency-name: 'org.springframework.boot:spring-boot-starter-parent'
+        update-types: ['version-update:semver-minor', 'version-update:semver-major']
 
   # --- Frontend (npm) -------------------------------------------------------
   # Expect this to open with `eslint-config-next`, pinned at 15.5.3 while `next`

@@ -19,11 +19,11 @@ import org.testcontainers.utility.DockerImageName;
  *
  * <p><strong>Why pgvector rather than the stock postgres image.</strong> {@code V8}
  * runs {@code CREATE EXTENSION vector} and adds {@code vector(1536)} columns. On
- * plain {@code postgres:15} that migration fails and no test starts.
+ * plain {@code postgres:18} that migration fails and no test starts.
  * {@code asCompatibleSubstituteFor} is what lets Testcontainers accept a
  * non-canonical image for {@link PostgreSQLContainer}; it matches the image
  * {@code docker/docker-compose.yml} runs, so tests and local development are on
- * the same database.
+ * the same database, and on production's major version (RDS runs 18).
  *
  * <p><strong>One container for the whole JVM.</strong> Started from a static
  * initialiser and never stopped: there are ten-odd IT classes, and a container
@@ -49,7 +49,7 @@ import org.testcontainers.utility.DockerImageName;
 public final class PostgresTestContainer {
 
     private static final DockerImageName IMAGE = DockerImageName
-            .parse("pgvector/pgvector:pg15")
+            .parse("pgvector/pgvector:pg18")
             .asCompatibleSubstituteFor("postgres");
 
     private static final PostgreSQLContainer INSTANCE =

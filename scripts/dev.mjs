@@ -278,7 +278,8 @@ async function checkPorts() {
  * new password without knowing the old one — the data stays.
  */
 function syncDbPassword() {
-  const volume = `${composeConfig().name}_db_data`;
+  // Must match the db volume in docker-compose.yml.
+  const volume = `${composeConfig().name}_db_data_pg18`;
   const exists = spawnSync("docker", ["volume", "inspect", volume], { stdio: "ignore" }).status === 0;
   if (!exists) return;
 
