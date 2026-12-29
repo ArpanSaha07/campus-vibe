@@ -57,7 +57,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 
 	@Test
 	void savingAndRsvpingSetIndependentFlags() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
 		Event savedOnly = createEvent("Saved only", club, Instant.parse("2026-10-01T18:00:00Z"));
 		Event goingOnly = createEvent("Going only", club, Instant.parse("2026-10-02T18:00:00Z"));
@@ -85,7 +85,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 
 	@Test
 	void unsavingLeavesTheRsvpIntact() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
 		Event event = createEvent("Chess night", club, Instant.parse("2026-10-01T18:00:00Z"));
 
@@ -112,7 +112,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 
 	@Test
 	void savingTheSameEventTwiceIsANoOp() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
 		Event event = createEvent("Chess night", club, Instant.parse("2026-10-01T18:00:00Z"));
 
@@ -125,7 +125,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 
 	@Test
 	void savingAnUnknownEventIs404() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(post("/api/v1/users/me/saved-events")
 						.header("Authorization", bearer(user))
@@ -136,8 +136,8 @@ class MyEventsIT extends AbstractIntegrationTest {
 
 	@Test
 	void oneUsersSavedEventsAreInvisibleToAnother() throws Exception {
-		User uma = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-		User ben = createUser("Ben", "ben@campus.com", "password123", RoleName.ROLE_USER);
+		User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+		User ben = createUser("Ben", "ben@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
 		Event event = createEvent("Chess night", club, Instant.parse("2026-10-01T18:00:00Z"));
 

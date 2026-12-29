@@ -1,7 +1,7 @@
 package com.campusvibe.exception;
 
 /**
- * Raised when an account is locked after too many failed password attempts.
+ * Raised when a rate limit is reached.
  * Mapped to 429 with a Retry-After header by DefaultExceptionHandler.
  */
 public class TooManyAttemptsException extends RuntimeException {

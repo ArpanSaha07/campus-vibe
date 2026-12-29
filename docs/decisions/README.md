@@ -60,6 +60,8 @@ reads a folder, they read an index.
 | [ADR-028](ADR-028-backend-deploys-as-a-ci-built-source-bundle.md) | 2026-12-05 | ✅ Accepted 2026-12-06 | On a push to `main` touching the backend, GitHub Actions builds the jar, packages it with `package-eb.mjs --skip-build`, uploads it to the EB service bucket and deploys it through a console-made OIDC role · no registry · rejected ECR (cost and IAM before the PR gate scans the production image), GHCR (a stored pull credential or a public image) and staying manual | `deploy-backend.yml`, `da3e436`; [spec](../specs/2026-12-05-backend-cd-elastic-beanstalk.md) |
 | [ADR-029](ADR-029-functional-sse-cve-excepted-until-boot-4.md) | 2026-12-27 | 📝 Proposed — awaiting Arpan | CVE-2026-59313 (`spring-webmvc`, functional-framework SSE) excepted from the Trivy gate, scoped by id, package version and the same 2026-12-31 expiry as ADR-022 · rejected Boot 4 first (every PR blocked meanwhile) and a later expiry (two deadlines) | `.trivyignore.yaml` |
 | [ADR-030](ADR-030-spring-boot-4-1-with-jackson-2-defaults.md) | 2026-12-27 | 📝 Proposed — awaiting Arpan | Spring Boot 4.1.4 and Jackson 3 with `use-jackson2-defaults` · removes the ADR-003 and ADR-008 overrides and every ADR-022 and ADR-029 exception · rejected 4.2 (a month old), 4.0 (support ends 2026-12-31), the deprecated Jackson 2 bridge, and Jackson 3's stricter defaults (would refuse requests that work today) | `backend/pom.xml`, `application.yml` |
+| [ADR-031](ADR-031-passwordless-sign-in-google-or-emailed-code.md) | 2026-12-27 | ✅ Accepted 2026-12-27 | Passwords are removed: sign-in is Google or a 6-digit emailed code, with no account until the code is accepted, Turnstile on every code request, and Google only for platform admins · rejected passwords with a confirmed address, emailed links, and an optional password | — not yet built; [spec](../specs/2026-12-27-passwordless-sign-in.md) |
+| [ADR-032](ADR-032-session-in-an-httponly-cookie.md) | 2026-12-27 | ✅ Accepted 2026-12-27 | The session is a revocable database row behind an httpOnly cookie, 90 days from last use, traded for a 15-minute JWT held in memory · sign-out remembers the browser unless the person chooses to forget it · rejected a longer JWT in `localStorage` and a cookie on every endpoint | — not yet built; [spec](../specs/2026-12-27-passwordless-sign-in.md) |
 
 **ADR-027 carries one in-place amendment, dated 2026-11-29, against the same
 rule and by Arpan's decision**: Terraform does not manage the Elastic Beanstalk
@@ -100,7 +102,6 @@ or a bug that will be closed and lost.
 
 | Decision | Forced by | Where it sits today |
 |---|---|---|
-| How the JWT reaches the browser — `localStorage` or an httpOnly cookie | [BUG-003](../bugs/bugs.md#bug-003) — frontend route protection never executes, and two of its three stated causes may be stale after the Next 16 upgrade | `bugs.md`, open |
 | Whether to adopt shadcn/ui alongside the bespoke Tailwind v4 tokens | New UI surfaces keep re-deciding it per component | Nowhere |
 | The deployment target and container registry | Elastic Beanstalk config exists under `docker/`; nothing is provisioned | [`CampusVibe_AWS_Deployment_Guide.md`](../architecture/CampusVibe_AWS_Deployment_Guide.md), as a plan rather than a decision |
 

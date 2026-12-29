@@ -37,7 +37,7 @@ class MyAccountIT extends AbstractIntegrationTest {
 
 	@Test
 	void theNewNameComesBackAndIsStored() throws Exception {
-		User uma = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
 		// Answered with the updated account so the caller can put it straight
 		// into its auth state; otherwise the navbar keeps the old name until
@@ -56,7 +56,7 @@ class MyAccountIT extends AbstractIntegrationTest {
 
 	@Test
 	void surroundingSpaceIsTrimmedRatherThanStored() throws Exception {
-		User uma = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(patch(PATH)
 						.header("Authorization", bearer(uma))
@@ -69,7 +69,7 @@ class MyAccountIT extends AbstractIntegrationTest {
 	void aBlankNameIsRefused() throws Exception {
 		// An account with no name would render as an empty avatar and an empty
 		// byline everywhere it appears.
-		User uma = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(patch(PATH)
 						.header("Authorization", bearer(uma))
@@ -84,8 +84,8 @@ class MyAccountIT extends AbstractIntegrationTest {
 	void oneUserCannotRenameAnother() throws Exception {
 		// There is no id in the path to aim at — the acting account comes off
 		// the token — so this can only ever rename the caller.
-		User uma = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-		User ben = createUser("Ben", "ben@campus.com", "password123", RoleName.ROLE_USER);
+		User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+		User ben = createUser("Ben", "ben@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(patch(PATH)
 						.header("Authorization", bearer(ben))

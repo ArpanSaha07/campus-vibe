@@ -41,11 +41,10 @@ public class RecordingMailSender implements MailSender {
                 .reduce((first, second) -> second);
     }
 
-    /** Pulls the {@code token=...} value out of the most recent message. */
-    public Optional<String> lastTokenTo(String recipient) {
-        return lastTo(recipient).flatMap(m -> {
-            Matcher matcher = Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(m.body());
-            return matcher.find() ? Optional.of(matcher.group(1)) : Optional.empty();
-        });
+    /** The six digits out of the most recent message, which is the only place they exist. */
+    public String lastCodeTo(String recipient) {
+        Matcher matcher = Pattern.compile("(?m)^(\\d{6})$").matcher(lastTo(recipient).orElseThrow().body());
+        if (!matcher.find()) throw new AssertionError("No code in the message to " + recipient);
+        return matcher.group(1);
     }
 }

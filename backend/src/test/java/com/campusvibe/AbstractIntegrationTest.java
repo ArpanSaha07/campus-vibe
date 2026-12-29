@@ -17,13 +17,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Base class for every {@code *IT} suite.
@@ -65,7 +65,6 @@ public abstract class AbstractIntegrationTest {
     @Autowired protected ClubCreationRequestRepository clubCreationRequestRepository;
     @Autowired protected ClubAdminAssignmentRepository clubAdminAssignmentRepository;
     @Autowired protected ClubOwnershipTransferRepository clubOwnershipTransferRepository;
-    @Autowired protected PasswordEncoder passwordEncoder;
     @Autowired protected JdbcTemplate jdbcTemplate;
 
     @BeforeEach
@@ -80,6 +79,7 @@ public abstract class AbstractIntegrationTest {
         // deliberate escape hatch for exactly this -- resetting a test
         // database -- and nothing in the application issues it.
         jdbcTemplate.execute("TRUNCATE TABLE club_audit_logs");
+        jdbcTemplate.execute("TRUNCATE TABLE login_codes, auth_sessions");
 
         clubOwnershipTransferRepository.deleteAll();
         clubAdminAssignmentRepository.deleteAll();
@@ -96,11 +96,10 @@ public abstract class AbstractIntegrationTest {
         }
     }
 
-    protected User createUser(String name, String email, String rawPassword, RoleName... roleNames) {
+    protected User createUser(String name, String email, RoleName... roleNames) {
         User user = new User();
         user.setName(name);
         user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(rawPassword));
         for (RoleName roleName : roleNames) {
             user.addRole(roleRepository.findByName(roleName.name()).orElseThrow());
         }
@@ -108,15 +107,12 @@ public abstract class AbstractIntegrationTest {
     }
 
     /**
-     * An account created through Google: no password, provider GOOGLE. The
-     * V10 check constraint rejects any other combination, so this is the only
-     * shape a Google row can legally take.
+     * An account created through Google.
      */
     protected User createGoogleUser(String name, String email, RoleName... roleNames) {
         User user = new User();
         user.setName(name);
         user.setEmail(email);
-        user.setPassword(null);
         user.setAuthProvider(AuthProvider.GOOGLE);
         for (RoleName roleName : roleNames) {
             user.addRole(roleRepository.findByName(roleName.name()).orElseThrow());
@@ -156,7 +152,7 @@ public abstract class AbstractIntegrationTest {
     }
 
     protected String tokenFor(User user) {
-        return jwtUtil.issueToken(user.getId(), user.getEmail(), user.getRoleNames());
+        return jwtUtil.issueToken(user.getId(), user.getEmail(), user.getRoleNames(), UUID.randomUUID());
     }
 
     protected String bearer(User user) {

@@ -14,7 +14,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -75,16 +74,13 @@ public class DevDataSeeder implements ApplicationRunner {
     private final ClubRepository clubRepository;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder;
 
     public DevDataSeeder(ClubService clubService, ClubRepository clubRepository,
-                         UserRepository userRepository, RoleRepository roleRepository,
-                         PasswordEncoder passwordEncoder) {
+                         UserRepository userRepository, RoleRepository roleRepository) {
         this.clubService = clubService;
         this.clubRepository = clubRepository;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -123,16 +119,14 @@ public class DevDataSeeder implements ApplicationRunner {
      * The account that owns the seeded clubs.
      *
      * <p>Reused if it already exists, so re-seeding after a partial wipe does
-     * not fail on the unique address. The password is fixed and public in the
-     * source, which is only acceptable because this bean cannot exist outside
-     * the {@code dev} profile — see the two guards on the class.
+     * not fail on the unique address. Sign in as it with an emailed code: with no
+     * mail server configured, the code is in the backend log.
      */
     private User demoOwner() {
         return userRepository.findByEmail(DEMO_OWNER_EMAIL).orElseGet(() -> {
             User user = new User();
             user.setName("Demo Club Owner");
             user.setEmail(DEMO_OWNER_EMAIL);
-            user.setPassword(passwordEncoder.encode("demo-owner-password"));
             user.setAuthProvider(AuthProvider.LOCAL);
             user.setEmailVerified(true);
             user.addRole(roleRepository.findByName(RoleName.ROLE_USER.name())

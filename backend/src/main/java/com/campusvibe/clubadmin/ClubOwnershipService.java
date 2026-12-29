@@ -394,7 +394,7 @@ public class ClubOwnershipService {
         if (!user.isEmailVerified()) {
             throw new EmailNotVerifiedException(
                     "Confirm your email address before accepting a club. "
-                            + "Check your inbox for the confirmation link.");
+                            + "Sign out, then sign in again with a code or Google.");
         }
 
         return transfer;

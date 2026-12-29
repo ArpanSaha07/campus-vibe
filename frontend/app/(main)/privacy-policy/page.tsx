@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "What CampusVibe collects, how it is used, and how your information is protected.",
 };
 
-const LAST_UPDATED = "September 15, 2026";
+const LAST_UPDATED = "December 28, 2026";
 const CONTACT_EMAIL = "sahaarpan550@gmail.com";
 
 const SECTION_TITLES = [
@@ -51,15 +51,20 @@ export default function PrivacyPolicyPage() {
 
           <Subsection title="Account information">
             <p>When you create an account, you may sign in using:</p>
-            <BulletList items={["Google OAuth; or", "An email address and password."]} />
+            <BulletList items={["Google OAuth; or", "A code we send to your email address."]} />
             <p>
               When you sign in using Google, CampusVibe may receive basic account information necessary to
               authenticate your account, such as your name, email address, and profile picture, depending on the
               permissions provided by Google.
             </p>
             <p>
-              When you create an account using email and password, we collect the information necessary to create
-              and authenticate your account.
+              When you sign in with an email address, we store the address, send it a single-use code, and ask
+              for your name. CampusVibe does not use passwords.
+            </p>
+            <p>
+              To keep you signed in, we store a cookie in your browser. After you sign out, it lets this browser
+              sign back in without a new code. It stops working after 90 days without use, or as soon as you
+              choose to forget the device.
             </p>
             <p>
               We do not use your authentication information for purposes unrelated to operating your CampusVibe
@@ -188,6 +193,20 @@ export default function PrivacyPolicyPage() {
           <p>
             CampusVibe may use external services where necessary to operate certain features, such as Google OAuth
             for account authentication.
+          </p>
+          <p>
+            When you ask for a sign-in code, we use Cloudflare Turnstile to tell people from automated software.
+            Cloudflare receives technical information about your browser and device for that check, which is
+            subject to Cloudflare’s{" "}
+            <a
+              href="https://www.cloudflare.com/turnstile-privacy-policy/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-lavender-600 hover:text-lavender-800"
+            >
+              Turnstile Privacy Addendum
+            </a>
+            .
           </p>
           <p>
             Those services operate under their own terms and privacy policies. CampusVibe does not control how those

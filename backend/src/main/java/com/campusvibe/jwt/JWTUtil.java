@@ -10,15 +10,22 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
-
-import static java.time.temporal.ChronoUnit.DAYS;
+import java.util.UUID;
 
 @Service
 public class JWTUtil {
+
+    /**
+     * Short, because nothing can cancel a token once it is issued. Being signed
+     * in lasts far longer: the browser trades its session cookie for a new one of
+     * these (ADR-032).
+     */
+    public static final Duration LIFETIME = Duration.ofMinutes(15);
 
     /** HS256 requires a key of at least 256 bits. */
     private static final int MIN_SECRET_BYTES = 32;
@@ -51,14 +58,14 @@ public class JWTUtil {
      * subject = user id, claims = email and role names. No club ids, permissions
      * or profile data — ownership is always checked against the database.
      */
-    public String issueToken(Long userId, String email, List<String> roles) {
+    public String issueToken(Long userId, String email, List<String> roles, UUID sessionId) {
         return Jwts
                 .builder()
-                .setClaims(Map.of("email", email, "roles", roles))
+                .setClaims(Map.of("email", email, "roles", roles, "sid", sessionId.toString()))
                 .setSubject(String.valueOf(userId))
                 .setIssuer(issuer)
                 .setIssuedAt(Date.from(Instant.now()))
-                .setExpiration(Date.from(Instant.now().plus(15, DAYS)))
+                .setExpiration(Date.from(Instant.now().plus(LIFETIME)))
                 .signWith(getSigningKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
@@ -79,7 +86,12 @@ public class JWTUtil {
 
     public boolean isTokenValid(String jwt, String expectedSubject) {
         try {
-            return getSubject(jwt).equals(expectedSubject) && !isTokenExpired(jwt);
+            Claims claims = getClaims(jwt);
+            // No session id means it was issued before ADR-032, when tokens
+            // lasted 15 days and some belonged to unproven addresses.
+            return expectedSubject.equals(claims.getSubject())
+                    && claims.get("sid", String.class) != null
+                    && !isTokenExpired(jwt);
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }

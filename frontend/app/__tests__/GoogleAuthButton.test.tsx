@@ -8,8 +8,8 @@ import type {
 
 const mockGoogleSignIn = jest.fn();
 
-jest.mock("@/app/lib/auth-context", () => ({
-  useAuth: () => ({ googleSignIn: mockGoogleSignIn }),
+jest.mock("@/app/lib/user", () => ({
+  googleSignIn: (idToken: string) => mockGoogleSignIn(idToken),
 }));
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";

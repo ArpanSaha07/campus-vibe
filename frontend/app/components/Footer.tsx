@@ -25,8 +25,7 @@ export default function Footer() {
           {/* <div>
             <h4 className="ticket-label text-lavender-300 mb-3">Your account</h4>
             <ul className="space-y-2">
-              <li><AuthTrigger view="signup" className={linkClasses}>Sign up</AuthTrigger></li>
-              <li><AuthTrigger view="login" className={linkClasses}>Log in</AuthTrigger></li>
+              <li><AuthTrigger className={linkClasses}>Sign in or sign up</AuthTrigger></li>
               <li><Link href="/profile" className={linkClasses}>Profile</Link></li>
             </ul>
           </div> */}

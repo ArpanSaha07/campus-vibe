@@ -11,7 +11,7 @@ class ClientIpResolverTest {
 
     private static ClientIpResolver resolver(boolean trustForwardedHeader, int hops) {
         return new ClientIpResolver(new RateLimitProperties(
-                true, 20, Duration.ofMinutes(1), 5, Duration.ofMinutes(15), trustForwardedHeader, hops));
+                true, 20, Duration.ofMinutes(1), 600, trustForwardedHeader, hops));
     }
 
     private static MockHttpServletRequest request(String forwardedFor) {

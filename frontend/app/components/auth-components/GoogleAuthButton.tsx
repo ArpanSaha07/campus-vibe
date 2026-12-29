@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@/app/lib/auth-context";
 import { parseApiError } from "@/app/lib/auth-errors";
+import { googleSignIn } from "@/app/lib/user";
 
 // Google's own Sign in with Google button, rendered by Google Identity
 // Services and styled only through the options GIS exposes.
@@ -52,7 +52,6 @@ export default function GoogleAuthButton({
   const [status, setStatus] = useState<Status>("loading");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const { googleSignIn } = useAuth();
   const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
   // onSuccess through a ref so a caller passing an inline arrow does not
@@ -179,7 +178,7 @@ export default function GoogleAuthButton({
       resize?.disconnect();
       clearTimeout(timeout);
     };
-  }, [clientId, googleSignIn, text]);
+  }, [clientId, text]);
 
   if (!clientId) {
     return (

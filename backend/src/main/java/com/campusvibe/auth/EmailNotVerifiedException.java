@@ -1,19 +1,11 @@
 package com.campusvibe.auth;
 
 /**
- * The credentials were right but the address has never been confirmed.
+ * The account's address has never been proven.
  *
- * <p>Deliberately not a {@code BadCredentialsException}: mapping it to 401
- * would tell the user their password is wrong when it is not, and leave them
- * retrying it forever. Mapped to 403 with a message naming the actual problem.
- *
- * <p>Thrown from two places. At sign-in, only when
- * {@code campusvibe.auth.require-verified-email} is on, and only after the
- * password has already been proven correct — so it discloses nothing to someone
- * who does not already hold the credentials. And when answering a club
- * invitation ({@code ClubAdminService.claimableBy}), always: an invitation
- * names an address, so claiming one has to mean proving that address, whatever
- * the sign-in setting happens to be.
+ * <p>Every way of signing in now proves it (ADR-031), so no current session
+ * should reach this. It stays as the second lock on claiming a club invitation or
+ * handover, both of which are addressed to an email.
  */
 public class EmailNotVerifiedException extends RuntimeException {
 

@@ -111,7 +111,7 @@ export default function PlannerCard() {
                 Sign in for suggestions built around your interests.
               </p>
               <Button
-                onClick={() => openAuth("login", "Sign in for suggestions built around your interests")}
+                onClick={() => openAuth("Sign in for suggestions built around your interests")}
                 className="shrink-0"
               >
                 Sign in

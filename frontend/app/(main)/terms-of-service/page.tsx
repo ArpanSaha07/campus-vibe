@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "The terms that govern your use of the CampusVibe website and related services.",
 };
 
-const LAST_UPDATED = "September 15, 2026";
+const LAST_UPDATED = "December 28, 2026";
 const CONTACT_EMAIL = "sahaarpan550@gmail.com";
 
 const SECTION_TITLES = [
@@ -70,11 +70,11 @@ export default function TermsOfServicePage() {
         <Section number={2} title={title(2)}>
           <p>You must provide accurate information when creating and using an account.</p>
           <p>
-            You are responsible for keeping your login credentials secure and for activity that occurs through your
+            You are responsible for keeping your email account and sign-in codes secure and for activity that occurs through your
             account.
           </p>
           <p>
-            CampusVibe may allow users to sign in using email and password or supported third-party authentication
+            CampusVibe may allow users to sign in using a code sent by email or supported third-party authentication
             services, such as Google OAuth.
           </p>
           <p>

@@ -55,7 +55,7 @@ class MediaUploadLimitIT extends AbstractIntegrationTest {
     }
 
     private HttpResponse<String> uploadLogo(int size) throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         Club club = createClub("robotics", "Robotics");
         makeClubOwner(club, admin);

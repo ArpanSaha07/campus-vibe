@@ -25,7 +25,7 @@ export default function EventLikeButton({
     if (!isAuthenticated) {
       // The card names what the user was reaching for, rather than asking them
       // to sign up for nothing in particular.
-      openAuth("signup", "Sign up to save events");
+      openAuth("Sign in to save events");
       return;
     }
     const next = !isSaved;

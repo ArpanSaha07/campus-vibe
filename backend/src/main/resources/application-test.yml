@@ -13,11 +13,14 @@ campusvibe:
     openai:
       api-key: ""
   auth:
-    # Off by default under test. The suite deliberately makes many failed
-    # sign-in attempts (wrong password, unknown email, tampered token), which
-    # would trip the lockout and fail later tests for a reason that has nothing
-    # to do with what they assert. AuthRateLimitIT switches it back on with its
-    # own small limits.
+    turnstile:
+      # Nothing listens here, so Cloudflare looks down and codes go through on
+      # rate limits alone. No test may call the real service. The tests of the
+      # check itself replace TurnstileVerifier or point it at a local server.
+      secret-key: test-only
+      verify-url: http://127.0.0.1:9/siteverify
+    # Off by default under test, so a suite that signs in repeatedly does not
+    # throttle itself. AuthRateLimitIT switches it back on with small limits.
     rate-limit:
       enabled: false
   search:

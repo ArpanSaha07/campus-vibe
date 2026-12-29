@@ -2,7 +2,13 @@ package com.campusvibe.auth;
 
 import com.campusvibe.user.UserDTO;
 
-public record AuthenticationResponse (
+/**
+ * @param expiresInSeconds how long the token lasts. A duration rather than a
+ *                         time, so a browser with a wrong clock still renews
+ *                         when it should.
+ */
+public record AuthenticationResponse(
         String token,
-        UserDTO user){
-}
+        long expiresInSeconds,
+        UserDTO user
+) {}

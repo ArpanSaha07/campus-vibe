@@ -11,7 +11,6 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
-import org.springframework.test.context.TestPropertySource;
 
 import java.util.Map;
 
@@ -23,19 +22,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * The confirmed-address rule on club invitations, switched on.
+ * An account whose address was never proven cannot answer a club invitation
+ * (BUG-067).
  *
- * <p>Off by default and everywhere else, because confirmation mail is not
- * reliably delivered yet and the rule was refusing real invitees, so this is the
- * only place its behaviour is pinned — the twin of {@code RequireVerifiedEmailIT}
- * for the sign-in gate.
- *
- * <p>The attack it closes: sign-up does not require confirming the address, so
- * without the rule anyone who registered the incoming treasurer's address first
- * would inherit the invitation sent to it. That is what is being given up while
- * the switch is off, and what turning it back on restores.
+ * <p>Signing in now proves the address (ADR-031), so such an account can only be
+ * one made before that and not used since. This pins the second lock.
  */
-@TestPropertySource(properties = "campusvibe.auth.require-verified-email-for-invitations=true")
 @Import(InvitationRequiresVerifiedEmailIT.MailTestConfig.class)
 class InvitationRequiresVerifiedEmailIT extends AbstractIntegrationTest {
 
@@ -59,7 +51,7 @@ class InvitationRequiresVerifiedEmailIT extends AbstractIntegrationTest {
     }
 
     private User createConfirmedUser(String name, String email) {
-        User user = createUser(name, email, "password123", RoleName.ROLE_USER);
+        User user = createUser(name, email, RoleName.ROLE_USER);
         user.setEmailVerified(true);
         return userRepository.save(user);
     }
@@ -71,8 +63,8 @@ class InvitationRequiresVerifiedEmailIT extends AbstractIntegrationTest {
         makeClubOwner(club, owner);
         Long invitationId = inviteAndReturnId(club, owner, "emma@campus.com");
 
-        // Registered the address but never followed the confirmation link.
-        User squatter = createUser("Squatter", "emma@campus.com", "password123", RoleName.ROLE_USER);
+        // Made with a password before ADR-031, and never confirmed.
+        User squatter = createUser("Squatter", "emma@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(post("/api/v1/users/me/club-invitations/%d/accept".formatted(invitationId))
                         .header("Authorization", bearer(squatter)))
@@ -94,7 +86,7 @@ class InvitationRequiresVerifiedEmailIT extends AbstractIntegrationTest {
         makeClubOwner(club, owner);
         Long invitationId = inviteAndReturnId(club, owner, "emma@campus.com");
 
-        User squatter = createUser("Squatter", "emma@campus.com", "password123", RoleName.ROLE_USER);
+        User squatter = createUser("Squatter", "emma@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(post("/api/v1/users/me/club-invitations/%d/decline".formatted(invitationId))
                         .header("Authorization", bearer(squatter)))

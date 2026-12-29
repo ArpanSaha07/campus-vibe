@@ -152,14 +152,17 @@
     },
 
     "authentication.md": {
-      "covers": "Email + password and Google sign-in, token handling, password reset and verification mail",
+      "covers": "Google and emailed-code sign-in, Turnstile, browser sessions and access tokens, sign-in mail",
       "paths": [
         "backend/src/main/java/com/campusvibe/auth/",
         "backend/src/main/java/com/campusvibe/jwt/",
         "backend/src/main/java/com/campusvibe/mail/",
         "frontend/app/lib/auth-context.tsx",
         "frontend/app/lib/auth-errors.ts",
+        "frontend/app/lib/session.ts",
         "frontend/app/lib/user.tsx",
+        "frontend/app/lib/validators/emailValidator.ts",
+        "frontend/app/hooks/useTurnstile.ts",
         "frontend/app/components/auth-components/"
       ]
     },

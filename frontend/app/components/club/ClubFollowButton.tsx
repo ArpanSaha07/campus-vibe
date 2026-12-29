@@ -28,7 +28,7 @@ export default function ClubFollowButton({ clubId }: { clubId: string }) {
     if (!isAuthenticated) {
       // Name the thing the user was reaching for, rather than asking them to
       // sign up for nothing in particular — same idea as the event like button.
-      openAuth("signup", "Sign up to follow this club");
+      openAuth("Sign in to follow this club");
       return;
     }
 

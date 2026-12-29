@@ -63,7 +63,7 @@ class UserProfileIT extends AbstractIntegrationTest {
 	}
 
 	private User someone(String name, String email) {
-		return createUser(name, email, "password123", RoleName.ROLE_USER);
+		return createUser(name, email, RoleName.ROLE_USER);
 	}
 
 	@Test

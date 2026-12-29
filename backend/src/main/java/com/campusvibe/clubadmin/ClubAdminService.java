@@ -9,7 +9,6 @@ import com.campusvibe.mail.AppMailProperties;
 import com.campusvibe.mail.MailSender;
 import com.campusvibe.user.User;
 import com.campusvibe.user.UserRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,7 +54,6 @@ public class ClubAdminService {
     private final ClubAuditService auditService;
     private final MailSender mailSender;
     private final AppMailProperties mailProperties;
-    private final boolean requireVerifiedEmailForInvitations;
 
     public ClubAdminService(ClubAdminAssignmentRepository assignmentRepository,
                             ClubRepository clubRepository,
@@ -63,9 +61,7 @@ public class ClubAdminService {
                             ClubOwnershipService ownershipService,
                             ClubAuditService auditService,
                             MailSender mailSender,
-                            AppMailProperties mailProperties,
-                            @Value("${campusvibe.auth.require-verified-email-for-invitations:false}")
-                            boolean requireVerifiedEmailForInvitations) {
+                            AppMailProperties mailProperties) {
         this.assignmentRepository = assignmentRepository;
         this.clubRepository = clubRepository;
         this.userRepository = userRepository;
@@ -73,7 +69,6 @@ public class ClubAdminService {
         this.auditService = auditService;
         this.mailSender = mailSender;
         this.mailProperties = mailProperties;
-        this.requireVerifiedEmailForInvitations = requireVerifiedEmailForInvitations;
     }
 
     // --- reads --------------------------------------------------------------
@@ -445,24 +440,11 @@ public class ClubAdminService {
      *
      * <p><strong>The confirmed-address rule is the security boundary of this
      * whole feature.</strong> An invitation names an address, and matching it
-     * against {@code user.getEmail()} alone would mean anyone who had registered
-     * that address could claim it. Registration does not require confirming the
-     * address — {@code campusvibe.auth.require-verified-email} is off by default
-     * — so without this check the attack is: read a club's published exec list,
-     * register the incoming treasurer's address before they do, and wait for the
-     * owner to send the invitation straight to you.
-     *
-     * <p>Google accounts arrive confirmed and local accounts are sent a
-     * confirmation link at sign-up, so for nearly everyone this costs a click
-     * they have already made. Declining is held to the same rule deliberately:
-     * letting an unconfirmed account decline would be a quiet way to keep a
-     * rival off a club's team.
-     *
-     * <p><strong>Currently switched off</strong> by
-     * {@code campusvibe.auth.require-verified-email-for-invitations}, default
-     * false: confirmation mail is not reliably delivered yet, so the rule was
-     * refusing real invitees. While it is off, the attack above is open to
-     * email/password accounts; Google accounts are confirmed by Google.
+     * against {@code user.getEmail()} alone is only safe because signing in
+     * proves the address (ADR-031). Before that, anyone could register the
+     * incoming treasurer's address first and collect the invitation (BUG-067).
+     * The check below is the second lock, and applies to declining as well:
+     * otherwise an unproven account could keep a rival off a club's team.
      */
     private ClubAdminAssignment claimableBy(Long invitationId, User user) {
         ClubAdminAssignment invitation = assignmentRepository.findById(invitationId)
@@ -486,13 +468,13 @@ public class ClubAdminService {
             throw new RequestValidationException("This invitation is no longer open.");
         }
 
-        if (requireVerifiedEmailForInvitations && !user.isEmailVerified()) {
+        if (!user.isEmailVerified()) {
             // Not AccessDeniedException: that handler answers with a fixed
             // "Access denied", and this is the one refusal in the flow that the
             // person on the other end can actually do something about.
             throw new EmailNotVerifiedException(
                     "Confirm your email address before answering club invitations. "
-                            + "Check your inbox for the confirmation link.");
+                            + "Sign out, then sign in again with a code or Google.");
         }
 
         return invitation;

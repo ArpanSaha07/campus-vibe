@@ -1,4 +1,4 @@
-import { apiFetch, setToken, clearToken } from "@/app/lib/api";
+import { apiFetch, setTokenSource } from "@/app/lib/api";
 import { PUBLIC_READ_CACHE } from "@/app/lib/cache";
 
 // A 200 with a JSON body, which is the only shape these tests care about.
@@ -17,7 +17,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockFetch.mockResolvedValue(ok());
   global.fetch = mockFetch as unknown as typeof fetch;
-  clearToken();
+  setTokenSource(async () => null);
 });
 
 /**
@@ -51,7 +51,7 @@ describe("apiFetch refuses to cache authenticated responses", () => {
   });
 
   it("still allows an ordinary authenticated read", async () => {
-    setToken("jwt-123");
+    setTokenSource(async () => "jwt-123");
 
     await expect(apiFetch("/api/v1/users/me/clubs", { auth: true })).resolves.toBeDefined();
 

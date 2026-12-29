@@ -33,10 +33,10 @@ public class SmtpMailSender implements MailSender {
         try {
             javaMailSender.send(message);
         } catch (Exception e) {
-            // Never rethrown. A forgot-password request that 500s because the
-            // mail server is down tells the caller the address exists, and
-            // leaves the user with nothing to do. The recipient is logged, the
-            // body is not — it carries a working reset link.
+            // Never rethrown: a mail outage must not look different for
+            // different addresses. The recipient is logged, the body is not,
+            // because it can carry a working sign-in code. Never put a code in
+            // the subject, which is logged.
             //
             // The recipient is whatever the caller typed into a form, so it is
             // scrubbed before it reaches the log: see Logs.safe.

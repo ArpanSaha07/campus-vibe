@@ -64,3 +64,4 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://localhost:8080
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ''
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ''

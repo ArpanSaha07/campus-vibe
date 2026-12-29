@@ -1,272 +1,280 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AuthModal from "@/app/components/auth-components/AuthModal";
-import {
-  AuthModalProvider,
-  useAuthModal,
-  type AuthModalView,
-} from "@/app/lib/auth-modal-context";
+import { ApiError } from "@/app/lib/api";
+import { AuthModalProvider, useAuthModal } from "@/app/lib/auth-modal-context";
+import type { RememberedAccount } from "@/app/types";
 
-const mockLogin = jest.fn();
-const mockRegister = jest.fn();
-const mockGoogleSignIn = jest.fn();
+const mockTakeToken = jest.fn();
+const mockRequestCode = jest.fn();
+const mockVerifyCode = jest.fn();
+const mockCompleteSignup = jest.fn();
+const mockContinue = jest.fn();
+const mockLogout = jest.fn();
+let mockRemembered: RememberedAccount | null = null;
 
+jest.mock("@/app/hooks/useTurnstile", () => ({ useTurnstile: () => mockTakeToken }));
 jest.mock("@/app/lib/auth-context", () => ({
-  useAuth: () => ({
-    login: mockLogin,
-    register: mockRegister,
-    googleSignIn: mockGoogleSignIn,
-  }),
+  useAuth: () => ({ remembered: mockRemembered, logout: mockLogout }),
+}));
+jest.mock("@/app/lib/session", () => ({
+  continueSession: () => mockContinue(),
+  checkSession: jest.fn(),
+  getSession: () => ({ status: "none" }),
+}));
+jest.mock("@/app/lib/user", () => ({
+  requestCode: (...args: unknown[]) => mockRequestCode(...args),
+  verifyCode: (...args: unknown[]) => mockVerifyCode(...args),
+  completeSignup: (...args: unknown[]) => mockCompleteSignup(...args),
+  googleSignIn: jest.fn(),
 }));
 
 // NEXT_PUBLIC_GOOGLE_CLIENT_ID is unset under test, so GoogleAuthButton renders
-// its "not configured" notice instead of reaching for the GIS script. That is
-// the intended behaviour for an environment without a client id, and it keeps
-// these tests off the network.
+// its "not configured" notice, which keeps these tests off the network.
 
-function Harness({ view, title }: { view?: AuthModalView; title?: string }) {
+const apiError = (status: number, message: string) => new ApiError(status, JSON.stringify({ message }));
+
+function Harness({ title }: { title?: string }) {
   const { openAuth } = useAuthModal();
   return (
-    <button type="button" onClick={() => openAuth(view, title)}>
+    <button type="button" onClick={() => openAuth(title)}>
       trigger
     </button>
   );
 }
 
-function renderModal(props: { view?: AuthModalView; title?: string } = {}) {
-  return render(
+let user = userEvent.setup();
+const click = (name: string | RegExp) => user.click(screen.getByRole("button", { name }));
+
+async function open(title?: string) {
+  render(
     <AuthModalProvider>
-      <Harness {...props} />
+      <Harness title={title} />
       <AuthModal />
-    </AuthModalProvider>
+    </AuthModalProvider>,
   );
+  await click("trigger");
 }
 
-async function open(props: { view?: AuthModalView; title?: string } = {}) {
-  renderModal(props);
-  await userEvent.click(screen.getByRole("button", { name: "trigger" }));
+async function reachCodeStep(email = "sam@campus.com") {
+  await open();
+  await user.type(screen.getByLabelText("Email"), email);
+  await click("Email me a code");
+  await screen.findByRole("heading", { name: "Check your email" });
 }
 
-describe("AuthModal", () => {
-  beforeEach(() => jest.clearAllMocks());
+const dialog = () => screen.queryByRole("dialog");
 
-  it("stays closed until something opens it", () => {
-    renderModal();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+beforeEach(() => {
+  jest.resetAllMocks();
+  user = userEvent.setup();
+  mockRemembered = null;
+  mockTakeToken.mockResolvedValue("turnstile-token");
+  mockRequestCode.mockResolvedValue({ challengeId: "c-1", resendAfterSeconds: 30 });
+});
+
+describe("the card", () => {
+  it("opens with the caller's headline and names itself with it", async () => {
+    await open("Sign in to save events");
+    const heading = screen.getByRole("heading", { name: "Sign in to save events" });
+    expect(dialog()).toHaveAttribute("aria-modal", "true");
+    expect(dialog()).toHaveAttribute("aria-labelledby", heading.id);
   });
 
-  it("opens on the signup view and uses the caller's contextual headline", async () => {
-    await open({ view: "signup", title: "Sign up to save events" });
+  it("closes on the X, and on Escape even when focus has left the card", async () => {
+    await open();
+    await click("Close");
+    expect(dialog()).not.toBeInTheDocument();
 
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Sign up to save events" })
-    ).toBeInTheDocument();
-  });
-
-  it("falls back to a generic headline when the trigger has nothing specific to say", async () => {
-    await open({ view: "signup" });
-    expect(screen.getByRole("heading", { name: "Sign up to CampusVibe" })).toBeInTheDocument();
-  });
-
-  it("goes signup -> email form and back again", async () => {
-    await open({ view: "signup" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Sign up with email" }));
-    expect(screen.getByLabelText("Full name")).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("button", { name: "Sign up with email" })).toBeInTheDocument();
-  });
-
-  it("crosses between signup and login in both directions", async () => {
-    await open({ view: "signup" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-    expect(screen.getByRole("heading", { name: "Log in to CampusVibe" })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
-    expect(screen.getByRole("heading", { name: "Sign up to CampusVibe" })).toBeInTheDocument();
-  });
-
-  it("reaches recover password from login and backs out to login", async () => {
-    await open({ view: "login" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
-    expect(screen.getByRole("heading", { name: "Recover password" })).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByRole("heading", { name: "Log in to CampusVibe" })).toBeInTheDocument();
-  });
-
-  it("shows no back arrow on the two entry views", async () => {
-    await open({ view: "login" });
-    expect(screen.queryByRole("button", { name: "Back" })).not.toBeInTheDocument();
-  });
-
-  it("closes on the X and on Escape", async () => {
-    await open({ view: "login" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "trigger" }));
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("closes on Escape even when focus has fallen outside the card", async () => {
-    await open({ view: "login" });
-
-    // Clicking a heading or a divider drops focus to <body>, where a keydown
-    // never reaches a handler bound to the overlay element.
+    await click("trigger");
     (document.activeElement as HTMLElement | null)?.blur();
-    await userEvent.keyboard("{Escape}");
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(dialog()).not.toBeInTheDocument();
   });
 
-  it("submits login credentials and closes on success", async () => {
-    mockLogin.mockResolvedValueOnce(undefined);
-    await open({ view: "login" });
+  it("never asks for a password", async () => {
+    await open();
+    expect(document.querySelector('input[type="password"]')).toBeNull();
+  });
+});
 
-    await userEvent.type(screen.getByLabelText("Email"), "student@campus.com");
-    await userEvent.type(screen.getByLabelText("Password"), "password123");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-
-    expect(mockLogin).toHaveBeenCalledWith("student@campus.com", "password123");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+describe("the email step", () => {
+  it("names a bad address without sending anything", async () => {
+    await open();
+    await user.type(screen.getByLabelText("Email"), "not-an-email");
+    await click("Email me a code");
+    expect(screen.getByText("Enter a valid email address")).toBeInTheDocument();
+    expect(mockRequestCode).not.toHaveBeenCalled();
   });
 
-  it("blocks an invalid login before it reaches the API", async () => {
-    await open({ view: "login" });
-
-    await userEvent.type(screen.getByLabelText("Email"), "not-an-email");
-    await userEvent.type(screen.getByLabelText("Password"), "password123");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-
-    expect(await screen.findByText("Enter a valid email address")).toBeInTheDocument();
-    expect(mockLogin).not.toHaveBeenCalled();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  it("suggests a correction, which fills in on click", async () => {
+    await open();
+    await user.type(screen.getByLabelText("Email"), "sam@gmial.com");
+    await user.click(await screen.findByRole("button", { name: "gmail.com" }));
+    expect(screen.getByLabelText("Email")).toHaveValue("sam@gmail.com");
   });
 
-  it("keeps the card open and shows the backend message when login fails", async () => {
-    mockLogin.mockRejectedValueOnce(new Error(JSON.stringify({ message: "Invalid credentials" })));
-    await open({ view: "login" });
-
-    await userEvent.type(screen.getByLabelText("Email"), "student@campus.com");
-    await userEvent.type(screen.getByLabelText("Password"), "wrong-pass");
-    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
-
-    expect(await screen.findByText("Invalid credentials")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  it("never blocks on a suggestion", async () => {
+    await reachCodeStep("sam@gmial.com");
+    expect(mockRequestCode).toHaveBeenCalledWith("sam@gmial.com", "turnstile-token");
+    // And repeats it, for someone who was too quick to see it.
+    expect(screen.getByRole("button", { name: "gmail.com" })).toBeInTheDocument();
   });
 
-  it("registers from the email form and closes on success", async () => {
-    mockRegister.mockResolvedValueOnce(undefined);
-    await open({ view: "signup-email" });
+  it("asks the server anyway when Turnstile gave nothing, and explains a refusal", async () => {
+    mockTakeToken.mockResolvedValue(null);
+    mockRequestCode.mockRejectedValue(apiError(400, "We could not confirm you are human."));
+    await open();
+    await user.type(screen.getByLabelText("Email"), "sam@campus.com");
+    await click("Email me a code");
 
-    await userEvent.type(screen.getByLabelText("Full name"), "New Student");
-    await userEvent.type(screen.getByLabelText("Email"), "new@campus.com");
-    await userEvent.type(screen.getByLabelText("Password"), "password123");
-    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
-
-    expect(mockRegister).toHaveBeenCalledWith("New Student", "new@campus.com", "password123");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(mockRequestCode).toHaveBeenCalledWith("sam@campus.com", null);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/blocking our bot check/);
   });
 
-  it("rejects a short signup password without calling register", async () => {
-    await open({ view: "signup-email" });
+  it("shows the server's reason, not raw JSON", async () => {
+    mockRequestCode.mockRejectedValue(apiError(429, "Too many codes were sent to this address."));
+    await open();
+    await user.type(screen.getByLabelText("Email"), "sam@campus.com");
+    await click("Email me a code");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Too many codes were sent to this address.");
+  });
+});
 
-    await userEvent.type(screen.getByLabelText("Full name"), "New Student");
-    await userEvent.type(screen.getByLabelText("Email"), "new@campus.com");
-    await userEvent.type(screen.getByLabelText("Password"), "short");
-    await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
+describe("the code step", () => {
+  it("shows the address and signs in as soon as six digits are there", async () => {
+    mockVerifyCode.mockResolvedValue(null);
+    await reachCodeStep();
+    expect(screen.getByText("sam@campus.com")).toBeInTheDocument();
 
-    expect(
-      await screen.findByText("Password must be at least 8 characters")
-    ).toBeInTheDocument();
-    expect(mockRegister).not.toHaveBeenCalled();
+    const field = screen.getByLabelText("Code");
+    expect(field).toHaveAttribute("autocomplete", "one-time-code");
+    await user.click(field);
+    await user.paste(" 123 456 ");
+
+    expect(mockVerifyCode).toHaveBeenCalledTimes(1);
+    expect(mockVerifyCode).toHaveBeenCalledWith("c-1", "123456");
+    expect(dialog()).not.toBeInTheDocument();
   });
 
-  it("reveals and re-hides the password", async () => {
-    await open({ view: "login" });
-    const password = screen.getByLabelText("Password");
-
-    expect(password).toHaveAttribute("type", "password");
-    await userEvent.click(screen.getByRole("button", { name: "Show password" }));
-    expect(password).toHaveAttribute("type", "text");
-    await userEvent.click(screen.getByRole("button", { name: "Hide password" }));
-    expect(password).toHaveAttribute("type", "password");
+  it("clears a wrong code and says so", async () => {
+    mockVerifyCode.mockRejectedValue(apiError(401, "That code is wrong or has expired."));
+    await reachCodeStep();
+    await user.type(screen.getByLabelText("Code"), "000000");
+    expect(await screen.findByText("That code is wrong or has expired.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Code")).toHaveValue("");
   });
 
-  it("asks the backend for a reset link and confirms", async () => {
-    // Assigned rather than spied on: this jsdom environment has no global fetch
-    // to spy on.
-    const originalFetch = global.fetch;
-    const fetchMock = jest.fn().mockResolvedValue({
-      ok: true,
-      status: 204,
-      headers: new Headers(),
-      text: async () => "",
-    });
-    global.fetch = fetchMock as unknown as typeof fetch;
+  it("goes back to change the email, keeping what was typed", async () => {
+    await reachCodeStep();
+    await click("Wrong email? Change it");
+    expect(screen.getByLabelText("Email")).toHaveValue("sam@campus.com");
+  });
 
+  it("sends a platform admin back to the Google button", async () => {
+    mockVerifyCode.mockRejectedValue(apiError(403, "This account signs in with Google."));
+    await reachCodeStep();
+    await user.type(screen.getByLabelText("Code"), "123456");
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("This account signs in with Google.");
+  });
+
+  it("unlocks resend after 30 seconds, with the reminder", async () => {
+    await reachCodeStep();
+    jest.useFakeTimers();
     try {
-      await open({ view: "recover" });
+      // Re-enter the step so its countdown runs on the fake clock.
+      fireEvent.click(screen.getByRole("button", { name: "Wrong email? Change it" }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Email me a code" }));
+      });
 
-      await userEvent.type(screen.getByLabelText("Email"), "student@campus.com");
-      await userEvent.click(screen.getByRole("button", { name: "Send link" }));
+      for (let second = 0; second < 29; second++) act(() => jest.advanceTimersByTime(1000));
+      expect(screen.getByRole("button", { name: "Resend code in 1s" })).toBeDisabled();
+      expect(screen.queryByText(/Still nothing/)).not.toBeInTheDocument();
 
+      act(() => jest.advanceTimersByTime(1000));
       expect(
-        await screen.findByRole("heading", { name: "Check your email" })
+        screen.getByText("Still nothing? Check the spelling above, then your spam folder."),
       ).toBeInTheDocument();
 
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      const [url, init] = fetchMock.mock.calls[0];
-      expect(String(url)).toContain("/api/v1/auth/forgot-password");
-      expect(JSON.parse(String(init.body))).toEqual({ email: "student@campus.com" });
+      mockRequestCode.mockResolvedValue({ challengeId: "c-2", resendAfterSeconds: 30 });
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Resend code" }));
+      });
+      expect(screen.getByRole("button", { name: "Resend code in 30s" })).toBeDisabled();
+      expect(screen.queryByText(/Still nothing/)).not.toBeInTheDocument();
     } finally {
-      global.fetch = originalFetch;
+      jest.useRealTimers();
     }
+    // The new code is what gets checked from here on.
+    mockVerifyCode.mockResolvedValue(null);
+    await user.type(screen.getByLabelText("Code"), "654321");
+    expect(mockVerifyCode).toHaveBeenCalledWith("c-2", "654321");
+  });
+});
+
+describe("the name step", () => {
+  beforeEach(() => mockVerifyCode.mockResolvedValue("signup-token"));
+
+  async function reachNameStep() {
+    await reachCodeStep();
+    await user.type(screen.getByLabelText("Code"), "123456");
+    await screen.findByLabelText("Name");
+  }
+
+  it("appears for a new person only, and creates the account", async () => {
+    await reachNameStep();
+    await click("Create account");
+    expect(screen.getByText("Name is required")).toBeInTheDocument();
+    expect(mockCompleteSignup).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText("Name"), " Sam ");
+    await click("Create account");
+    expect(mockCompleteSignup).toHaveBeenCalledWith("signup-token", "Sam");
+    expect(dialog()).not.toBeInTheDocument();
   });
 
-  it("shows the same confirmation when the reset request fails", async () => {
-    // The backend answers 204 for unknown addresses on purpose. Surfacing a
-    // client-side failure here would undo that and turn the screen into an
-    // account oracle.
-    const originalFetch = global.fetch;
-    global.fetch = jest.fn().mockRejectedValue(new Error("network down")) as unknown as typeof fetch;
+  it("starts over when it took too long", async () => {
+    mockCompleteSignup.mockRejectedValue(apiError(401, "This took too long."));
+    await reachNameStep();
+    await user.type(screen.getByLabelText("Name"), "Sam");
+    await click("Create account");
+    expect(await screen.findByLabelText("Email")).toHaveValue("sam@campus.com");
+    expect(screen.getByRole("alert")).toHaveTextContent("This took too long.");
+  });
+});
 
-    try {
-      await open({ view: "recover" });
-
-      await userEvent.type(screen.getByLabelText("Email"), "student@campus.com");
-      await userEvent.click(screen.getByRole("button", { name: "Send link" }));
-
-      expect(
-        await screen.findByRole("heading", { name: "Check your email" })
-      ).toBeInTheDocument();
-    } finally {
-      global.fetch = originalFetch;
-    }
+describe("a remembered browser", () => {
+  beforeEach(() => {
+    mockRemembered = { name: "Sam", email: "sam@campus.com" };
   });
 
-  it("validates the address before confirming a reset", async () => {
-    await open({ view: "recover" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Send link" }));
-
-    expect(await screen.findByText("Email is required")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Check your email" })).not.toBeInTheDocument();
+  it("continues without a code", async () => {
+    mockContinue.mockResolvedValue(true);
+    await open();
+    await click("Continue as Sam");
+    expect(mockRequestCode).not.toHaveBeenCalled();
+    expect(dialog()).not.toBeInTheDocument();
   });
 
-  it("names itself with the visible heading, for screen readers", async () => {
-    await open({ view: "login" });
-    const dialog = screen.getByRole("dialog");
-    const heading = screen.getByRole("heading", { name: "Log in to CampusVibe" });
+  it("falls back to the email step when no longer remembered", async () => {
+    mockContinue.mockResolvedValue(false);
+    await open();
+    await click("Continue as Sam");
+    expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/signed out for a while/);
+  });
 
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAttribute("aria-labelledby", heading.id);
+  it("offers another account, and forgetting this one", async () => {
+    await open();
+    await click("Use another account");
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    await click("Close");
+
+    await click("trigger");
+    await click("Forget this account on this device");
+    expect(mockLogout).toHaveBeenCalledWith({ forget: true });
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
   });
 });

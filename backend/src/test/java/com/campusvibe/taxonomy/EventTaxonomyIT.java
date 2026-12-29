@@ -48,7 +48,7 @@ class EventTaxonomyIT extends AbstractIntegrationTest {
 	}
 
 	private User ownerOf(Club club) {
-		User owner = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User owner = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		grantClubRole(club, owner, ClubRole.CLUB_OWNER);
 		return owner;
 	}
@@ -142,7 +142,7 @@ class EventTaxonomyIT extends AbstractIntegrationTest {
 		// why the form offers only clubs the user manages -- anything else
 		// would only produce this.
 		createClub("robotics", "Robotics Team");
-		User stranger = createUser("Ben", "ben@campus.com", "password123", RoleName.ROLE_USER);
+		User stranger = createUser("Ben", "ben@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(post("/api/v1/events")
 						.header("Authorization", bearer(stranger))

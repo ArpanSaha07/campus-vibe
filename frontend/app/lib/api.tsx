@@ -39,21 +39,16 @@ export class ApiError extends Error {
   }
 }
 
-const TOKEN_KEY = "cv_jwt";
+/**
+ * Where the access token comes from: `session.ts`, which holds it in memory and
+ * renews it (ADR-032). Handed in rather than imported, because `session.ts`
+ * itself makes requests through this file. On the server nothing hands one in,
+ * so a server render never sends one.
+ */
+let tokenSource: () => Promise<string | null> = async () => null;
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token: string) {
-  if (typeof window === "undefined") return;
-  localStorage.setItem(TOKEN_KEY, token);
-}
-
-export function clearToken() {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem(TOKEN_KEY);
+export function setTokenSource(source: () => Promise<string | null>) {
+  tokenSource = source;
 }
 
 type FetchOptions = RequestInit & {
@@ -78,18 +73,24 @@ type FetchOptions = RequestInit & {
   tags?: readonly string[];
 };
 
-function requestHeaders(init: RequestInit, auth: boolean | undefined): Record<string, string> {
+async function requestHeaders(
+  init: RequestInit,
+  auth: boolean | undefined,
+): Promise<Record<string, string>> {
   // FormData sets its own Content-Type, and it has to: the header carries the
   // multipart boundary, which only the browser knows. Sending
   // `application/json` alongside a FormData body makes the server read the
   // parts as one opaque string and every @RequestPart comes back missing.
   const isMultipart = typeof FormData !== "undefined" && init.body instanceof FormData;
+  // A cookie request with no body describes no content. Leaving the header off
+  // also spares it a CORS preflight.
+  const noContent = init.credentials === "include" && init.body === undefined;
   const headers: Record<string, string> = {
-    ...(isMultipart ? {} : { "Content-Type": "application/json" }),
+    ...(isMultipart || noContent ? {} : { "Content-Type": "application/json" }),
     ...(init.headers as Record<string, string> | undefined),
   };
   if (auth) {
-    const token = getToken();
+    const token = await tokenSource();
     if (token) headers["Authorization"] = `Bearer ${token}`;
   }
   return headers;
@@ -116,7 +117,7 @@ export async function apiFetch<T = unknown>(path: string, opts: FetchOptions = {
 
   const res = await fetch(`${baseUrl()}${path}`, {
     ...init,
-    headers: requestHeaders(init, auth),
+    headers: await requestHeaders(init, auth),
     ...(revalidate !== undefined || tags !== undefined
       ? {
           next: {
@@ -156,7 +157,10 @@ export async function apiFetchResponse(
   opts: RequestInit & { auth?: boolean } = {},
 ): Promise<Response> {
   const { auth, ...init } = opts;
-  const res = await fetch(`${baseUrl()}${path}`, { ...init, headers: requestHeaders(init, auth) });
+  const res = await fetch(`${baseUrl()}${path}`, {
+    ...init,
+    headers: await requestHeaders(init, auth),
+  });
   await throwIfNotOk(res);
   return res;
 }

@@ -10,12 +10,23 @@ import { isAdmin } from "@/app/lib/user";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import SearchBar from "@/app/components/SearchBar";
 import Button from "@/app/components/ui/Button";
+import Toast from "@/app/components/ui/Toast";
 import { Sparkles } from "lucide-react";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
   const { openAuth } = useAuthModal();
+  const [signOutError, setSignOutError] = useState("");
+  // Forgetting the device is on /profile/edit/account.
+  async function handleSignOut() {
+    try {
+      await logout();
+    } catch {
+      setSignOutError("We could not sign you out. Check your connection and try again.");
+    }
+  }
+
   // The planner is a full-height chat; on a phone the second-row search would
   // take a fifth of the screen from the conversation.
   const onPlanner = (usePathname() ?? "").startsWith("/planner");
@@ -91,17 +102,14 @@ export default function Navbar() {
                   </Link>
                 )}
                 <Link href="/profile" className={linkClasses}>My profile</Link>
-                <button onClick={logout} className={linkClasses}>
+                <button onClick={handleSignOut} className={linkClasses}>
                   Sign out
                 </button>
               </>
             ) : (
               <>
-                <button onClick={() => openAuth("login")} className={linkClasses}>
-                  Log in
-                </button>
-                <Button onClick={() => openAuth("signup")} className="ml-1">
-                  Sign up
+                <Button onClick={() => openAuth()} className="ml-1">
+                  Sign in
                 </Button>
               </>
             )}
@@ -171,7 +179,7 @@ export default function Navbar() {
                   My profile
                 </Link>
                 <button
-                  onClick={logout}
+                  onClick={handleSignOut}
                   className="block w-full text-left px-3 py-2 rounded-xl hover:bg-lavender-50"
                 >
                   Sign out
@@ -182,26 +190,18 @@ export default function Navbar() {
                 <button
                   onClick={() => {
                     setMenuOpen(false);
-                    openAuth("login");
-                  }}
-                  className="block w-full text-left px-3 py-2 rounded-xl hover:bg-lavender-50"
-                >
-                  Log in
-                </button>
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    openAuth("signup");
+                    openAuth();
                   }}
                   className="block w-full text-left px-3 py-2 rounded-xl font-semibold text-lavender-600 hover:bg-lavender-50"
                 >
-                  Sign up
+                  Sign in or sign up
                 </button>
               </>
             )}
           </div>
         )}
       </div>
+      <Toast message={signOutError || null} onDismiss={() => setSignOutError("")} />
     </nav>
   );
 }

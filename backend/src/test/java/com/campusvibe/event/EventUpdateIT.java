@@ -70,7 +70,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void theOwnerReplacesEveryFieldAndTheTags() throws Exception {
         Event e = existingEvent();
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         mockMvc.perform(put("/api/v1/events/" + e.getId())
@@ -100,7 +100,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void aClubAdminMayEdit() throws Exception {
         Event e = existingEvent();
-        User admin = createUser("Admin", "admin@campus.com", "password123", RoleName.ROLE_USER);
+        User admin = createUser("Admin", "admin@campus.com", RoleName.ROLE_USER);
         makeClubAdmin(club, admin);
 
         mockMvc.perform(put("/api/v1/events/" + e.getId())
@@ -113,7 +113,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void aPlatformAdminWithNoAssignmentMayEdit() throws Exception {
         Event e = existingEvent();
-        User staff = createUser("Staff", "staff@campus.com", "password123",
+        User staff = createUser("Staff", "staff@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         mockMvc.perform(put("/api/v1/events/" + e.getId())
@@ -126,7 +126,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void someoneWhoDoesNotRunTheClubIsRefusedAndNothingChanges() throws Exception {
         Event e = existingEvent();
-        User outsider = createUser("Outsider", "outsider@campus.com", "password123", RoleName.ROLE_USER);
+        User outsider = createUser("Outsider", "outsider@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(put("/api/v1/events/" + e.getId())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -147,7 +147,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void anUnknownTagIsABadRequestNamingIt() throws Exception {
         Event e = existingEvent();
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         mockMvc.perform(put("/api/v1/events/" + e.getId())
@@ -161,7 +161,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void aBlankTitleOrMissingDateIsABadRequestNotA500() throws Exception {
         Event e = existingEvent();
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         mockMvc.perform(put("/api/v1/events/" + e.getId())
@@ -187,7 +187,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void aMissingInvertedOrOverlongEndIsABadRequestAndNothingChanges() throws Exception {
         Event e = existingEvent();
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         Map<String, Object> noEnd = body("Fine title", List.of(), List.of());
@@ -216,7 +216,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
     @Test
     void exactlyFourteenDaysIsAllowed() throws Exception {
         Event e = existingEvent();
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         Map<String, Object> festival = body("Two-week festival", List.of(), List.of());
@@ -231,7 +231,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
 
     @Test
     void anEventThatDoesNotExistIsNotFoundForStaff() throws Exception {
-        User staff = createUser("Staff", "staff@campus.com", "password123",
+        User staff = createUser("Staff", "staff@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         mockMvc.perform(put("/api/v1/events/999999")

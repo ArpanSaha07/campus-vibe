@@ -73,7 +73,7 @@ describe("ClubFollowButton", () => {
       await userEvent.click(await readyButton());
 
       const dialog = await screen.findByRole("dialog");
-      expect(dialog).toHaveAccessibleName("Sign up to follow this club");
+      expect(dialog).toHaveAccessibleName("Sign in to follow this club");
     });
 
     it("does not write anything, and does not even ask who is following", async () => {

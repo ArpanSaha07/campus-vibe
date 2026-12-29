@@ -33,7 +33,7 @@ class EventPhotoIT extends AbstractIntegrationTest {
 
     private Managed eventWithOwner() {
         Club club = createClub("photo-club", "Photo Club");
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
         Event event = new Event();
         event.setTitle("Photo walk");
@@ -150,7 +150,7 @@ class EventPhotoIT extends AbstractIntegrationTest {
         Managed managed = eventWithOwner();
         Long id = managed.event().getId();
         upload(managed, 1, 2);
-        User outsider = createUser("Outsider", "outsider@campus.com", "password123", RoleName.ROLE_USER);
+        User outsider = createUser("Outsider", "outsider@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(delete("/api/v1/events/" + id + "/images/0")
                         .header("Authorization", bearer(outsider)))

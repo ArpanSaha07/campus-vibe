@@ -217,6 +217,7 @@ application.
 | `AWS_REGION` | `ca-central-1` | Already set; keep |
 | `CORS_ALLOWED_ORIGINS` | `https://www.campusvibe-mcgill.com` | Comma-separated. Add another origin only if it really serves the frontend |
 | `APP_BASE_URL` | `https://www.campusvibe-mcgill.com` | Links in mail point here |
+| `TURNSTILE_SECRET_KEY` | **secret**, from the Cloudflare widget | Without it sign-in by email answers 503; Google still works. Its public half is `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in Vercel ([ADR-031](../decisions/ADR-031-passwordless-sign-in-google-or-emailed-code.md)) |
 | `AUTH_RATE_LIMIT_TRUST_XFF` | `true` | Behind CloudFront and nginx every request arrives from a proxy address (the load balancer until 2026-11-07, ADR-017); without this the whole internet shares one login budget |
 
 **Optional:** `OPENAI_API_KEY` (**secret**; blank runs search keyword-only
@@ -232,9 +233,10 @@ neither has been seen behind the real proxy ([`ai-planner.md`](ai-planner.md)). 
 **One time only — the first administrator.** `AdminBootstrapRunner` grants
 `ROLE_ADMIN` at startup and never revokes it:
 
-- [ ] Sign up on the deployed site first, then set `APP_BOOTSTRAP_ADMIN_ENABLED=true`
-  and `APP_BOOTSTRAP_ADMIN_EMAIL=<that address>`, leaving the password blank to
-  promote the existing account — the only way that works for a Google account.
+- [ ] Sign in on the deployed site with Google first, then set
+  `APP_BOOTSTRAP_ADMIN_ENABLED=true` and `APP_BOOTSTRAP_ADMIN_EMAIL=<that address>`.
+  It promotes an existing account and never creates one. Platform admins can only
+  sign in with Google.
 - [ ] After the restart and one admin login, set `APP_BOOTSTRAP_ADMIN_ENABLED=false`
   and remove the email.
 

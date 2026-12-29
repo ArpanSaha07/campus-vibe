@@ -18,7 +18,6 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -138,7 +137,6 @@ class SearchIT {
     @Autowired ClubRepository clubRepository;
     @Autowired UserRepository userRepository;
     @Autowired RoleRepository roleRepository;
-    @Autowired PasswordEncoder passwordEncoder;
     @Autowired JWTUtil jwtUtil;
     @Autowired SearchIndexService searchIndexService;
     @Autowired JdbcTemplate jdbcTemplate;
@@ -392,7 +390,6 @@ class SearchIT {
             User user = new User();
             user.setName(email);
             user.setEmail(email);
-            user.setPassword(passwordEncoder.encode("password123"));
             for (RoleName roleName : roleNames) {
                 user.addRole(roleRepository.findByName(roleName.name()).orElseThrow());
             }
@@ -401,6 +398,6 @@ class SearchIT {
     }
 
     private String bearerFor(User user) {
-        return "Bearer " + jwtUtil.issueToken(user.getId(), user.getEmail(), user.getRoleNames());
+        return "Bearer " + jwtUtil.issueToken(user.getId(), user.getEmail(), user.getRoleNames(), java.util.UUID.randomUUID());
     }
 }
