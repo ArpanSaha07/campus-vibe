@@ -47,7 +47,7 @@ server log. Both are written up in the todo.
 
 ## Read this before you change anything here
 
-- **The token is the contract.** `JWTUtil.issueToken` (`JWTUtil.java:54`) is the
+- **The token is the contract.** `JWTUtil.issueToken` (`JWTUtil.java:53`) is the
   only place a session is created, and all three sign-in entry points funnel through
   `AuthenticationService.respondWithToken` (`AuthenticationService.java:287`).
   Change the claim shape and you change `JWTAuthenticationFilter`,
@@ -238,10 +238,12 @@ Origins from `cors.allowed-origins`, defaulting to `http://localhost:3000`
 allowed and an exposed header.
 
 #### `jwt/JWTUtil.java`
-Issues and parses tokens. The constructor (`:29`) refuses to start on a missing
-or under-32-byte secret — the comment at `:31` gives the reasoning: booting with
+Issues and parses tokens. The constructor (`:28`) refuses to start on a missing
+or under-32-byte secret — the comment at `:30` gives the reasoning: booting with
 a weak secret silently issues forgeable tokens, which is worse than not booting.
-HS256, 15-day expiry (`:61`), issuer pinned and required on parse (`:92`).
+HS256, 15-day expiry (`:60`), issuer pinned and required on parse (`:93`).
+**HS256 is named explicitly** (`:63`): left to choose, jjwt signs a 64-character
+secret, which is what `openssl rand -hex 32` gives, with HS512.
 
 #### `jwt/JWTAuthenticationFilter.java`
 Per-request authentication. Absent or non-`Bearer` header → pass through
@@ -407,10 +409,14 @@ handling that would let the two 204 cases be told apart. `updateMyName`
 (`:46`) PATCHes `/users/me` for the profile editor.
 `auth-context` holds `user`, `isAuthenticated`, `loading` and exposes the three
 sign-in calls plus `logout`, which **only clears localStorage** — the token
-stays valid server-side until it expires (`auth-context.tsx:71-74`). It also
-exposes `refreshUser` and `applyUser` (`:76-84`), because `user` is fetched
+stays valid server-side until it expires (`auth-context.tsx:110-113`). It also
+exposes `refreshUser` and `applyUser` (`:115-123`), because `user` is fetched
 once on mount and a rename from `/profile/edit` would otherwise leave the
 navbar stale until a reload; `applyUser` takes a response already in hand.
+
+**Only a 401 or 403 deletes the token** when the session is restored on load.
+Any other failure is retried for 45 seconds with `loading` true, then shown as
+signed out with the token kept ([BUG-072](../bugs/fixed_bugs.md#bug-072)).
 
 #### `app/lib/validators/authValidator.ts`
 Client-side field checks, with the header comment stating the intent: name the
@@ -471,11 +477,11 @@ only then reads `email` and `name` (`:157-158`).
 | Decision | Problem it solves | Rejected alternative | If reverted |
 |---|---|---|---|
 | Stateless JWT, no server sessions | Backend must scale horizontally behind EB with no sticky sessions or shared session store | Server-side sessions in Postgres or Redis — correct, revocable, and a whole component to run | Revocation becomes possible; an infrastructure dependency appears |
-| Identity + roles in the token, nothing else | A token outlives the state it describes; club ownership in a claim becomes an authorisation bug the moment ownership changes | Embedding permissions or club ids to save a query | Saves one DB read per request, buys stale-authorisation bugs. Explicitly reasoned at `JWTUtil.java:48-53` |
+| Identity + roles in the token, nothing else | A token outlives the state it describes; club ownership in a claim becomes an authorisation bug the moment ownership changes | Embedding permissions or club ids to save a query | Saves one DB read per request, buys stale-authorisation bugs. Explicitly reasoned at `JWTUtil.java:47-52` |
 | Load the user from the DB on every request | Deleted or altered users must stop working immediately; it is the only revocation the system has | Trusting the claims and skipping the read | Faster; a deleted user's token keeps working for 15 days |
 | bcrypt at library defaults | Standard, adaptive, well-understood; no tuning to get wrong | Argon2id — better, and another dependency plus parameter choices | See *Known gaps*: cost factor is undeclared |
 | ID-token flow, not the OAuth code flow | The backend verifies an ID token; `accounts.id` is the only GIS surface that issues one | `accounts.oauth2` code flow — allows a fully custom button, returns a code, would mean rewriting `GoogleTokenVerifier` and `AuthenticationService`. Weighed as option C in [ADR-018](../decisions/ADR-018-google-renders-and-styles-its-own-button.md) | A design-owned button becomes possible again; two backend classes change |
-| Fail fast on a missing or short `JWT_SECRET` | A default secret in a committed file signs forgeable tokens in every environment that forgets to set it | Generating a random secret at boot — every restart silently logs everyone out | Reasoned at `JWTUtil.java:31-33` |
+| Fail fast on a missing or short `JWT_SECRET` | A default secret in a committed file signs forgeable tokens in every environment that forgets to set it | Generating a random secret at boot — every restart silently logs everyone out | Reasoned at `JWTUtil.java:30-32` |
 
 ### Task-specific
 

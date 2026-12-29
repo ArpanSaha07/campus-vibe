@@ -111,21 +111,83 @@ describe("on page load", () => {
     expect(screen.getByText("signed-out")).toBeInTheDocument();
   });
 
-  it("is signed out, not stuck loading, when the server cannot be reached", async () => {
-    mockFetch.mockRejectedValueOnce(new Error("network down"));
-    render(
-      <AuthProvider>
-        <Probe />
-      </AuthProvider>,
-    );
-    expect(await screen.findByText("signed-out")).toBeInTheDocument();
-  });
-
   it("keeps no credential in localStorage and deletes the old one", async () => {
     localStorage.setItem("cv_jwt", "old-token");
     renderWith(SIGNED_IN);
     await screen.findByText("signed-in:test@campus.com");
     expect(localStorage).toHaveLength(0);
+  });
+});
+
+/*
+ * BUG-072. A deploy takes the API down for about 30 seconds, and a page loaded in
+ * that window must not come up signed out.
+ */
+describe("when the API is down as the page loads", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+  const refuse = (status: number) =>
+    ({ ok: false, status, headers: new Headers(), text: async () => "" }) as unknown as Response;
+  const renderProbe = () =>
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+  it.each([500, 502, 503, 504, "network"])("waits through %s, then signs in", async (failure) => {
+    if (typeof failure === "number") mockFetch.mockResolvedValueOnce(refuse(failure));
+    else mockFetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    mockFetch.mockResolvedValueOnce(json(SIGNED_IN));
+
+    renderProbe();
+    await advance(0);
+    // Still loading, not signed out: ProtectedRoute redirects on the latter.
+    expect(screen.getByText("loading")).toBeInTheDocument();
+
+    await advance(1_000);
+    expect(screen.getByText("signed-in:test@campus.com")).toBeInTheDocument();
+  });
+
+  it("outlasts a 30-second deploy", async () => {
+    const start = Date.now();
+    mockFetch.mockImplementation(async () =>
+      Date.now() - start < 30_000 ? refuse(502) : json(SIGNED_IN),
+    );
+    renderProbe();
+    await advance(60_000);
+    expect(screen.getByText("signed-in:test@campus.com")).toBeInTheDocument();
+  });
+
+  it("gives up in the end rather than loading for ever", async () => {
+    mockFetch.mockRejectedValue(new Error("network down"));
+    renderProbe();
+    await advance(60_000);
+    expect(screen.getByText("signed-out")).toBeInTheDocument();
+
+    const calls = mockFetch.mock.calls.length;
+    await advance(120_000);
+    expect(mockFetch).toHaveBeenCalledTimes(calls);
+  });
+
+  it("does not retry an answer that is a refusal", async () => {
+    mockFetch.mockResolvedValue(refuse(429));
+    renderProbe();
+    await advance(60_000);
+    expect(screen.getByText("signed-out")).toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not hold other requests back between attempts", async () => {
+    mockFetch.mockRejectedValueOnce(new Error("network down"));
+    renderProbe();
+    await advance(0);
+
+    mockFetch.mockResolvedValueOnce(json({}));
+    await apiFetch("/api/v1/a", { auth: true });
+    expect(callsTo("/a")).toHaveLength(1);
   });
 });
 

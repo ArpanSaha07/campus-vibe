@@ -183,11 +183,11 @@ public class DefaultExceptionHandler {
                 request.getRequestURI(),
                 "Each image must be %s or smaller, and one upload no more than %s in total"
                         .formatted(maxFileSize, maxRequestSize),
-                HttpStatus.PAYLOAD_TOO_LARGE.value(),
+                HttpStatus.CONTENT_TOO_LARGE.value(),
                 LocalDateTime.now()
         );
 
-        return new ResponseEntity<>(apiError, HttpStatus.PAYLOAD_TOO_LARGE);
+        return new ResponseEntity<>(apiError, HttpStatus.CONTENT_TOO_LARGE);
     }
 
     @ExceptionHandler(AdminMustUseGoogleException.class)

@@ -1,9 +1,11 @@
 # ADR-030 — The backend moves to Spring Boot 4.1 and Jackson 3, keeping Jackson 2's JSON behaviour
 
-**Status:** Proposed — awaiting Arpan's review
+**Status:** Accepted 2026-12-27
 **Date:** 2026-12-27
 **Decided in:** [spec](../specs/2026-12-27-spring-boot-4.md)
 **Raised by:** [ADR-022](ADR-022-spring-webmvc-cves-excepted-until-boot-4.md), whose Trivy exceptions expire 2026-12-31. Arpan asked for the migration in session.
+**Approved by:** Arpan, 2026-12-27
+**Implemented in:** `b02ff84` (PR #100); the 4.1 line is held by the `ignore` in `.github/dependabot.yml`
 
 ## Context
 

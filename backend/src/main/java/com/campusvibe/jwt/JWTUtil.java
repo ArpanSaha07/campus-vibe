@@ -3,13 +3,12 @@ package com.campusvibe.jwt;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
-import java.security.Key;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
@@ -61,12 +60,14 @@ public class JWTUtil {
     public String issueToken(Long userId, String email, List<String> roles, UUID sessionId) {
         return Jwts
                 .builder()
-                .setClaims(Map.of("email", email, "roles", roles, "sid", sessionId.toString()))
-                .setSubject(String.valueOf(userId))
-                .setIssuer(issuer)
-                .setIssuedAt(Date.from(Instant.now()))
-                .setExpiration(Date.from(Instant.now().plus(LIFETIME)))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256)
+                .claims(Map.of("email", email, "roles", roles, "sid", sessionId.toString()))
+                .subject(String.valueOf(userId))
+                .issuer(issuer)
+                .issuedAt(Date.from(Instant.now()))
+                .expiration(Date.from(Instant.now().plus(LIFETIME)))
+                // Name the algorithm: signWith(key) alone picks one from the key
+                // length, and a 64-byte secret would silently become HS512.
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -99,15 +100,15 @@ public class JWTUtil {
 
     private Claims getClaims(String token) {
         return Jwts
-                .parserBuilder()
-                .setSigningKey(getSigningKey())
+                .parser()
+                .verifyWith(getSigningKey())
                 .requireIssuer(issuer)
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
-    private Key getSigningKey() {
+    private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
     }
 

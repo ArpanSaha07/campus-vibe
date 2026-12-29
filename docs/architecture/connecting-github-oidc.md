@@ -108,10 +108,33 @@ Add an inline policy named `DeployCampusVibeBackend`:
       "Resource": "arn:aws:s3:::elasticbeanstalk-ca-central-1-<account>/github-deploys/*"
     },
     {
+      "Sid": "CopyBundleIntoTheEnvironment",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:PutObjectAcl",
+        "s3:DeleteObject"
+      ],
+      "Resource": [
+        "arn:aws:s3:::elasticbeanstalk-ca-central-1-<account>/resources/environments/e-ep7prttpws/_runtime/*",
+        "arn:aws:s3:::elasticbeanstalk-ca-central-1-<account>/resources/_runtime/_embedded_extensions/CampusVibe/*"
+      ]
+    },
+    {
+      "Sid": "TheEnvironmentLogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:PutRetentionPolicy"
+      ],
+      "Resource": "arn:aws:logs:ca-central-1:<account>:log-group:/aws/elasticbeanstalk/CampusVibe-Backend-Prod/*"
+    },
+    {
       "Sid": "ReadServiceBucket",
       "Effect": "Allow",
       "Action": [
         "s3:GetObject",
+        "s3:GetObjectAcl",
         "s3:ListBucket",
         "s3:GetBucketLocation",
         "s3:GetBucketPolicy"
@@ -127,6 +150,8 @@ Add an inline policy named `DeployCampusVibeBackend`:
       "Action": [
         "cloudformation:GetTemplate",
         "cloudformation:DescribeStacks",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:ListStackResources",
         "cloudformation:DescribeStackResource",
         "cloudformation:DescribeStackResources",
         "cloudformation:UpdateStack",
@@ -155,7 +180,12 @@ Add an inline policy named `DeployCampusVibeBackend`:
         "ec2:DescribeInstances",
         "ec2:DescribeImages",
         "ec2:DescribeSecurityGroups",
-        "ec2:DescribeAddresses"
+        "ec2:DescribeAddresses",
+        "ec2:DescribeAvailabilityZones",
+        "ec2:DescribeLaunchTemplates",
+        "ec2:DescribeLaunchTemplateVersions",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeVpcs"
       ],
       "Resource": "*"
     }
@@ -165,12 +195,39 @@ Add an inline policy named `DeployCampusVibeBackend`:
 
 What it cannot do: create, terminate or reconfigure any environment, touch
 IAM, RDS, the media bucket or networking, or write to the service bucket
-outside `github-deploys/`. The `Describe*` actions are account-wide because
+outside `github-deploys/` and Elastic Beanstalk's `_runtime/` folders for this
+environment and application. The `Describe*` actions are account-wide because
 AWS does not support scoping them; they read, never change.
 
 If the first run fails with `AccessDenied`, the error names the action and the
 resource. Add exactly that action, scoped as tightly as the action allows, and
 record it here with the date.
+
+- **2026-12-27, `s3:GetObjectAcl`** on the service bucket. Run 52140444439
+  logged in and registered the version, then Elastic Beanstalk refused the
+  update: it reads the bundle's ACL with the caller's permissions. Production
+  was not touched.
+- **2026-12-27, `s3:PutObject` and `s3:PutObjectAcl`** on
+  `resources/environments/e-ep7prttpws/_runtime/*`. The third attempt of the
+  same run was refused while Elastic Beanstalk copied the bundle there with the
+  caller's permissions. The error proves the copy is refused, not which action:
+  `PutObjectAcl` is included because the ACL is read just before the copy.
+- **2026-12-27, the rest at once.** The fourth attempt copied the bundle, then
+  failed before the server update and could not clean up
+  (`s3:DeleteObject`), leaving the environment Red with the old version
+  still serving. Each partial failure can do that, so the remaining gaps were
+  read from CloudTrail instead of found one at a time: the calls Elastic
+  Beanstalk made for the last manual deploy (2026-11-26 21:08 UTC) that this
+  role lacked. Added `cloudformation:DescribeStackEvents` and
+  `ListStackResources`, five `ec2:Describe*`, `logs:CreateLogGroup` and
+  `PutRetentionPolicy`, and writes to
+  `resources/_runtime/_embedded_extensions/CampusVibe/`. S3 object calls are
+  not in CloudTrail; that last path is inferred from the objects each earlier
+  deploy left there.
+- **2026-12-27, first green deploy** on attempt 5 with that policy. One denial
+  remains, `ec2:DeleteLaunchTemplateVersions`: cleanup of old launch template
+  versions, logged as an error but not failing the deploy. **Not granted**;
+  Arpan's to decide.
 
 ## 4. The GitHub side — Arpan · repository settings
 

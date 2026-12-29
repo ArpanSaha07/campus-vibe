@@ -1,4 +1,4 @@
-import { apiFetch, setTokenSource } from "./api";
+import { ApiError, apiFetch, setTokenSource } from "./api";
 import { Role, type AuthResponse, type RememberedAccount, type SessionResponse, type User } from "@/app/types";
 
 /**
@@ -28,9 +28,20 @@ const LOADING: SessionState = { status: "loading" };
 /** Renew this long before the token expires, so a request never carries a dead one. */
 const RENEW_EARLY_MS = 60_000;
 
+/**
+ * Waits between attempts while a page is still loading, 45 seconds in all. A
+ * backend deploy takes the API down for about 30 (measured 2026-12-28).
+ */
+const RESTORE_RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 15_000];
+
+/** The server gave no answer about the cookie, as opposed to refusing it. (BUG-072) */
+const isOutage = (error: unknown) => !(error instanceof ApiError) || error.status >= 500;
+
 let state: SessionState = LOADING;
 let access: { token: string; renewAt: number } | null = null;
 let checking: Promise<void> | null = null;
+let restoreAttempts = 0;
+let restoreTimer: ReturnType<typeof setTimeout> | undefined;
 
 /**
  * Raised whenever someone signs in or out. An answer to a question asked before
@@ -75,6 +86,7 @@ function beginNewGeneration() {
   generation += 1;
   access = null;
   checking = null;
+  clearTimeout(restoreTimer);
 }
 
 // --- the cookie --------------------------------------------------------------
@@ -110,16 +122,26 @@ function apply(answer: SessionResponse) {
 export function checkSession(): Promise<void> {
   openChannel();
   if (checking) return checking;
+  clearTimeout(restoreTimer);
 
   const asked = generation;
   const current = callSession<SessionResponse>("")
     .then((answer) => {
       if (asked === generation) apply(answer);
     })
-    .catch(() => {
+    .catch((error) => {
       // Unreachable is not signed out: someone mid-visit keeps their page, and
       // the next request tries again.
-      if (asked === generation && state.status !== "signed-in") setState({ status: "unknown" });
+      if (asked !== generation || state.status === "signed-in") return;
+      // Still "loading" between attempts, because ProtectedRoute would send a
+      // signed-in person home if this looked like signed out. Requests are not
+      // held up meanwhile: they wait only for an attempt that is in flight.
+      if (state.status === "loading" && isOutage(error) && restoreAttempts < RESTORE_RETRY_DELAYS_MS.length) {
+        restoreTimer = setTimeout(() => void checkSession(), RESTORE_RETRY_DELAYS_MS[restoreAttempts]);
+        restoreAttempts += 1;
+        return;
+      }
+      setState({ status: "unknown" });
     })
     .finally(() => {
       if (checking === current) checking = null;
@@ -191,6 +213,7 @@ export function updateUser(user: User): void {
 /** Test seam. Module state outlives a test. */
 export function resetSessionForTests(): void {
   beginNewGeneration();
+  restoreAttempts = 0;
   channel?.close();
   channel = null;
   state = LOADING;
