@@ -7,7 +7,7 @@
 - **Eventbrite (Marmalade)** commits to one signature color pushed to full brightness ("Brite Orange") and a single typeface (Benton Sans) with restrained weights. Lesson adopted: one color family used with conviction; restraint in type weights.
 - **Meetup (Swarm)** builds identity from a symbolic device (dots forming the "m") and duotone photography. Lesson adopted: a repeatable, ownable visual device — ours was the ticket perforation, but there should be no ticket perforation line on the cards. 
 
-- Differentiation: Eventbrite is orange, Meetup is red; both use dense, dark-saturated marketing surfaces. CampusVibe is **lavender on white** — airy, gallery-like, with the logo's berry outline as the only second voice.
+- Differentiation: Eventbrite is orange, Meetup is red; both use dense, dark-saturated marketing surfaces. CampusVibe is **lavender on white** — airy, gallery-like, with berry as the only second voice in the interface; the logo adds its own hot pink edge.
 
 Sources: [Eventbrite Marmalade](https://www.tnflnt.co/work/eventbrite-marmalade), [BUCK Eventbrite rebrand](https://buck.co/work/eventbrite), [Meetup rebrand](https://medium.com/meetup/meetup-rebrand-22087674d546), [Swarm design system](https://meetup.github.io/swarm-design-system/components/).
 
@@ -15,7 +15,23 @@ Sources: [Eventbrite Marmalade](https://www.tnflnt.co/work/eventbrite-marmalade)
 
 ## Color
 
-Both brand colors come from the logo itself: the lavender-violet script fill and its deep berry outline. Everything else is a violet-tinted neutral. **The background is always white.**
+### Logo colors
+
+The logo uses three colors (since 2026-12-28):
+
+| Part of the logo | Name | Hex | Contrast |
+|---|---|---|---|
+| Lettering | Lavender | `#B392FF` | 6.7:1 against the midnight violet border |
+| Border around the letters | Midnight violet | `#24104F` | 16.6:1 on white |
+| Offset edge behind the border | Hot pink | `#FF4F9A` | 5.4:1 against the midnight violet border |
+
+They belong to the logo and the favicon. **Do not set text in lavender `#B392FF` (2.5:1 on white) or hot pink `#FF4F9A` (3.1:1 on white)**: the logo is legible because the midnight violet border separates them from the page. Do not recolor the logo, drop its border or thin its lettering.
+
+The site logo is `frontend/public/campus-vibe-logo-lavender-pop.webp`. `campus-vibe-logo.png` beside it is the previous berry-outlined logo, kept for reference and not used.
+
+### Interface colors
+
+The interface uses its own tokens, in the same family as the logo rather than equal to it: lavender leads, as it does in the lettering, in darker steps that stay readable on white. Berry is the interface's pink accent. Everything else is a violet-tinted neutral. **The background is always white.**
 
 | Token | Hex | Use |
 |---|---|---|
@@ -23,11 +39,11 @@ Both brand colors come from the logo itself: the lavender-violet script fill and
 | `lavender-100` | `#EDE5FD` | Chips, badges, dropdown highlights |
 | `lavender-200` | `#DCCEFB` | Decorative fills, progress tracks |
 | `lavender-300` | `#C3A8F7` | Borders on active elements, focus rings |
-| `lavender-500` | `#8B5CF6` | Logo match — large decorative fills, icons |
+| `lavender-500` | `#8B5CF6` | Large decorative fills, icons |
 | `lavender-600` | `#7440E0` | **Primary actions, links** (4.9:1 on white) |
 | `lavender-800` | `#4B2A9C` | Hover/pressed states, emphasis text |
 | `berry-600` | `#A82F5E` | Secondary accent: prices, likes, "Almost full" |
-| `berry-700` | `#8E2750` | Berry hover/pressed (logo outline match) |
+| `berry-700` | `#8E2750` | Berry hover/pressed |
 | `ink-900` | `#201731` | Primary text, footer background |
 | `ink-600` | `#5D5470` | Secondary text, captions |
 | `mist-200` | `#E9E4F2` | Hairlines, card borders, dividers |

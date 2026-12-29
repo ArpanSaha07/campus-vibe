@@ -11,9 +11,16 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
 
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.http.HttpClient;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Asks Cloudflare whether a Turnstile token is genuine (ADR-031).
@@ -39,18 +46,67 @@ public class TurnstileVerifier {
 
     private static final Logger log = LoggerFactory.getLogger(TurnstileVerifier.class);
 
+    private static final Duration WARM_UP_TIMEOUT = Duration.ofSeconds(10);
+    /** Class loading is paid once per JVM, however many verifiers it builds. */
+    private static final AtomicBoolean WARMED_UP = new AtomicBoolean();
+
     private final TurnstileProperties properties;
     private final RestClient client;
 
     public TurnstileVerifier(TurnstileProperties properties) {
         this.properties = properties;
-        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
-                HttpClient.newBuilder().connectTimeout(properties.timeout()).build());
-        factory.setReadTimeout(properties.timeout());
-        this.client = RestClient.builder().requestFactory(factory).build();
+        this.client = clientWithTimeout(properties.timeout());
         if (properties.secretKey().isBlank()) {
             log.warn("Turnstile: no campusvibe.auth.turnstile.secret-key configured - "
                     + "sign-in by email is refused. Google sign-in is unaffected.");
+        } else if (WARMED_UP.compareAndSet(false, true)) {
+            warmUp();
+        }
+    }
+
+    private static RestClient clientWithTimeout(Duration timeout) {
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
+                HttpClient.newBuilder().connectTimeout(timeout).build());
+        factory.setReadTimeout(timeout);
+        return RestClient.builder().requestFactory(factory).build();
+    }
+
+    /**
+     * Makes one call to a throwaway socket on this machine, so that the HTTP and
+     * JSON classes are loaded before a visitor is waiting.
+     *
+     * <p>The timeout is meant to measure Cloudflare, but the first call in a JVM
+     * also pays for loading those classes. On a busy machine that alone used up
+     * the timeout, and a healthy Cloudflare was reported as down, which skips the
+     * bot check (BUG-074). Nothing here leaves the machine, and a failure only
+     * means the first real call is slower.
+     */
+    private static void warmUp() {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread.ofVirtual().start(() -> answerOnce(server));
+            post(clientWithTimeout(WARM_UP_TIMEOUT),
+                    "http://127.0.0.1:" + server.getLocalPort() + "/", "warm-up", "warm-up");
+        } catch (IOException | RuntimeException e) {
+            // Never worth failing startup over.
+            log.debug("Turnstile warm-up did not complete: {}", e.toString());
+        }
+    }
+
+    private static void answerOnce(ServerSocket server) {
+        try (Socket socket = server.accept()) {
+            socket.setSoTimeout((int) WARM_UP_TIMEOUT.toMillis());
+            byte[] request = new byte[4096];
+            socket.getInputStream().read(request);
+            String body = "{\"success\":false}";
+            socket.getOutputStream().write(("HTTP/1.1 200 OK\r\n"
+                    + "Content-Type: application/json\r\n"
+                    + "Content-Length: " + body.length() + "\r\n"
+                    + "Connection: close\r\n\r\n" + body).getBytes(StandardCharsets.US_ASCII));
+            // Until the client hangs up: closing with its form unread would
+            // reset the connection, and could take the answer with it.
+            while (socket.getInputStream().read(request) != -1) { }
+        } catch (IOException e) {
+            log.debug("Turnstile warm-up answer failed: {}", e.toString());
         }
     }
 
@@ -58,24 +114,10 @@ public class TurnstileVerifier {
         if (properties.secretKey().isBlank()) return Result.MISCONFIGURED;
 
         boolean missing = token == null || token.isBlank();
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("secret", properties.secretKey());
-        form.add("response", missing ? "missing" : token);
-
         JsonNode answer;
         try {
-            answer = client.post()
-                    .uri(properties.verifyUrl())
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .body(form)
-                    // Cloudflare answers some refusals with a 4xx and a normal
-                    // body. That is an answer, not an outage.
-                    .exchange((request, response) -> {
-                        if (response.getStatusCode().is5xxServerError()) {
-                            throw new RestClientException("HTTP " + response.getStatusCode().value());
-                        }
-                        return response.bodyTo(JsonNode.class);
-                    });
+            answer = post(client, properties.verifyUrl(), properties.secretKey(),
+                    missing ? "missing" : token);
         } catch (RestClientException e) {
             log.warn("Turnstile is unreachable, relying on rate limits: {}", e.toString());
             return Result.UNAVAILABLE;
@@ -97,5 +139,23 @@ public class TurnstileVerifier {
         // which accepts any token at all.
         boolean passed = !missing && answer != null && answer.path("success").asBoolean(false);
         return passed ? Result.PASSED : Result.REFUSED;
+    }
+
+    private static JsonNode post(RestClient client, String url, String secret, String token) {
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("secret", secret);
+        form.add("response", token);
+        return client.post()
+                .uri(url)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(form)
+                // Cloudflare answers some refusals with a 4xx and a normal
+                // body. That is an answer, not an outage.
+                .exchange((request, response) -> {
+                    if (response.getStatusCode().is5xxServerError()) {
+                        throw new RestClientException("HTTP " + response.getStatusCode().value());
+                    }
+                    return response.bodyTo(JsonNode.class);
+                });
     }
 }

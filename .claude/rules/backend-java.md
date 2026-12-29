@@ -103,4 +103,10 @@ Kept deliberately short: this loads on every backend Java read.
   sentence matches on its filler: run planner text through
   `PlannerIntent.keywordText` first. Change either, then run
   `PlannerRetrievalEvalIT`. (BUG-070)
+- **Caffeine evicts a failed async load after `join()` returns, not before.**
+  Remove the entry yourself, with `asMap().remove(key, future)`, if the next
+  call must not see it. (BUG-073)
+- **A short timeout on an outside service also times our own cold start.** Warm
+  the client up outside the timed call, as `TurnstileVerifier` does; never retry
+  a Turnstile token, which works once. (BUG-074)
 - **The IT suites need Testcontainers:** `node scripts/verify.mjs --full`.
