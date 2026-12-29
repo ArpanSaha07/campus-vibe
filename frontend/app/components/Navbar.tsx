@@ -54,10 +54,10 @@ export default function Navbar() {
           <div className="flex-shrink-0">
             <Link href="/">
               <Image
-                src="/campus-vibe-logo.png"
+                src="/campus-vibe-logo-lavender-pop.svg"
                 alt="CampusVibe Logo"
                 width={150}
-                height={60}
+                height={36}
                 priority={true}
               />
             </Link>
