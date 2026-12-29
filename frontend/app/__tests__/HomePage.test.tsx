@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import HomeFeed from "@/app/components/home/HomeFeed";
@@ -124,15 +124,80 @@ describe("the phone's floor tiles", () => {
 });
 
 describe("HomeHero", () => {
+  // jsdom has no PointerEvent, and without one the events lose their coordinates.
+  beforeAll(() => {
+    window.PointerEvent ??= class extends MouseEvent {
+      pointerId: number;
+      pointerType: string;
+      isPrimary: boolean;
+      constructor(type: string, init: PointerEventInit = {}) {
+        super(type, init);
+        this.pointerId = init.pointerId ?? 0;
+        this.pointerType = init.pointerType ?? "";
+        this.isPrimary = init.isPrimary ?? false;
+      }
+    } as unknown as typeof PointerEvent;
+  });
+
   const promoted = makeEvent(4, "2099-09-20T16:00:00Z", { title: "Neon Frost", promoted: true });
 
-  it("opens on the promoted event and changes only when a tile is picked", async () => {
-    render(<HomeHero events={[thursday, promoted]} />);
-    expect(screen.getByRole("heading")).toHaveTextContent("Neon Frost");
+  const dot = (name: string) => screen.getByRole("button", { name: `Show ${name}` });
+  const shown = () =>
+    screen.getAllByRole("button", { name: /^Show / }).findIndex((b) => b.getAttribute("aria-current") === "true");
+  const swipe = (from: number, to: number) => {
+    const link = screen.getByRole("link", { name: "Bake Sale" });
+    fireEvent.pointerDown(link, { clientX: from, pointerId: 1, isPrimary: true, button: 0 });
+    fireEvent.pointerMove(link, { clientX: to, pointerId: 1 });
+    fireEvent.pointerUp(link, { clientX: to, pointerId: 1 });
+    return fireEvent.click(link);
+  };
 
-    await userEvent.click(screen.getByRole("button", { name: /Bake Sale/ }));
-    expect(screen.getByRole("heading")).toHaveTextContent("Bake Sale");
-    expect(screen.getByRole("link", { name: "Bake Sale" })).toHaveAttribute("href", "/events/1");
+  afterEach(() => jest.useRealTimers());
+
+  it("opens on the promoted event and moves on by itself, back to the start", () => {
+    jest.useFakeTimers();
+    render(<HomeHero events={[thursday, promoted]} />);
+    expect(shown()).toBe(1);
+    expect(screen.getByRole("group", { name: "1 of 2" })).toHaveAttribute("inert");
+
+    act(() => jest.advanceTimersByTime(5000));
+    expect(shown()).toBe(0);
+    act(() => jest.advanceTimersByTime(5000));
+    expect(shown()).toBe(1);
+  });
+
+  it("waits while a mouse is over it", () => {
+    jest.useFakeTimers();
+    render(<HomeHero events={[thursday, saturday]} />);
+    const banner = screen.getByRole("region", { name: "Featured events" });
+    fireEvent.pointerEnter(banner, { pointerType: "mouse" });
+    act(() => jest.advanceTimersByTime(20000));
+    expect(shown()).toBe(0);
+    fireEvent.pointerLeave(banner, { pointerType: "mouse" });
+    act(() => jest.advanceTimersByTime(5000));
+    expect(shown()).toBe(1);
+  });
+
+  it("changes by dot and by swipe, and a swipe does not open the event", async () => {
+    render(<HomeHero events={[thursday, saturday]} />);
+    await userEvent.click(dot("Big Hike"));
+    expect(shown()).toBe(1);
+    await userEvent.click(dot("Bake Sale"));
+
+    // fireEvent answers false when the click was cancelled.
+    expect(swipe(300, 100)).toBe(false);
+    expect(shown()).toBe(1);
+    swipe(300, 100);
+    expect(shown()).toBe(1); // Nothing past the last one.
+    swipe(100, 300);
+    expect(shown()).toBe(0);
+    swipe(100, 130);
+    expect(shown()).toBe(0); // Too short to count.
+  });
+
+  it("has no dots with one event", () => {
+    render(<HomeHero events={[thursday]} />);
+    expect(screen.queryByRole("button", { name: /^Show / })).not.toBeInTheDocument();
   });
 
   it("is absent with no events", () => {

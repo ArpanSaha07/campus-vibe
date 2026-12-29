@@ -179,10 +179,14 @@ picture for events.
 
 - **Answer at once.** Hearts, spots and follows change on tap and go back, with
   a message, if the server refuses.
-- **Nothing moves by itself, except two disco balls.** The one on the home
+- **Nothing moves by itself, except the home banner and two disco balls.** The
+  banner shows at most three events and changes every 5 seconds, by swipe, by
+  mouse drag or by its dots. It waits while someone points at it, drags it or
+  uses the keyboard in it, and does not start by itself under reduced motion.
+  Use `home/Slideshow` rather than a second one. The ball on the home
   planner card and the one in the phone tab bar turn slowly, once in 15 seconds,
-  and stand still under reduced motion. Every other ball is still. The home
-  banner changes only when a tile is picked. Sheets slide in for 200ms, and not at all under reduced motion.
+  and stand still under reduced motion. Every other ball is still.
+  Sheets slide in for 200ms, and not at all under reduced motion.
 - **Never an empty screen.** Say what is missing and offer the next step:
   *Nothing left tonight.* with *Show this week*.
 
