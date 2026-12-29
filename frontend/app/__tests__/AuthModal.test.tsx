@@ -172,11 +172,18 @@ describe("the code step", () => {
   });
 
   it("sends a platform admin back to the Google button", async () => {
-    mockVerifyCode.mockRejectedValue(apiError(403, "This account signs in with Google."));
+    mockVerifyCode.mockRejectedValue(apiError(403, "This is a platform admin account. Admins can only sign in with Google."));
     await reachCodeStep();
     await user.type(screen.getByLabelText("Code"), "123456");
     expect(await screen.findByLabelText("Email")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("This account signs in with Google.");
+    expect(screen.getByRole("alert")).toHaveTextContent("This is a platform admin account. Admins can only sign in with Google.");
+  });
+
+  it("points at the Junk folder as soon as the code is sent", async () => {
+    await reachCodeStep();
+    expect(screen.getByText(/Check your Junk folder/)).toHaveTextContent(
+      "The code comes from no-reply@campusvibe-mcgill.com.",
+    );
   });
 
   it("unlocks resend after 30 seconds, with the reminder", async () => {

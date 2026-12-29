@@ -239,7 +239,7 @@ they have to agree with `V21`'s column defaults and with the editor's initial
 state. All three say the same thing: everything on except `productNews`. Four of
 them are why somebody signed up; the fifth is marketing they did not ask for.
 
-**There is deliberately no switch for password resets or email confirmations.**
+**There is deliberately no switch for sign-in codes.**
 Those are transactional — the person asked for each one — and a preference that
 could silence them would lock somebody out of their own account with no way
 back in.
@@ -299,7 +299,7 @@ app/(protected)/profile/
     ├── program/page.tsx    degree, faculty, subjects
     ├── interests/page.tsx  the picker
     ├── notifications/page.tsx   loads and saves independently
-    └── account/page.tsx    email (local only), password reset, closure (disabled)
+    └── account/page.tsx    email (local only), sign-out, closure (disabled)
 ```
 
 `ProfileProvider` is mounted at `(protected)/profile/layout.tsx` rather than at

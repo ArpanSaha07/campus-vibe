@@ -3,7 +3,7 @@
 **Status:** Accepted 2026-12-27 by Arpan
 **Date:** 2026-12-27
 **Decided in:** [spec](../specs/2026-12-27-passwordless-sign-in.md). Arpan chose the behaviour in session; the mechanism below is proposed.
-**Implemented in:** — not yet built
+**Implemented in:** `2c3a9a9` (PR #111)
 
 ## Context
 
@@ -11,7 +11,7 @@ Without passwords ([ADR-031](ADR-031-passwordless-sign-in-google-or-emailed-code
 staying signed in is what keeps codes rare. Today everyone is signed out after a
 fixed 15 days (`JWTUtil.java:61`). Sign-out only clears `localStorage`
 (`auth-context.tsx:71-72`), so the token keeps working, and any script on the
-page can read it ([BUG-003](../bugs/bugs.md#bug-003)).
+page can read it ([BUG-003](../bugs/fixed_bugs.md#bug-003)).
 
 Arpan also wants someone who signs out to get back in on the same browser
 without a code. The browser must therefore keep some credential after sign-out,

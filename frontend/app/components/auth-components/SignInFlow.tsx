@@ -415,7 +415,11 @@ function CodeStep({
         </Button>
       </form>
 
-      <div role="status" className="mt-4 text-center text-sm text-ink-600">
+      <p className="mt-4 text-center text-sm text-ink-600">
+        Using a McGill email? Check your Junk folder. The code comes from{" "}
+        <span className="inline-block">no-reply@campusvibe-mcgill.com</span>.
+      </p>
+      <div role="status" className="mt-2 text-center text-sm text-ink-600">
         {wait <= 0 && <p>Still nothing? Check the spelling above, then your spam folder.</p>}
       </div>
       <p className="mt-1 text-center text-sm">

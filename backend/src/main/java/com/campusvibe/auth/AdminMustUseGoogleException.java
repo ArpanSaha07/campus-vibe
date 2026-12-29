@@ -7,6 +7,6 @@ package com.campusvibe.auth;
 public class AdminMustUseGoogleException extends RuntimeException {
 
     public AdminMustUseGoogleException() {
-        super("This account signs in with Google. Choose Continue with Google.");
+        super("This is a platform admin account. Admins can only sign in with Google.");
     }
 }

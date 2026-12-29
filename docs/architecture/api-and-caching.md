@@ -5,7 +5,7 @@ verified end-to-end against the running Docker stack.** Every claim below was
 read from the code or measured; the two places where a rationale could not be
 recovered say so.
 **Authors:** main session.
-**Code as of:** `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `54d14b2..0edfd4b` of every mapped path; the Instagram auto-import is now merged, and its changes are the ones the next sentence records, plus `ClubInstagramDTO`, `AdminInstagramDTO` and `InstagramImportRunDTO` joining `api-dto-fields.json` and both contract tests; the stale `event.tsx` and `adapters.ts` line citations are corrected, and the adapter section now notes the imported-event price. This doc previously carried two stamps; this is now the only one. Before that, `54d14b2` plus the Instagram auto-import unit (branch Gabriel) —
+**Code as of:** `e81df9e`, except everything about where the session lives, re-read at `63b9fa1` on 2026-12-28 for [ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md) — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `54d14b2..0edfd4b` of every mapped path; the Instagram auto-import is now merged, and its changes are the ones the next sentence records, plus `ClubInstagramDTO`, `AdminInstagramDTO` and `InstagramImportRunDTO` joining `api-dto-fields.json` and both contract tests; the stale `event.tsx` and `adapters.ts` line citations are corrected, and the adapter section now notes the imported-event price. This doc previously carried two stamps; this is now the only one. Before that, `54d14b2` plus the Instagram auto-import unit (branch Gabriel) —
 re-read 2026-11-25: `EventDTO` gained `sourceUrl`, in `api-dto-fields.json` and
 both contract tests; `GET /api/v1/events?upcoming=true` now also feeds the
 homepage rows through `listUpcomingEvents`, under the same `events` cache policy;
@@ -100,11 +100,11 @@ the database is asked far less often while the pages still feel current. Anythin
 personal to a signed-in user, such as which clubs you follow, is deliberately
 *never* held that way, because a shared cache would hand one person's data to the
 next visitor; the code refuses to do it rather than relying on anyone remembering.
-The one thing worth knowing before deciding anything here: **the login token is
-kept in browser storage, which means pages that need to know who you are cannot
-be rendered on the server**, and that single fact is the ceiling on how fast the
-signed-in parts of the app can get. Moving it to a cookie is the next significant
-piece of work and it is already written up as [BUG-003](../bugs/bugs.md#bug-003).
+The one thing worth knowing before deciding anything here: **the session cookie
+goes only to the API, so pages that need to know who you are still cannot be
+rendered on the server**, and that is the ceiling on how fast the signed-in parts
+of the app can get. It is a deliberate limit of
+[ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md).
 
 ## Read this before you change anything here
 
@@ -149,10 +149,10 @@ public and whether the page needs to know who is asking.**
 | Client Component → `apiFetch` with `auth: true` | `/my-clubs`, `/my-events`, dashboards, `/planner` (its reply read through `apiFetchResponse`) | Never | Browser |
 | Client Component → `apiFetch` plain | search | Never | Browser |
 
-The middle row is not a preference. The JWT lives in `localStorage`, which a
-Server Component cannot read, so every authenticated page is forced into the
-browser and pays a round trip to `/api/v1/users/me` before it can ask anything
-else. That constraint shapes more of this design than any decision taken on
+The middle row is not a preference. The JWT lives in the browser's memory and the
+session cookie goes only to the API, so a Server Component has neither. Every
+authenticated page is forced into the browser and pays a round trip to
+`/api/v1/auth/session` before it can ask anything else. That constraint shapes more of this design than any decision taken on
 purpose.
 
 Caching exists in exactly one layer: **Next's data cache, opted into per call.**
@@ -180,8 +180,8 @@ What CampusVibe actually runs today, in full:
 | PostgreSQL | Everything authoritative | The only source of truth |
 | Next data cache | Public club and event reads, 5 min | The **only** data cache in the system |
 | React context | The followed-clubs list, once per session | `followed-clubs-context.tsx`, the only client cache |
-| `localStorage` | **One item: the JWT** | And that is the thing that should not be there |
-| Caffeine (backend) | Auth and search rate-limit counters, lockout counters, **query embeddings** | Only the last is a data cache, and only of provider output — never of results |
+| Browser memory | The 15-minute JWT | `lib/session.ts`; lost on reload and fetched again with the cookie |
+| Caffeine (backend) | Auth and search rate-limit counters, **query embeddings** | Only the last is a data cache, and only of provider output — never of results |
 
 There is **no Redis, no IndexedDB, no client query library, and no HTTP caching**
 on API responses. Three of those are correct for the current scale; the fourth
@@ -214,7 +214,7 @@ the embedding of the string *chess club* is the same forever.
   /clubs, /events,                    the one list read
   detail pages                        by many buttons
                                             │
-                                     localStorage: JWT only
+                                     memory: JWT only
 ```
 
 The asymmetry is the whole design. Public data is cached because it is the same
@@ -227,7 +227,7 @@ Ask in this order. Most answers are the first two.
 
 | The data | Where | Why |
 |---|---|---|
-| Session credential | httpOnly cookie *(today: `localStorage`)* | Must not be readable by page scripts, and the server needs it before rendering. The gap is [BUG-003](../bugs/bugs.md#bug-003) |
+| Session credential | httpOnly cookie, sent only to the API | Must not be readable by page scripts ([ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md)) |
 | Saved events, followed clubs, RSVPs | PostgreSQL | Must follow the user to another device and survive a cleared browser |
 | Roles, club-admin links | PostgreSQL | Authorisation input; the JWT carries role *names* only, and ownership is re-checked per request |
 | `email_verified`, `auth_provider` | PostgreSQL | Account facts, not display state |
@@ -634,16 +634,12 @@ is roughly two hundred lines hand-rolling exactly what `useQuery` plus
 `useState(null)` + `useEffect` + an error flag, and `todo.md` has a **second**
 bespoke provider queued for saved events.
 
-It is still deferred, because that surface is not fixed yet. **The `localStorage`
-JWT is the reason those pages are client-rendered at all** — a Server Component
-cannot read the token, so every authenticated page is forced into the browser.
-Move auth to a cookie ([BUG-003](../bugs/bugs.md#bug-003)) and several of them
-can become Server Components, which changes what is left to serve. Adopting a
-query library first would mean fitting it to a shape about to change.
+The cookie migration landed on 2026-12-28, but it did not make these pages
+server-rendered: the cookie is scoped to the API. So the original reason to wait
+is spent, and the question is open again.
 
-**Trigger to revisit:** after the cookie migration lands, or sooner if a third
-hand-rolled client cache is about to be written — at that point the duplication
-outweighs the dependency.
+**Trigger to revisit:** now, or when a third hand-rolled client cache is about to
+be written — at that point the duplication outweighs the dependency.
 
 ---
 
@@ -679,8 +675,8 @@ data is allowed to live.
   (`api.tsx:110`). The throw is the feature.
 - **Do not put application data in cookies.** They ride along on matching
   requests, so a cached list there is paid for on every call.
-- **Do not treat `localStorage` as a second database**, and do not add a second
-  item to it before the JWT has left.
+- **Do not treat `localStorage` as a second database**, and never put a
+  credential in it.
 - **Do not add Redis to look production-shaped.** The honest triggers are more
   than one backend instance (which the rate limiter already names), a measured
   database bottleneck, or expensive computed results worth sharing.
@@ -695,14 +691,12 @@ data is allowed to live.
 
 ## Known deviations, gaps and blockers
 
-**The JWT is in `localStorage`, and it is the structural constraint here.**
-`auth-context.tsx:40` reads it on mount and calls `/api/v1/users/me` before
-anything else can proceed. Two consequences: authenticated pages cannot be server
-rendered at all, and every one of them pays a sequential round trip before its
-own data request starts. It is also an XSS token-theft path. Tracked as
-[BUG-003](../bugs/bugs.md#bug-003); moving to an httpOnly cookie touches every
-auth endpoint, `apiFetch`, `AuthProvider` and `ProtectedRoute`, and logs out every
-existing session.
+**The server cannot see who is signed in, and it is the structural constraint
+here.** The session cookie is limited to the API's session path
+([ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md)), so
+authenticated pages cannot be server rendered, and each pays a sequential round
+trip to `/api/v1/auth/session` before its own data request starts. A page that
+must know who is signed in while rendering is that ADR's first revisit trigger.
 
 **Invalidation happens only where a form does it.** Both tags have callers now —
 `revalidateClubs` after a club is created, edited or approved, `revalidateEvents`
@@ -755,11 +749,9 @@ were not read for this document.
 
 Prioritised, each with the trigger for doing it.
 
-1. **Move the JWT to an httpOnly cookie** (P1, blocked on a decision, not on
-   work). Unblocks server rendering for authenticated pages, deletes the
-   `/users/me` waterfall, and closes the XSS path. Do it with
-   [BUG-003](../bugs/bugs.md#bug-003) rather than separately. **Trigger:** the
-   next time signed-in page latency or route protection comes up.
+1. **Let the server see the session** (P3). Unblocks server rendering for
+   authenticated pages. Reopens [ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md).
+   **Trigger:** signed-in page latency becomes a complaint.
 2. **Call `revalidateTag` from the write paths** (P2). The tags already exist,
    but the writes do not go through Next — the create forms are Client
    Components posting straight to Spring Boot, so Next never learns that

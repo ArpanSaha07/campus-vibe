@@ -109,4 +109,14 @@ Kept deliberately short: this loads on every backend Java read.
 - **A short timeout on an outside service also times our own cold start.** Warm
   the client up outside the timed call, as `TurnstileVerifier` does; never retry
   a Turnstile token, which works once. (BUG-074)
+- **Only `AuthSessionController` may read the session cookie, and each endpoint
+  there checks `Origin` first.** CSRF protection is off because of that; another
+  endpoint reading the cookie means turning it on. (ADR-032)
+- **A wrong sign-in code returns empty, never throws, inside
+  `LoginCodeService.redeem`.** An exception rolls back the failed-attempt count
+  and makes guessing unlimited. For the same family of reasons
+  `AuthenticationService` is not `@Transactional`. (ADR-031)
+- **Never put a code in a mail subject**: `SmtpMailSender` logs subjects. Send
+  mail after the commit, not inside the transaction. **Reopen ADR-031** if codes
+  arrive late often enough that people complain, or passkeys are wanted.
 - **The IT suites need Testcontainers:** `node scripts/verify.mjs --full`.
