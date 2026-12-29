@@ -36,7 +36,7 @@ the rules are short because the repo checks most of them for you.
 3. Read, in this order: [`.claude/CLAUDE.md`](.claude/CLAUDE.md),
    [`docs/STATUS.md`](docs/STATUS.md),
    [`docs/product.md`](docs/product.md),
-   [`docs/design-guidelines.md`](docs/design-guidelines.md) and the
+   [`docs/frontend/design-guidelines.md`](docs/frontend/design-guidelines.md) and the
    decisions index, [`docs/decisions/README.md`](docs/decisions/README.md).
 
 You have GitHub *Write* access. You do not need production AWS access, and the

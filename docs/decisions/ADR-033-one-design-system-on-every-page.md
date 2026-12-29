@@ -1,4 +1,4 @@
-# ADR-033: The new design system sits beside the old one until every page is redesigned
+# ADR-033: One design system on every page, declared once
 
 **Status:** Proposed 2026-12-29, awaiting Arpan
 **Date:** 2026-12-29
@@ -8,48 +8,48 @@
 ## Context
 
 Design C, *Dance Floor*, covers the home page, event page, all clubs, planner,
-notifications and sign up. Arpan asked for those to be built and for undesigned
-pages, such as the dashboard and profile, not to be touched. The two designs
-disagree on nearly everything: white against midnight pages, pill against
-12px buttons, Figtree against Outfit. They share components today, such as
-`Button`, `EventCard` and `ClubCard`.
+notifications and sign up. The other pages have no design yet, and Arpan first
+asked for them not to be touched, so the first draft of this decision kept the
+old tokens and components beside the new ones.
+
+On the preview that read as a fault: a click from the home page to Events went
+from midnight to white, with other fonts and buttons. Arpan asked the same day
+for one consistent set, declared once and used everywhere, even where that
+changes a page with no design yet.
 
 ## Options considered
 
-### A. Change the shared tokens and components in place
+### A. Keep both sets until each page is redesigned
 
-One system at every moment. Rejected: every undesigned page would change at
-once, half dark and never reviewed, which is what Arpan ruled out.
+The first draft. Rejected by Arpan after seeing the preview: the site looks like
+two sites, and each shared element exists twice.
 
-### B. Theme each component with a prop or a dark variant
+### B. One set of components with a light and a dark theme
 
-One set of components with two looks. Rejected: the layouts differ and not only
-the colours, so each component would carry two versions of itself, and the old
-one would be hard to remove later.
+Rejected: it keeps two looks, and every component carries both.
 
-### C. A second set of tokens and components, used only by redesigned pages: chosen
+### C. Move every page onto the new set and delete the old one: chosen
 
-New tokens (`night`, `haze`, `neon`) sit beside the old ones in `globals.css`,
-building blocks live in `components/night/`, and page components are new files.
-Data, contexts, adapters and API calls stay shared.
+Colours, fonts, corners and shadows live in one `@theme` block in `globals.css`;
+basic elements live in `components/ui/`. Pages with no design keep their layout
+and behaviour and change only their look.
 
 ## Decision
 
-Option C. A redesigned page uses only the new set; an undesigned page uses only
-the old one. The header, tab bar, footer and sign up prompt are the exception:
-they are new everywhere, because there can be only one.
+Option C. A new value is declared in `globals.css` before it is used.
+`frontend/app/__tests__/design-system.test.ts` fails on a stock Tailwind colour,
+a raw hex in a class, an undeclared colour or a third font.
 
 ## Consequences
 
-- Undesigned pages look as they did, under a dark header.
-- Until the last page moves, some things exist twice: `EventCard` and
-  `EventPhotoCard`, `ClubFollowButton` and `FollowButton`.
-- Each redesigned page must delete the old components it was the last to use, or
-  the double set stays for good. [The README](../frontend/README.md) lists which
-  pages are left.
+- A colour or a button changes in one place, for the whole site.
+- The *ticket stock* guide, its colours and its three fonts are gone, and with
+  them the *Almost full* and *Promoted* badges of the old event card, which
+  design C does not have.
+- Pages with no design are consistent but not designed: their layouts are still
+  the old ones.
 
 ## Revisit when
 
-- The last page is redesigned: remove the old tokens and drop the `night` prefix.
-- Three months pass with pages still waiting, at which point a quick recolour of
-  the old pages may be worth more than waiting for each design.
+- A light theme is wanted.
+- A page needs something the set does not have: add it to the set, not the page.

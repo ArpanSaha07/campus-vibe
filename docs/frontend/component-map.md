@@ -1,16 +1,15 @@
 # Component map
 
-**Code as of:** `2ee1bd2` plus the design C branch · 2026-12-29
+**Code as of:** `1f9b816` plus the design C branch · 2026-12-29
 
-Paths are under `frontend/app/`. Components marked ● are new or rewritten in the
-new design; the others belong to pages that still have the old one.
+Paths are under `frontend/app/`.
 
 ## Where a component goes
 
 1. Used by **one page**: that page's folder, such as `home/` or `event-page/`.
 2. Used by **several pages** and about one thing: the folder of that thing,
    `event/` or `club/`.
-3. A **building block** that knows nothing of events or clubs: `night/`.
+3. A **building block** that knows nothing of events or clubs: `ui/`.
 4. On **every page**: `layout/`.
 
 Example: *Save your spot* is on the home banner and the event page, so it is
@@ -67,24 +66,41 @@ Notifications  (main)/notifications/page.tsx, and the bell's panel on desktop
 └── notifications/NotificationsScreen
     └── NotificationList           NotificationItem · MarkAllRead
 
+Events  (main)/events/page.tsx     list and search
+└── event/EventGrid                event/EventPhotoCard
+
+Club  (main)/clubs/[clubId]/page.tsx
+├── club/FollowButton · ClubManageLink · ClubSocialLinks
+└── club/ClubEventTabs             ClubEventTabButtons · event/EventGrid
+
+My events, my clubs, profile, dashboard, club dashboards, forms  (protected)/
+└── ui/Page                        PageTitle · SideNav · FormField · StatTile
+
 Sign up  over any page
 └── auth-components/AuthModal      AuthTiles · SignInFlow
 ```
 
-## Building blocks: `components/night/` ●
+## Building blocks: `components/ui/`
 
 | Component | What it is |
 |---|---|
-| `NightPage` | The dark surface around a redesigned page |
-| `NightButton` | Every button and button-like link. `nightButtonClasses` gives the look alone |
+| `Page` | The width and spacing of a page: `site`, `reading` or `bleed` |
+| `PageTitle` | The one `h1` of a page, with an optional line under it |
+| `SectionTitle` | A section heading, two sizes, with an optional link on the right |
+| `BackLink`, `BackButton` | To a named page, or back to where you came from |
+| `Button` | Every button and button-like link. `buttonClasses` gives the look alone |
 | `FilterChip`, `ChipRow` | One filter, and the row that scrolls on a phone and wraps on desktop |
-| `SectionTitle` | A section heading with an optional link on the right |
+| `Chip` | A plain fact, not pressable |
+| `FormField` | Label, hint and error around a field, and the classes for each kind of field |
+| `Toggle` | An on or off switch |
+| `SideNav` | The menu of a settings area: a column on desktop, a row on a phone |
 | `InitialsTile` | A lit square with a logo or initials |
-| `NightMessage` | Empty, missing and failed states |
+| `StatTile` | One number on a dashboard |
+| `EmptyState` | Empty, missing and failed states |
 | `Sheet` | A panel over the page: from the bottom on a phone, centred on desktop |
-| `BackButton` | Goes back, or to a given page when there is no history |
+| `Toast` | A short message after something worked or failed |
 
-## Shell: `components/layout/` ●
+## Shell: `components/layout/`
 
 | File | What it is |
 |---|---|
@@ -101,27 +117,42 @@ Sign up  over any page
 
 | Component | What it is | Used by |
 |---|---|---|
-| ● `event/EventPhotoCard` | An event as a photo card, in three sizes | Home, event |
-| ● `event/SaveHeart` | The heart | Event cards, event page |
-| ● `event/SpotButton` | Save your spot, You're going, full, over | Home banner, event page |
-| ● `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
-| ● `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
-| ● `event/BrandIcons` | The two brand marks | `InvitePanel` |
-| ● `club/ClubTile` | A club to follow | Home, clubs |
-| ● `club/FollowButton` | Follow, Following | Club tiles, event page, planner |
-| `event/EventPoster` | An Instagram poster shown whole | Event page, old event cards |
-| `ui/Toast` | A short message after a failure | Everywhere |
+| `event/EventPhotoCard` | An event as a photo card, in three sizes | Home, event, `EventGrid` |
+| `event/SaveHeart` | The heart | Event cards, event page |
+| `event/SpotButton` | Save your spot, You're going, full, over | Home banner, event page |
+| `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
+| `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
+| `event/BrandIcons` | The two brand marks | `InvitePanel` |
+| `club/ClubTile` | A club to follow | Home, clubs |
+| `club/FollowButton` | Follow, Following | Club tiles, club page, event page, planner |
+| `event/EventPoster` | An Instagram poster shown whole | Event page, event cards |
+| `event/EventGrid` | Event cards in a grid | Events list, club page, dashboards |
+| `event/AddToCalendarLink` | Opens Google Calendar with the event filled in | My events |
+| `event/CreateEventForm`, `EventFormatPicker` | The event form | Create and edit event |
+| `club/ClubGrid` | Club tiles in a grid | Search, my clubs |
+| `club/ClubManageLink` | The edit link, for people who run the club | Clubs, club page |
+| `club/ClubEventTabs`, `ClubEventTabButtons` | Upcoming and past events of a club | Club page |
+| `club/ClubSocialLinks` | A club's links | Club page |
+| `club/CreateClubForm`, `ClubFormErrorBoundary` | The club form | Create club |
+| `PhotoFileUploadPreview` | Pick photos and see them; `dropzoneClasses` for a single one | Club and event forms |
+| `ProtectedRoute` | Sends a signed-out person to sign in. A convenience, not a boundary | Every personal page |
 
-## Page components ●
+## Page components
 
 | Folder | Components |
 |---|---|
 | `home/` | `HomeEvents` server data · `HomeHero` banner · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
 | `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` |
-| `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `ClubManageLink` · `StartClubCard` |
+| `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` |
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
+| `my-events/` | `MyEventsList` · `MyEventCard` · `EventDateFilter` |
+| `profile/` | `ProfileAvatar` · `ProfileAboutCard` · `ProfileLinkBlock` · `ProfileSocialLinks` |
+| `profile/edit/` | `ProfileEditSidebar` · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `SaveChangesBar` |
+| `manage/` | `ManageSidebar` · `ClubEditForm` · `ClubInstagramPanel` · `TransferOwnershipPanel` · `ClubRoleBadge` |
+| `admin/` | `AdminInstagramImport` |
+| `legal/` | `LegalSections` |
 
 ## Behaviour without a look
 
@@ -144,13 +175,3 @@ Sign up  over any page
 | `event-text.ts`, `event-zone.ts` | How dates, places and titles are printed |
 | `hues.ts` | The four tile colours and club initials |
 | `planner.ts` | Starters, follow-ups and limits |
-
-## Old design, still in use
-
-These wait for their page to be redesigned. Do not use them on a new page.
-
-| Folder | For |
-|---|---|
-| `event/`: `EventCard`, `EventGrid`, `EventLikeButton`, `EventShareButton`, `AddToCalendarLink`, `CreateEventForm`, `EventFormatPicker` | Events list, club page, my events, create event |
-| `club/`: `ClubCard`, `ClubLogo`, `ClubFollowButton`, `ClubSocialLinks`, `ClubEventTabs`, `ClubEventTabButtons`, `ManageClubPill`, `CreateClubForm`, `ClubFormErrorBoundary` | Club page, my clubs, create club |
-| `manage/`, `admin/`, `profile/`, `my-events/`, `my-clubs/`, `legal/`, `ui/` | Dashboards, admin, profile, my events, my clubs, legal pages and every form |

@@ -1,10 +1,8 @@
 # Design guidelines: Dance Floor
 
-**Code as of:** `2ee1bd2` plus the design C branch · 2026-12-29
+**Code as of:** `1f9b816` plus the design C branch · 2026-12-29
 
-Binding on the redesigned pages listed in [the README](README.md). Every other
-page follows [the older guidelines](../design-guidelines.md) until it is
-redesigned.
+Binding on every page. There is one look, and no second one to choose.
 
 **The idea.** CampusVibe at night. The page is a dark room, event photos are the
 light in it, and the things you can act on are lit floor tiles in four colours.
@@ -22,9 +20,31 @@ The motto is *Find your vibe*.
 5. **Say what happens.** *Save your spot*, not *RSVP*. *Sign up to follow Hack
    Club*, not *Authentication required*.
 
-## Colour
+## Declare it once, then use it
 
-Tokens are in [`globals.css`](../../frontend/app/globals.css). Use the class, not the hex.
+Every colour, font, corner and shadow is declared in the `@theme` block of
+[`globals.css`](../../frontend/app/globals.css), and every basic element is a
+component in `components/ui/`. A page only uses them.
+
+```tsx
+// Yes: a declared colour and the shared button
+<div className="rounded-card bg-night-800 p-6">
+  <Button href="/events">See all events</Button>
+</div>
+
+// No: a raw colour, a stock Tailwind colour, a hand-made button
+<div className="rounded-[18px] bg-[#24124F]">
+  <a className="rounded-full bg-violet-600 px-4 py-2">See all events</a>
+</div>
+```
+
+To change a colour everywhere, change it in `globals.css`. To add one, add it
+there first and to the table below.
+[`design-system.test.ts`](../../frontend/app/__tests__/design-system.test.ts)
+fails on a stock colour, a raw hex in a class, an undeclared colour or a third
+font.
+
+## Colour
 
 ### Night: surfaces, darkest first
 
@@ -36,6 +56,7 @@ Tokens are in [`globals.css`](../../frontend/app/globals.css). Use the class, no
 | `night-700` | `#2A1757` | Chips and fields at rest |
 | `night-600` | `#3A2270` | Hover, the chosen row, ghost buttons |
 | `night-500` | `#4B3189` | Hairlines, hover on a ghost button |
+| `night-400` | `#8E78C9` | The outline of a field, so it can be seen |
 
 ### Haze: text on night
 
@@ -53,6 +74,9 @@ text, `haze-300` for a tab at rest. All pass 4.5:1 on every night surface up to 
 | `neon-green` | `#3EDB7B` | Done |
 | `neon-red` | `#FFA3A3` | Something failed. Text only |
 
+`neon-yellow-bright`, `neon-pink-bright` and `neon-lavender-bright` are the
+hover of a filled button and nothing else.
+
 For a **filled tile** use `lit-yellow`, `lit-pink`, `lit-cyan`, `lit-lavender`:
 the same colours with a glow in the middle. A club or chat with no picture gets
 its colour from its name through `hueFor`, so it is the same everywhere.
@@ -61,29 +85,30 @@ its colour from its name through `hueFor`, so it is the same everywhere.
 
 | Class | Face | Use |
 |---|---|---|
-| `font-neon` | Unbounded, 700 or 900 | Page titles, section titles, event names, tile values |
-| `font-outfit` (already on `.night`) | Outfit, 400 to 700 | Everything else |
+| `font-display` | Unbounded, 700 or 900 | Page titles, section titles, event names, tile values |
+| `font-sans`, already on every page | Outfit, 400 to 700 | Everything else |
 
 Unbounded is about half as wide again as most faces. **Always size an event
 title with `titleSize`**, which steps down as it gets longer:
 
 ```tsx
-<h1 className={`font-neon ${titleSize(event.title, "text-[68px]", "text-5xl", "text-4xl")}`}>
+<h1 className={`font-display ${titleSize(event.title, "text-[68px]", "text-5xl", "text-4xl")}`}>
 ```
 
 *Neon Frost* prints at 68px; *Building AI voice agents: a hands-on workshop*
 prints at 36px and still fits three lines.
 
-Smallest text is 15px, apart from tab labels and counts. No capitals for effect,
+Smallest text is `text-sm`, which is 15px here, apart from tab labels and counts. No capitals for effect,
 and no letter spacing.
 
 ## Shape and space
 
-- **Corners:** 18px for cards and panels, 14px for rows, 10 to 12px for buttons,
-  chips and tiles. Only the header's search field, the planner link and avatars
+- **Corners:** `rounded-card` 18px for cards and panels, `rounded-row` 14px for
+  rows, `rounded-control` 10px for buttons, chips and tiles, 12px on the largest. Only the header's search field, the planner link and avatars
   are fully round.
 - **Floor tiles** sit 6 to 8px apart, so they read as one floor.
-- **Width:** content grows to 1440px, with 16px gutters on a phone and 48px from `lg`.
+- **Width:** `<Page>` sets it. Content grows to 1440px, with 16px gutters on a
+  phone and 48px from `lg`; `width="reading"` is for forms and long text.
 - **One breakpoint matters: `lg`, 1024px.** Below it is the phone layout, with
   the tab bar. Design at 390 and 1440, then check 320, 768 and 1024.
 - **No shadows** on cards. Panels that float use `shadow-panel`.
@@ -92,16 +117,33 @@ and no letter spacing.
 
 | Need | Use | Example |
 |---|---|---|
-| A button or a link that looks like one | `NightButton` | `<NightButton href="/clubs">Find clubs to follow</NightButton>` |
+| The page itself, its title and the way back | `Page`, `PageTitle`, `BackLink` | `<PageTitle intro="Clubs you follow">My clubs</PageTitle>` |
+| A section heading | `SectionTitle` | With `moreHref` for a link on the right |
+| A side menu on a settings page | `SideNav` | A row that scrolls on a phone |
+| A field, list, text area or tick box | `FormField` with `inputClasses`, `selectClasses`, `textareaClasses`, `checkClasses` | Label, field, and the error under it |
+| A plain fact | `Chip` | *Owner*, *Free* |
+| A number on a dashboard | `StatTile` | |
+| An on or off setting | `Toggle` | |
+| A button or a link that looks like one | `Button` | `<Button href="/clubs">Find clubs to follow</Button>` |
 | A filter | `FilterChip` in a `ChipRow` | *Tonight*, *Weekend* |
 | Something for a club without a logo | `InitialsTile` | Outing Club becomes *OC* |
-| Nothing to show, or a failure | `NightMessage` | Always with a way forward |
+| Nothing to show, or a failure | `EmptyState` | Always with a way forward |
 | A panel over the page | `Sheet` | Bottom sheet on a phone, centred card on desktop |
 | An action that needs an account | `useSignedInAction` | See below |
 
 Button tones: `pink` main · `white` the same weight beside a pink one or on a
 colour · `ghost` secondary · `outline` a link out, such as Google Calendar ·
-`midnight` on a lit surface · `yellow` a choice that is on, such as *You're going*.
+`midnight` on a lit surface · `yellow` a choice that is on, such as *You're going* ·
+`lavender` the brand, such as the planner · `danger` removes something for good.
+For something that must look like a button and is not one, use `buttonClasses`.
+
+## Logo
+
+The site logo is `frontend/public/campus-vibe-logo-lavender-pop.webp`: lavender
+`#B392FF` letters, a midnight violet `#24104F` border and a hot pink `#FF4F9A`
+edge. Do not recolour it, drop its border or thin its lettering.
+`campus-vibe-logo.png` beside it is the previous logo, kept as the fallback
+picture for events.
 
 ## Behaviour
 

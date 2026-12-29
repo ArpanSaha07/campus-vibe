@@ -1,24 +1,26 @@
-# Frontend: the design C pages
+# Frontend: how the site looks and is put together
 
-**Code as of:** `2ee1bd2` plus the design C branch · 2026-12-29
+**Code as of:** `1f9b816` plus the design C branch · 2026-12-29
 
 | Read | For |
 |---|---|
-| [`design-guidelines.md`](design-guidelines.md) | Colours, type, buttons, wording and layout of the new design, with examples |
+| [`design-guidelines.md`](design-guidelines.md) | The one set of colours, type, buttons, wording and layout, with examples |
 | [`component-map.md`](component-map.md) | Every component: what it is, where it lives, who uses it, and where a new one goes |
 | [`ux-review.md`](ux-review.md) | The check that students can find things, done before the build, and what is left to decide |
 | [the spec](../specs/2026-12-29-design-c-frontend.md) | What the build covers, and what waits on the backend |
 
-## Two designs at once
+## One look, declared once
 
-Some pages have the new design and some do not yet
-([ADR-033](../decisions/ADR-033-new-design-system-beside-the-old.md)).
+Every page uses the same set since 2026-12-29
+([ADR-033](../decisions/ADR-033-one-design-system-on-every-page.md)):
 
-| New design | Old design, under the new header and tab bar |
+| Layer | Where |
 |---|---|
-| Home, event page, all clubs, AI planner, notifications, sign up | Events list and search results, club page, my events, my clubs, profile and settings, club dashboard, create event, invitations, admin, about, terms, privacy |
+| Colours, fonts, corners, shadows | the `@theme` block in [`globals.css`](../../frontend/app/globals.css) |
+| Buttons, fields, headings, chips, page widths | [`components/ui/`](component-map.md#building-blocks-componentsui) |
+| The check that nothing else creeps in | [`design-system.test.ts`](../../frontend/app/__tests__/design-system.test.ts) |
 
-Pages in the right-hand column still follow
-[`../design-guidelines.md`](../design-guidelines.md). When one is redesigned,
-move it to the left-hand column here, and delete the old components nothing
-imports any more.
+Home, the event page, all clubs, the planner, notifications and sign up were
+drawn in design C. Every other page has the same look but keeps the layout it
+had, until it is drawn too: events list and search, club page, my events, my
+clubs, profile, dashboards, admin, every form, about and the legal pages.

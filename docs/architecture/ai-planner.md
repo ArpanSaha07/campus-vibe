@@ -87,7 +87,7 @@ planner is unavailable*.
   `error` frames are not. [`rules/contracts.md`](../../.claude/rules/contracts.md).
 - **Prompts are text files** under `backend/src/main/resources/prompts/`, filled
   by `PromptTemplateService`, which fails on a missing or unused value.
-- Visual rules: [`design-guidelines.md`](../design-guidelines.md) plus the
+- Visual rules: [`design-guidelines.md`](../frontend/design-guidelines.md) plus the
   approved design artifact linked from the frontend spec. The guidelines have no
   chat section yet.
 

@@ -40,7 +40,7 @@ campusvibe/
 ├── .githooks/     # pre-push runs verify.mjs. Per clone: git config core.hooksPath .githooks
 ├── .github/       # ci.yml gates merges; branch-checks.yml is the push loop; _*.yml reusable
 ├── docs/          # The knowledge base: STATUS.md · product.md · architecture/ · decisions/ ·
-│                  #   reviews/ · specs/ · TODO/ · bugs/ · design-guidelines.md
+│                  #   reviews/ · specs/ · TODO/ · bugs/ · frontend/
 └── .claude/       # This file and the Claude Code wiring: rules/ (path-scoped, auto-loaded) ·
                    #   skills/ · commands/ · settings.json (hooks)
 ```
@@ -68,7 +68,7 @@ campusvibe/
 | Pick up work, or check it was not already built | [`TODO/todo.md`](../docs/TODO/todo.md) is the queue — grep it, orient from `STATUS.md`; finished work is in [`TODO/tasks-completed.md`](../docs/TODO/tasks-completed.md) |
 | Fix or report a defect | [`bugs/bugs.md`](../docs/bugs/bugs.md) (open) · [`bugs/fixed_bugs.md`](../docs/bugs/fixed_bugs.md) (resolved, with the reasoning) — grep, never read whole |
 | Touch a migration, seed or role grant | [`skills/database-lifecycle/SKILL.md`](skills/database-lifecycle/SKILL.md) — **mandatory** |
-| Build or restyle UI | [`design-guidelines.md`](../docs/design-guidelines.md) — binding on all UI work |
+| Build or restyle UI | [`design-guidelines.md`](../docs/frontend/design-guidelines.md) — binding on all UI work |
 | Know what this unit of work agreed to | [`specs/`](../docs/specs/README.md) — one spec per feature, written by `/start` |
 | Run the app locally, or stop it | `node scripts/dev.mjs` (`--stop`, `--down`, `--jar` after Java changes) — [`docs/architecture/dev-script.md`](../docs/architecture/dev-script.md) says what each step does and what to do when one fails |
 | Onboard a teammate, or open a PR into `develop` | [`CONTRIBUTING.md`](../CONTRIBUTING.md) — the flow, the checks, the rules; `/open-pr` drafts the title and description |

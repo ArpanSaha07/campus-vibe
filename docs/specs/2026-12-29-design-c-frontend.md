@@ -6,6 +6,10 @@ Arpan asked for the plan and the build in one request and to review the result
 on a Vercel preview, so the code is written against this draft. It is approved
 by merging, not before.
 
+**Changed 2026-12-29, after the first preview.** Arpan asked for one consistent
+look on every page, declared once. The pages out of scope below keep their
+layout and behaviour but no longer their old colours, fonts and buttons.
+
 ## Goal
 
 The pages designed in direction C, *Dance Floor*, are live in the frontend and
@@ -16,18 +20,18 @@ notifications, Invite friends and the sign up prompt, on desktop and phone.
 
 - Pages with no design C version: the events list and search results, the club
   page, about and legal pages, my events, my clubs, profile, dashboards, admin,
-  and every create or edit form. They keep their look, under the new header.
+  and every create or edit form. They keep their layout, in the new look.
 - Backend code, contracts and migrations.
 - Data the API does not have. See *Waiting on the backend*.
 
 ## Decisions taken
 
 - Arpan: design C; the parts listed in the design brief; no change to
-  undesigned pages or backend; components grouped by page, shared ones apart;
+  the layout of undesigned pages or to the backend; components grouped by page, shared ones apart;
   a docs folder with the new guidelines and a component map.
-- Claude, easy to change: the new design system sits beside the old one until
-  the last page is redesigned
-  ([ADR-033](../decisions/ADR-033-new-design-system-beside-the-old.md),
+- Arpan, after the first preview: one design system on every page, and the old
+  one deleted
+  ([ADR-033](../decisions/ADR-033-one-design-system-on-every-page.md),
   Proposed).
 - Claude, easy to change: notifications are worked out from data the API already
   returns (upcoming plans, new events from followed clubs, pending invitations)
@@ -65,9 +69,9 @@ Each step leaves the site working.
 
 ## Files expected to change
 
-`frontend/app` outside `(protected)` pages, `frontend/public/night`,
+`frontend/app`, `frontend/public/night`,
 `docs/frontend/`, this spec, ADR-033, and the pointers in `docs/README.md`,
-`docs/design-guidelines.md`, `scripts/docs-map.json` and `rules/frontend.md`.
+`scripts/docs-map.json` and `rules/frontend.md`.
 
 ## Verification
 

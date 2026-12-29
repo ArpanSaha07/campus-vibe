@@ -126,7 +126,7 @@ a club's `official_email`, which had been unwritable since the column landed.
   important decision in this change.
 - **Binding elsewhere:**
   [`database-lifecycle/SKILL.md`](../../.claude/skills/database-lifecycle/SKILL.md) for
-  any further migration, [`design-guidelines.md`](../design-guidelines.md)
+  any further migration, [`design-guidelines.md`](../frontend/design-guidelines.md)
   for the dashboard UI, and `contracts/api-dto-fields.json` — two DTOs were
   added there and both test suites assert against it.
 - **Uploaded club media is served by the API, not by S3 directly.**
