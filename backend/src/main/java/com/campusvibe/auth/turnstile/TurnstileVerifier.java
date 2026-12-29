@@ -96,7 +96,7 @@ public class TurnstileVerifier {
         try (Socket socket = server.accept()) {
             socket.setSoTimeout((int) WARM_UP_TIMEOUT.toMillis());
             byte[] request = new byte[4096];
-            socket.getInputStream().read(request);
+            if (socket.getInputStream().read(request) == -1) return;
             String body = "{\"success\":false}";
             socket.getOutputStream().write(("HTTP/1.1 200 OK\r\n"
                     + "Content-Type: application/json\r\n"
