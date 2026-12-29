@@ -4,7 +4,7 @@ Finished work, moved out of [`todo.md`](todo.md) so the queue stays readable.
 Nothing here needs doing. It is kept because *what was already tried, and why it
 was done that way* is the expensive thing to rediscover.
 
-Last updated: **2026-12-28**
+Last updated: **2026-12-29**
 
 **Two halves, and they answer different questions:**
 
@@ -274,6 +274,14 @@ clubs into every environment it touched.
 
 ### Infrastructure & CI/CD
 
+- [x] **Infisical for local development** — **implemented and verified 2026-12-29**, feature branch `chore/infisical-local-dev`, based on `main` at `22d8a37`. Requested directly through the supplied guide; there was no matching open queue item to move. The [spec](../specs/2026-12-29-infisical-local-development.md) records the approved changes from root `/` to the existing `dev /backend` and `/frontend` folders and the separately authorized one-time local password rotation.
+
+  Startup now retrieves each folder once, validates the combined snapshot and gives every Compose call the same allowlisted environment. Old `.env` files and stale shell app overrides are ignored; `--check-secrets` and its `--env-only` alias write nothing. Help/stop/down stay offline. Maven receives no application snapshot, frontend receives only its existing settings, and Watch excludes secret-bearing env files. CI's ephemeral test `.env` and deployment contracts are unchanged.
+
+  **Verification:** 13 development-script checks passed, including native CLI JSON against a loopback dummy API and installed-Compose interpolation/guards with dummy values. Existing-volume startup and `--rebuild` succeeded; both HTTP URLs returned 200; frontend sync, backend jar restart, S3Mock bucket access, frontend secret-key isolation and approved Ctrl+C/restart passed. The local PostgreSQL role was aligned with Infisical using safely quoted values in memory; an incorrect password was rejected, the configured password accepted, and user/event row counts stayed unchanged. The loopback-trust trap became [BUG-076](../bugs/fixed_bugs.md#bug-076) and a CI/build rule.
+
+  **Boundary:** manual session/upload/integration acceptance, fresh-machine verification and old-file removal remain in the queue. No volumes were deleted, no shared Infisical values changed, and startup never rotates roles automatically. [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md) was accepted by Arpan; [implementation details](../architecture/dev-script.md).
+
 - [x] **P2** ~~Move the repository's PostgreSQL pins from 15 to 18~~ — **done 2026-12-28** ([`connecting-rds.md`](../architecture/connecting-rds.md) §6). Compose, `_database.yml` and the three Testcontainers pins now match RDS's major version. 260 unit and 351 integration tests pass on 18.7. Local data gets a new volume, `docker_db_data_pg18`, instead of `down -v`; the 15 volume is kept, and [`dev-script.md`](../architecture/dev-script.md#moving-local-data-from-postgresql-15) has the copy commands. Closes two P3 items with it: PostgreSQL 15's end of life, and Flyway's *not tested against PostgreSQL 18* warning, which Flyway 12.4 no longer logs.
 - [x] **P3** ~~Spring Boot 4 follow-ups~~ — **done 2026-12-28.** Never queued: found reviewing the migration. ADR-029 (option B) and ADR-030 accepted by Arpan. `PAYLOAD_TOO_LARGE` and Spring's `@NonNull` replaced in four files, so the backend compiles with no deprecation warning; `MediaUploadLimitIT` now also checks the 413 body. `dependabot.yml` ignores Boot minor and major bumps, after PR #101 offered 4.2.1 inside a grouped PR.
 - [x] **P1** ~~Migrate the backend to Spring Boot 4 before 2026-12-31~~ — **done 2026-12-27 on `feature/spring-boot-4`** ([spec](../specs/2026-12-27-spring-boot-4.md), [ADR-030](../decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md) Proposed). Boot 3.5.16 to 4.1.4, Jackson 2 to 3, Testcontainers 1 to 2. The Tomcat and Netty overrides and all three Trivy exceptions are gone. The one behaviour the compiler could not catch: a malformed provider chunk is no longer an `IOException`, fixed in `OpenAiLlmClient` with a test. 260 unit and 351 integration tests green; a 110-call comparison against the old jar matched on every status code; not yet deployed.
@@ -409,6 +417,14 @@ clubs into every environment it touched.
 ---
 
 ## Completed work log
+
+### Infisical local runtime injection — 2026-12-29
+
+Implemented and verified on a feature branch from `main`; the next PR still
+targets `develop`. The [infrastructure entry](#infrastructure--cicd) records the
+scope, checks and remaining manual acceptance. No Infisical queue item existed
+before the direct request, so none was silently removed. The wrap-up keeps the
+shared database/containers intact and the old secret file under Arpan's control.
 
 **2026-11-07 — production paused for cost, and the load balancer retired.**
 

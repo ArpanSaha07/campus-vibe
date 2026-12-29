@@ -110,9 +110,16 @@
     },
 
     "dev-script.md": {
-      "covers": "The one-command local start script: Docker, docker/.env generation, ports, the database password, the jar build, compose watch, --stop and --down",
+      "covers": "The one-command local start script: Infisical dev runtime injection, isolated Compose environment, Docker, ports, database credential checks, jar build, watch and offline teardown",
       "paths": [
-        "scripts/dev.mjs"
+        "scripts/dev.mjs",
+        "scripts/lib/dev-secrets.mjs",
+        "scripts/dev.test.mjs",
+        "scripts/dev-cli.test.mjs",
+        "scripts/dev-compose.test.mjs",
+        "scripts/test/dev-preload.mjs",
+        "docker/docker-compose.yml",
+        "docker/.env.example"
       ]
     },
 
@@ -282,12 +289,15 @@
       ]
     },
     "ci-and-build.md": {
-      "reason": "What gates what, the exhausted Tomcat lever, and the local/CI parity script",
+      "reason": "CI gates, local/CI parity, the Infisical local-only boundary and database password probes",
       "paths": [
         ".github/workflows/",
         ".github/actions/",
         ".githooks/",
         "scripts/verify.mjs",
+        "scripts/dev.mjs",
+        "scripts/lib/dev-secrets.mjs",
+        "docker/docker-compose.yml",
         "backend/pom.xml",
         ".trivyignore.yaml"
       ]
