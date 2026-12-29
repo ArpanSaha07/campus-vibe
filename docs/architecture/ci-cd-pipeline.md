@@ -640,8 +640,21 @@ and all CI/deployment authentication remain unchanged. Compose retains explicit
 per-service environment mappings, and its DB health probe now quotes the
 container's own user/database variables. The installed-Compose dummy test covers
 both local env-file suppression and the preserved CI file-based behavior.
-See [local startup](dev-script.md) and Proposed
+See [local startup](dev-script.md) and accepted
 [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md).
+
+**Production secret-source boundary, 2026-12-29 (existing configuration confirmed
+by Arpan).** Infisical `prod /backend` automatically syncs to encrypted AWS SSM
+Parameter Store parameters under `/campusvibe/prod/backend/<KEY>` in
+`ca-central-1`. Elastic Beanstalk maps parameter ARNs to environment variable
+names; the OIDC deployment workflow builds and deploys the jar, not secrets.
+The production frontend consumes the Infisical `prod /frontend` → Vercel
+Production Secret Sync through Vercel's ordinary deployment environment.
+Secret Sync updates the destination stores, not running application instances;
+when values change, redeploy/refresh EB (add ARN mappings for new keys) and
+redeploy Vercel as applicable. Neither workflow needs personal CLI login or
+production secret values. An automated refresh-on-sync workflow is not part of
+this implementation.
 
 In order:
 

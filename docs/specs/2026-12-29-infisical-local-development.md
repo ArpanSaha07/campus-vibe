@@ -14,8 +14,13 @@ secret file and the existing Docker, Maven, watch and readiness workflow.
 
 ## Out of scope
 
-CI/production authentication, application SDKs, application changes, credential
-migration, automatic login/rotation and deleting existing secret files.
+Changes to CI or production authentication/secret delivery, application SDKs,
+application changes, credential migration, automatic login/rotation and deleting
+existing secret files. This does not mean production lacks Infisical: the existing
+`prod /backend` → AWS SSM Parameter Store → Elastic Beanstalk and `prod /frontend`
+→ Vercel Production Secret Syncs are documented in
+[ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md). No
+production integration or workflow was implemented or changed by this unit.
 
 ## Decisions taken
 

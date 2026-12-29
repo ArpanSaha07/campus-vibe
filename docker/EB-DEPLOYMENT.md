@@ -6,8 +6,9 @@ source of the values differs:
 
 | Environment | Source |
 |---|---|
-| Local | `docker/.env` (gitignored), loaded by Compose |
-| Production | Elastic Beanstalk environment properties |
+| Local | Infisical Development `/backend`, native CLI → in-memory Docker Compose mapping |
+| Production | Infisical Production `/backend` → automatic AWS SSM Parameter Store Secret Sync → EB environment-secret ARN references |
+| CI | Ephemeral test-only values, independent of Infisical |
 
 No secret is committed, and no application code changes between environments.
 
@@ -15,8 +16,30 @@ No secret is committed, and no application code changes between environments.
 
 ## Environment properties to configure
 
-Set these under **Configuration → Updates, monitoring, and logging →
-Environment properties** in the EB console (or via `eb setenv`).
+**Current production setup (confirmed by Arpan 2026-12-29):** Infisical is the
+source of truth. Its AWS Parameter Store Secret Sync automatically writes
+encrypted parameters in `ca-central-1` under `/campusvibe/prod/backend/<KEY>`.
+The EB environment `CampusVibe-Backend-Prod` maps each required application
+variable to a parameter ARN, not a pasted value. The EB instance role must have scoped
+SSM read and any required KMS decrypt permissions. The app reads
+normal OS environment variables; it does not contact Infisical or need an SDK.
+
+To add a production variable, add it to Infisical `prod /backend`, verify the
+sync, then in **Elastic Beanstalk → Configuration → Updates, monitoring, and
+logging → Environment properties**, add its name with source **SSM Parameter
+Store** and the corresponding ARN, e.g.
+`arn:aws:ssm:ca-central-1:<account-id>:parameter/campusvibe/prod/backend/<KEY>`.
+Do not paste values into EB as plaintext properties. For an existing variable,
+change it in Infisical and wait for successful auto-sync; redeploy/refresh EB
+(`UpdateEnvironment` or `RestartAppServer`) so it reads the latest parameter
+value. Verify `/actuator/health` and affected features. New parameter names are
+not automatically added to EB. Coordinate rotation with the underlying service.
+
+The frontend is separate: `prod /frontend` automatically syncs to Vercel
+`campus-vibe` Production; redeploy Vercel for updated variables. Keep server-only
+credentials out of that folder and all `NEXT_PUBLIC_*` keys. See
+[ADR-034](../docs/decisions/ADR-034-local-secrets-through-native-infisical-cli.md)
+and [AWS environment-secret refresh documentation](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/AWSHowTo.secrets.env-vars.html).
 
 Step-by-step runbooks, with the order and the account as it stood on
 2026-09-12: `docs/architecture/connecting-elastic-beanstalk.md`, and
@@ -66,7 +89,7 @@ The application refuses to start without these.
 
 There is no S3 mock flag any more. The client is always real; setting
 `AWS_S3_ENDPOINT` points it at an S3-compatible store instead of AWS, which is
-what local development does with MinIO and production must never do (ADR-011).
+what local development does with S3Mock and production must never do (ADR-026).
 
 ### Never set
 
@@ -101,15 +124,19 @@ AWS Secrets Manager at the same time; do not reintroduce hardcoded values.
 2. **Set a hard monthly budget cap** on each project in the OpenAI dashboard.
    This is the only control that bounds the loss from a leaked key to a known
    amount — no amount of application code can do that.
-3. **Rotation** is a value change in the EB console plus a restart. No redeploy
-   and no code change, because the key is only ever read through
-   `OpenAiProperties`.
+3. **Rotation** is a value change in Infisical `prod /backend`, a confirmed
+   Parameter Store sync, and an EB redeploy/refresh. No application code change;
+   the key is read through `OpenAiProperties`. Coordinate revocation of the old
+   key after verification.
 
 ---
 
-## Future: AWS Secrets Manager
+## Alternative, not used: direct AWS Secrets Manager integration
 
-Environment properties are adequate at current scale. To migrate later, add
+The current SSM Parameter Store references are adequate at current scale.
+A separate, future architecture decision would be needed to change the
+production destination or retrieval mechanism. If direct Spring integration
+with AWS Secrets Manager were chosen, it could use
 `io.awspring.cloud:spring-cloud-aws-starter-secrets-manager` and put
 
 ```yaml

@@ -87,6 +87,18 @@ have **not been started**. Nothing of CampusVibe runs on AWS yet.
 > - SES.
 > - CI/CD.
 
+> **2026-12-29 — production secret management clarified by Arpan.**
+> Infisical `prod /backend` automatically syncs secrets to encrypted SSM
+> Parameter Store parameters in `ca-central-1` under `/campusvibe/prod/backend/`.
+> `CampusVibe-Backend-Prod` uses parameter ARN references, resolved as OS
+> environment variables, rather than plaintext environment properties. A sync
+> alone does not update running EB instances: redeploy/refresh after changes and
+> map new keys explicitly. The frontend uses `prod /frontend` → Vercel
+> Production Secret Sync, with a redeploy to apply updates. Details and security
+> boundaries: [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md)
+> and [EB properties](../../docker/EB-DEPLOYMENT.md). This is the existing
+> production setup, not a deployment performed by the local feature.
+
 Plan of record: [`CampusVibe_AWS_Deployment_Guide.md`](CampusVibe_AWS_Deployment_Guide.md).
 This document records what was actually built and where it departs from that plan.
 
@@ -300,7 +312,7 @@ above is evidence the *artifact* is sound; none of it is evidence about AWS.
 | Move to ECR with an immutable image tag per commit | The first time a deploy needs to be rolled back precisely, or when CI starts deploying | Nothing — Phase 6 work |
 | Layered Spring Boot image (`spring-boot-jarmode=tools`) so dependencies are a cached layer | Deploy upload time becomes annoying | Nothing |
 | Dedicated least-privilege database user | After the first successful production migration run | Requires `psql` reachability to a private RDS — a bastion or SSM session |
-| AWS Secrets Manager instead of EB environment properties | When more than one environment exists, or when rotation needs an audit trail | Nothing — the migration path is already written up in `docker/EB-DEPLOYMENT.md` |
+| Revisit secret delivery (current: Infisical → SSM Parameter Store → EB ARN references) | A need for a different sync destination or automated runtime refresh | An approved ADR; see `docker/EB-DEPLOYMENT.md` |
 
 ---
 

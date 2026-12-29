@@ -21,7 +21,11 @@ credentials and verify the running app before removing the old secret file.
   loading, validation and child-process environments.
 - The implementation scope and
   [spec](../specs/2026-12-29-infisical-local-development.md) require the native
-  CLI, only dev /backend and /frontend, no SDK/new service and no CI/production migration.
+  CLI, only dev /backend and /frontend, no SDK/new service and no changes to
+  CI or the already-configured production Infisical Secret Syncs. Production
+  uses `prod /backend` → SSM Parameter Store → Elastic Beanstalk and
+  `prod /frontend` → Vercel Production, not this local script. See
+  [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md#production-secret-delivery-existing-confirmed-by-arpan).
 - [`docker-compose.yml`](../../docker/docker-compose.yml) explicitly maps keys
   per service. Never replace those mappings with an export of every secret.
 - All worktrees share project `docker`, `campusvibe-*` containers,

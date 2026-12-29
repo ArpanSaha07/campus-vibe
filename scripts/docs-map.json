@@ -289,7 +289,7 @@
       ]
     },
     "ci-and-build.md": {
-      "reason": "CI gates, local/CI parity, the Infisical local-only boundary and database password probes",
+      "reason": "CI gates, local/CI parity, the local CLI versus production Infisical Secret Sync boundary and database password probes",
       "paths": [
         ".github/workflows/",
         ".github/actions/",

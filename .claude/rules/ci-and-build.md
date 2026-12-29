@@ -12,10 +12,15 @@ paths:
 
 # CI, hooks and the build
 
-- **Infisical runtime injection is local-only.** Reopen [ADR-034](../../docs/decisions/ADR-034-local-secrets-through-native-infisical-cli.md)
-  before adding it to CI/production, replacing the native CLI with SDK/machine
-  credentials, or expanding the approved folders and service keys. Keep CI's
-  ephemeral test `.env` and existing deployment contracts independent.
+- **Native Infisical CLI injection is local-only; Infisical is also the production
+  secret source via Secret Syncs.** `prod /backend` → AWS SSM Parameter Store → EB
+  ARN references; `prod /frontend` → Vercel Production. After a sync, redeploy or
+  refresh the affected platform; new EB keys need ARN mappings. Reopen
+  [ADR-034](../../docs/decisions/ADR-034-local-secrets-through-native-infisical-cli.md)
+  before adding Infisical to CI, replacing the local CLI with SDK/machine
+  credentials, changing production sync/refresh, or expanding the approved folders
+  and service keys. Keep CI's ephemeral test `.env` and deployment authentication
+  independent; never copy production values to CI or local development.
 
 - **A CVE in something Boot manages: bump the parent first, then override.**
   On Boot 4.1 the BOM manages fixed Tomcat, Netty and Spring Framework, so

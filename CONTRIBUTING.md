@@ -18,7 +18,9 @@ the rules are short because the repo checks most of them for you.
 
    Ask Arpan for a CampusVibe Infisical project invitation and the appropriate
    access to **dev /backend** and **dev /frontend**. Each teammate signs in with
-   their own Infisical account; no shared machine-identity credentials are needed.
+   their own Infisical account; no shared machine-identity credentials or
+   production access are needed. Production has separate Infisical Secret Syncs
+   to SSM Parameter Store → EB and Vercel; see [ADR-034](docs/decisions/ADR-034-local-secrets-through-native-infisical-cli.md).
 
    Install Node, Docker Desktop and the native Infisical CLI. On Windows:
 

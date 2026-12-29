@@ -194,10 +194,16 @@ Until this lands, every client uses the `https://` address explicitly.
 
 ## 4. Environment properties — Arpan · console
 
-**Decided 2026-09-12:** secrets live in environment properties for the first
-deployment; no Secrets Manager. **Elastic Beanstalk → Configuration → Updates,
-monitoring, and logging → Environment properties.** Every save restarts the
-application.
+**Updated 2026-12-29:** the initial 2026-09-12 plaintext environment-property
+approach has been replaced. Infisical `prod /backend` automatically syncs to
+encrypted AWS SSM Parameter Store parameters in `ca-central-1` under
+`/campusvibe/prod/backend/<KEY>`; the EB instance resolves ARN references using
+its role. In **Elastic Beanstalk → Configuration → Updates, monitoring, and
+logging → Environment properties**, map each application variable to its SSM
+Parameter Store ARN, not its value. Add new keys/mappings when needed; for
+existing secrets edit Infisical, wait for sync and redeploy/refresh EB. See
+[EB production runbook](../../docker/EB-DEPLOYMENT.md) and
+[ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md).
 
 **Required — the application refuses to start without these:**
 
@@ -295,10 +301,13 @@ curl -si -X OPTIONS $API/api/v1/clubs \
 
 ## 7. The frontend's side — Arpan · Vercel, not AWS
 
-- [ ] In the Vercel project, set `NEXT_PUBLIC_API_URL` and `API_INTERNAL_URL` to
-  `https://api.campusvibe-mcgill.com`. The `/media/**` rewrite resolves
-  `API_INTERNAL_URL` at request time (`frontend/next.config.ts`), so uploaded
-  images break without it. Vercel's configuration is recorded nowhere yet —
+- [x] Production configuration uses the automatic Infisical Secret Sync from
+  `prod /frontend` to Vercel project `campus-vibe`, Production (confirmed by
+  Arpan 2026-12-29). Maintain `NEXT_PUBLIC_API_URL` and `API_INTERNAL_URL` in
+  Infisical, targeting `https://api.campusvibe-mcgill.com`. The `/media/**`
+  rewrite resolves `API_INTERNAL_URL` at request time (`frontend/next.config.ts`),
+  so uploaded images break without it. Wait for the sync, then redeploy Vercel
+  to apply changes. Remaining Vercel build-setting documentation is tracked by
   [BUG-018](../bugs/bugs.md#bug-018).
 
 ---
@@ -306,7 +315,7 @@ curl -si -X OPTIONS $API/api/v1/clubs \
 ## Later — not needed to connect
 
 - [ ] Deploy from CI with GitHub OIDC and an ECR image per commit — guide §21–§22; no OIDC provider or ECR repository exists yet
-- [ ] Secrets Manager, when a second environment or a second person with AWS access appears — the move is configuration only
+- [ ] Revisit secret-refresh automation or alternative destinations only with an approved ADR; current Infisical → SSM Parameter Store → EB is in place
 - [ ] Revisit the instance size against measured memory
 
 ## Appendix — how this was read

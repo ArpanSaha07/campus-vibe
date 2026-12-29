@@ -45,7 +45,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 - **Local startup uses Infisical dev /backend and /frontend.** Old `.env` and shell app overrides are ignored; worktrees share the DB password. The probe must use hostname `db` to avoid loopback trust ([BUG-076](bugs/fixed_bugs.md#bug-076), [`ci-and-build.md`](../.claude/rules/ci-and-build.md)).
 - **Local PostgreSQL 18 data was preserved** in `docker_db_data_pg18` during the authorized password alignment. The old PG15 volume needs separate maintenance; never reset either to fix credentials ([notes](architecture/dev-script.md#moving-local-data-from-postgresql-15)).
 - **Plain `verify.mjs` ignores uncommitted work**; use `--all --full`. On this machine it crashes before the frontend build ([BUG-069](bugs/bugs.md#bug-069)).
-- **Elastic Beanstalk reads secrets only at start**: restart the app server after changing one. A wrong Turnstile secret turns sign-in by email off with a 503.
+- **Production:** Infisical → SSM → EB ARN refs; Infisical → Vercel. Redeploy after sync; map new EB keys ([ADR-034](decisions/ADR-034-local-secrets-through-native-infisical-cli.md)). Wrong Turnstile secret: email sign-in 503.
 - **Namecheap Mail Settings is on Custom MX**, so mailbox records are kept by hand ([list](architecture/connecting-ses.md)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
 - **The Instagram import needs a platform admin before its first run**, and never retries a failed publish ([checklist](TODO/todo-instagram-ingestion-cleanup.md)).
