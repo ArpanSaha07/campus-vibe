@@ -50,7 +50,7 @@ export function useTurnstile(containerRef: RefObject<HTMLDivElement | null>) {
         sitekey,
         appearance: "interaction-only",
         size: "flexible",
-        theme: "light",
+        theme: "dark",
         callback: settle,
         "error-callback": () => {
           settle(null);

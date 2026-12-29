@@ -83,7 +83,7 @@ export default function EventPhotoCard({
         </Heading>
         {size === "mini" ? (
           <p className="truncate text-base">
-            {place}, {event.price}
+            {[place, event.price].filter(Boolean).join(", ")}
           </p>
         ) : (
           <ul className="mt-1 flex flex-wrap gap-2">
@@ -94,7 +94,10 @@ export default function EventPhotoCard({
               <MapPin className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
               <span className="truncate">{place}</span>
             </li>
-            <li className={`${pill} flex-none bg-white font-bold text-night-900`}>{event.price}</li>
+            {/* An imported event may not say what it costs. */}
+            {event.price && (
+              <li className={`${pill} flex-none bg-white font-bold text-night-900`}>{event.price}</li>
+            )}
           </ul>
         )}
       </div>

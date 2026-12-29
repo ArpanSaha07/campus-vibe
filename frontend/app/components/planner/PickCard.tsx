@@ -74,7 +74,7 @@ export default function PickCard({ pick, index }: { pick: PlannerPick; index: nu
           className={`text-base font-semibold ${index % 2 === 0 ? "text-neon-yellow" : "text-neon-pink"} lg:text-neon-yellow`}
         >
           {eventWhen(event)}
-          <span className="lg:hidden">, {event.price}</span>
+          {event.price && <span className="lg:hidden">, {event.price}</span>}
         </p>
         <h3 className="font-display text-[17px] leading-tight font-bold lg:text-2xl lg:font-black">
           <Link href={`/events/${event.eventId}`} className={stretched}>
@@ -83,7 +83,7 @@ export default function PickCard({ pick, index }: { pick: PlannerPick; index: nu
         </h3>
         <p className="truncate text-sm text-haze-200 lg:text-[17px] lg:text-white">
           {place}
-          <span className="hidden lg:inline">, {event.price}</span>
+          {event.price && <span className="hidden lg:inline">, {event.price}</span>}
         </p>
         <p className="mt-1 text-sm text-haze-100 lg:hidden">{pick.reason}</p>
       </div>
