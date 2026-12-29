@@ -51,6 +51,9 @@ public class InstagramPublishService {
 
     private static final Logger log = LoggerFactory.getLogger(InstagramPublishService.class);
     private static final int MAX_EVENT_TAGS = 8;
+    /** The credit line that ended every imported description until 2026-12-29. */
+    private static final Pattern CREDIT_LINE =
+            Pattern.compile("(?:^|\\n)From @[A-Za-z0-9._]+'s Instagram (?:post|story)\\.\\s*\\z");
     private static final Pattern INSTAGRAM_HANDLE = Pattern.compile("instagram\\.com/([A-Za-z0-9._]{1,30})");
 
     private final InstagramEventCandidateRepository candidates;
@@ -108,7 +111,7 @@ public class InstagramPublishService {
 
         Event event = new Event();
         event.setTitle(c.getTitle());
-        event.setDescription(composeDescription(c, source, media));
+        event.setDescription(composeDescription(c));
         event.setDateTime(c.getDateTime());
         event.setEndTime(c.getEndTime());
         event.setLocation(c.getLocation());
@@ -153,7 +156,7 @@ public class InstagramPublishService {
             e.setCapacity(dup.getCapacity());
             changed = true;
         }
-        String description = e.getDescription() == null ? "" : e.getDescription();
+        String description = e.getDescription() == null ? "" : withoutCreditLine(e.getDescription());
         List<String> extra = new ArrayList<>();
         for (String h : dup.getHighlights()) {
             if (!description.toLowerCase(Locale.ROOT).contains(h.toLowerCase(Locale.ROOT))) extra.add(h);
@@ -162,12 +165,12 @@ public class InstagramPublishService {
             extra.add("Register: " + dup.getRegistrationUrl());
         }
         if (!extra.isEmpty()) {
-            int from = description.lastIndexOf("\nFrom @");
-            String head = from >= 0 ? description.substring(0, from).stripTrailing() : description.stripTrailing();
-            String tail = from >= 0 ? description.substring(from) : "";
-            StringBuilder sb = new StringBuilder(head).append("\n");
-            for (String x : extra) sb.append("• ").append(x).append("\n");
-            e.setDescription(sb.append(tail).toString());
+            StringBuilder sb = new StringBuilder(description.stripTrailing());
+            for (String x : extra) {
+                if (!sb.isEmpty()) sb.append("\n");
+                sb.append("• ").append(x);
+            }
+            e.setDescription(sb.toString());
             changed = true;
         }
         if (e.getImages().isEmpty()) {
@@ -177,6 +180,29 @@ public class InstagramPublishService {
             eventRepository.saveAndFlush(e);
             searchIndexService.indexEvent(e);
         }
+    }
+
+    /**
+     * Takes the old credit line off an event this import published.
+     *
+     * @return true when the description changed
+     */
+    @Transactional
+    public boolean removeCreditLine(Long eventId) {
+        Event e = eventRepository.findById(eventId).orElse(null);
+        if (e == null || e.getSourceUrl() == null || e.getDescription() == null) return false;
+        String text = withoutCreditLine(e.getDescription());
+        if (text.equals(e.getDescription())) return false;
+        e.setDescription(text.isEmpty() ? null : text);
+        // Flushed before indexing: the index write is JDBC (BUG-034).
+        searchIndexService.indexEvent(eventRepository.saveAndFlush(e));
+        return true;
+    }
+
+    /** The text without its closing credit line; text that has none comes back unchanged. */
+    static String withoutCreditLine(String description) {
+        Matcher m = CREDIT_LINE.matcher(description);
+        return m.find() ? description.substring(0, m.start()).stripTrailing() : description;
     }
 
     /**
@@ -340,11 +366,11 @@ public class InstagramPublishService {
     }
 
     /**
-     * The event page's description: the card sentence, the details, the facts
-     * as bullets, then where it came from. Plain text with line breaks, which
-     * the event page keeps.
+     * The event page's description: the card sentence, the details, then the
+     * facts as bullets. Plain text with line breaks, which the event page
+     * keeps. It does not say which account it came from (Arpan, 2026-12-29).
      */
-    static String composeDescription(InstagramEventCandidate c, InstagramSource source, InstagramStory media) {
+    static String composeDescription(InstagramEventCandidate c) {
         StringBuilder sb = new StringBuilder();
         if (c.getSummary() != null) sb.append(c.getSummary().strip()).append("\n\n");
         if (c.getDescription() != null && !c.getDescription().equals(c.getSummary())) {
@@ -362,9 +388,7 @@ public class InstagramPublishService {
             bullets.add("End time not announced; the one shown is an estimate");
         }
         for (String b : bullets) sb.append("• ").append(b).append("\n");
-        if (!bullets.isEmpty()) sb.append("\n");
-        sb.append("From @").append(source.getHandle()).append("'s Instagram ")
-                .append(media.getKind() == InstagramStory.Kind.POST ? "post" : "story").append(".");
-        return sb.toString();
+        String text = sb.toString().strip();
+        return text.isEmpty() ? null : text;
     }
 }

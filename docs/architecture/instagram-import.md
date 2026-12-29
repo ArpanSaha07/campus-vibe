@@ -105,6 +105,13 @@ comes from what Claude reads. `InstagramHostBackfill` ran the same check once ov
 candidates from before V44 and moved their published events (Arpan: move existing
 too); locally it moved 11 and created 10 host clubs.
 
+**A description does not name the account it came from** (Arpan, 2026-12-29). Until
+then each ended with a line such as From @handle's Instagram story. The import no
+longer writes it (`InstagramPublishService.composeDescription`), and
+`InstagramCreditLineBackfill` takes it off events already published, at startup, then
+finds nothing to do. It is not a migration because descriptions are content, and
+because the search embedding must be rebuilt with the text.
+
 `events.source_url` (V39) is the permanent link: the post, or for a story the post
 it reshared or the account profile. A story also keeps its own link and expiry;
 `Event.currentSourceUrl` returns the story while it is up. `EventDTO.sourceUrl`
