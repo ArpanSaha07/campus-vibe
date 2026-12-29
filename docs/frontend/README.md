@@ -20,7 +20,7 @@ Every page uses the same set since 2026-12-29
 | Buttons, fields, headings, chips, page widths | [`components/ui/`](component-map.md#building-blocks-componentsui) |
 | The check that nothing else creeps in | [`design-system.test.ts`](../../frontend/app/__tests__/design-system.test.ts) |
 
-Home, the event page, all clubs, the planner, notifications and sign up were
-drawn in design C. Every other page has the same look but keeps the layout it
+Home, the event page, all clubs, the planner, notifications, sign up, terms,
+privacy and the 404 page were drawn in design C. Every other page has the same look but keeps the layout it
 had, until it is drawn too: events list and search, club page, my events, my
-clubs, profile, dashboards, admin, every form, about and the legal pages.
+clubs, profile, dashboards, admin, every form and about.

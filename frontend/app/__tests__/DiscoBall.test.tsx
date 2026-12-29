@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import SpinningDiscoBall from "@/app/components/ui/SpinningDiscoBall";
+import DiscoBall from "@/app/components/ui/DiscoBall";
 import { drawDiscoBall } from "@/app/lib/disco-ball";
 
 jest.mock("@/app/lib/disco-ball", () => ({ drawDiscoBall: jest.fn() }));
@@ -48,9 +48,15 @@ afterEach(() => jest.restoreAllMocks());
 
 const timeOfLastFrame = () => draw.mock.lastCall![2];
 
-describe("SpinningDiscoBall", () => {
+describe("DiscoBall", () => {
+  it("stands still unless asked to spin", () => {
+    const { container } = render(<DiscoBall />);
+    expect(container.querySelector("img")).toBeInTheDocument();
+    expect(container.querySelector("canvas")).not.toBeInTheDocument();
+  });
+
   it("draws only on screen, and carries on from where it stopped", () => {
-    render(<SpinningDiscoBall />);
+    render(<DiscoBall spinning />);
     expect(frames.size).toBe(0);
 
     show(true);
@@ -68,7 +74,7 @@ describe("SpinningDiscoBall", () => {
 
   it("keeps the still ball under reduced motion", () => {
     motion.matches = true;
-    const { container } = render(<SpinningDiscoBall />);
+    const { container } = render(<DiscoBall spinning />);
     show(true);
     expect(frames.size).toBe(0);
     expect(container.querySelector("canvas")).not.toBeVisible();
@@ -76,7 +82,7 @@ describe("SpinningDiscoBall", () => {
   });
 
   it("stops when it is removed", () => {
-    const { unmount } = render(<SpinningDiscoBall />);
+    const { unmount } = render(<DiscoBall spinning />);
     show(true);
     unmount();
     expect(frames.size).toBe(0);
