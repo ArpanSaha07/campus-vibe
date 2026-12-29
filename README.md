@@ -13,6 +13,9 @@ A campus event platform to allow students to discover, get notified, plan and ke
 - **Roles** — regular user, club admin, admin, enforced server-side
 - **Local development** — Docker Compose with live reload, started with
   `node scripts/dev.mjs` (see [`CONTRIBUTING.md`](CONTRIBUTING.md))
+- **Secret management** — Infisical: native CLI for local Compose; production
+  Secret Syncs to AWS SSM Parameter Store → Elastic Beanstalk and to Vercel
+  Production. [Architecture decision](docs/decisions/ADR-034-local-secrets-through-native-infisical-cli.md)
 - **CI** — GitHub Actions: lint, type-check, Jest, build, JUnit unit and
   integration suites, Flyway migration checks, Docker stack boot, Trivy image
   scan and gitleaks secret scanning

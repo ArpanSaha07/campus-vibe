@@ -6,6 +6,7 @@ Last updated: **2026-12-29**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-076](#bug-076) | Medium | 2026-12-29 | A database credential probe inside the container could accept a wrong password through loopback trust; it now uses the same db network host as the backend |
 | [BUG-075](#bug-075) | Low | 2026-12-29 | The older pages showed the system font: the font variables sat on `<body>` while the tokens resolve on `<html>` |
 | [BUG-061](#bug-061) | Low | 2026-12-29 | The navbar logo was broken on every page: it named a file that is not in `public/` |
 | [BUG-067](#bug-067) | Medium | 2026-12-28 | A club-admin invitation could be claimed by whoever registered its address first. Every sign-in now proves the address |
@@ -64,6 +65,22 @@ Last updated: **2026-12-29**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-076
+
+**Found and fixed during Infisical implementation, before merge.** The first
+credential probe used `psql -h 127.0.0.1` inside PostgreSQL's container. The
+image's loopback trust rule let that succeed with a wrong password, so it did
+not prove the backend could log in. The normal startup check now uses `-h db`,
+matching the backend's service-network route, and `-X` ignores psql startup files.
+
+**Verification:** live maintenance proved a dummy wrong password was rejected,
+then the explicitly authorized local role rotation made the Infisical password
+work. Existing user/event row counts stayed unchanged. The mocked entry-point
+test rejects a probe that returns to loopback. No automatic rotation was added.
+See [`dev-script.md`](../architecture/dev-script.md).
 
 ---
 

@@ -12,6 +12,16 @@ paths:
 
 # CI, hooks and the build
 
+- **Native Infisical CLI injection is local-only; Infisical is also the production
+  secret source via Secret Syncs.** `prod /backend` → AWS SSM Parameter Store → EB
+  ARN references; `prod /frontend` → Vercel Production. After a sync, redeploy or
+  refresh the affected platform; new EB keys need ARN mappings. Reopen
+  [ADR-034](../../docs/decisions/ADR-034-local-secrets-through-native-infisical-cli.md)
+  before adding Infisical to CI, replacing the local CLI with SDK/machine
+  credentials, changing production sync/refresh, or expanding the approved folders
+  and service keys. Keep CI's ephemeral test `.env` and deployment authentication
+  independent; never copy production values to CI or local development.
+
 - **A CVE in something Boot manages: bump the parent first, then override.**
   On Boot 4.1 the BOM manages fixed Tomcat, Netty and Spring Framework, so
   `backend/pom.xml` carries no override. If an advisory lands before a 4.1.x
@@ -125,8 +135,13 @@ paths:
 - **PostgreSQL's major version is pinned in five places, and they move
   together with production's:** `docker-compose.yml`, `_database.yml`,
   `PostgresTestContainer`, `SearchIT` and `SearchRateLimitIT`. All are 18, as RDS
-  is. A new major needs a new compose volume name, repeated in `dev.mjs`, since
-  it cannot open the old files. (`connecting-rds.md` §6)
+  is. A new major needs a new Compose volume name and updated local recovery
+  documentation, since it cannot open the old files. (`connecting-rds.md` §6)
+- **Validate local DB credentials through hostname `db`, not container
+  loopback or `pg_isready`.** Loopback may use trust and accept any password;
+  the app connects over the service network. Keep values in quoted environment
+  references, capture probe output, and never restore automatic role rotation.
+  (BUG-020, BUG-076)
 - **`--no-verify` is not a workflow.** `0357b78` went around the pre-push hook
   and put a backend that did not compile onto `develop`; CI found it minutes
   later, and clearing it took three more commits. If a hook is red, stop and

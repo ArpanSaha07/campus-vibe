@@ -4,7 +4,12 @@
 **`main` is governed by the `Protect main` ruleset; the pipeline is a real merge
 gate** · **one workflow deploys the backend (`deploy-backend.yml`, since 2026-12-05, unproved on GitHub); Vercel deploys the frontend, outside them.**
 **Authors:** main session (pre-dates the agent team).
-**Code as of:** `04788e7` plus the uncommitted `deploy-backend.yml` — added 2026-12-05 with its own section under the file-by-file breakdown, the overview's CD sentence, the design-decisions row and improvement 8 rewritten; no other workflow changed. Before that, `e81df9e` — scheduled refresh 2026-12-03: re-read `ef35366..e81df9e` of the mapped paths, whose only change is the new `delete-staleness-branch.yml` (`cd45bda`), against its section under the file-by-file breakdown; the trigger, the merged-and-prefix-and-same-repo condition (`delete-staleness-branch.yml:33-36`), `contents: write`, the branch name through `env:` and the 422 handling (`:51-54`) match, and no other workflow, script or pin changed. Before that, `ef35366` — the Terraform checks ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md), [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md)), merged to `main` by PR #92, for the overview, the coarse-filtering exception, `ci.yml`, `branch-checks.yml`, `_terraform.yml` and `verify.mjs`, re-read 2026-11-30 at `7ec2397` plus the then-uncommitted checks, and re-checked the same day against the committed `5f8a937`, the only later commit to touch them: the `infra` filter, the job inside `ci-success`, the `branch-checks.yml` caller and `verify.mjs --terraform` match. Before that, `0edfd4b`, scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths, whose changes are the Instagram import's `anthropic-java` dependency in `backend/pom.xml`, five `INSTAGRAM_*`/`ANTHROPIC_API_KEY` variables in `docker-compose.yml` and `.env.example`, and `images.qualities` in `next.config.ts`, now a bullet in the image section; no workflow, build step, image or pin changed, and the variables, like the `OPENAI_*` ones, are enumerated nowhere here. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `bb49c9e..0f4e1df` of the mapped paths, whose only commit is the S3Mock swap `2815585` (`_backend.yml`, `_docker.yml`, `_database.yml`, `docker-compose.yml`, `.env.example`), against the BUG-063 note and the `_backend.yml` and `_docker.yml` sections; they match, and the note now records PR #85's green run. Before that, `bb49c9e` plus the S3Mock swap, re-read 2026-11-25. Before that, `750f250` plus the uncommitted knowledge-base move
+**Code as of:** `22d8a37`
+
+**Review scope, 2026-12-29:** the local Compose/CI secret-source boundary was
+reconciled with this unit; historical workflow descriptions were carried forward.
+
+Prior review history: `04788e7` plus the uncommitted `deploy-backend.yml` — added 2026-12-05 with its own section under the file-by-file breakdown, the overview's CD sentence, the design-decisions row and improvement 8 rewritten; no other workflow changed. Before that, `e81df9e` — scheduled refresh 2026-12-03: re-read `ef35366..e81df9e` of the mapped paths, whose only change is the new `delete-staleness-branch.yml` (`cd45bda`), against its section under the file-by-file breakdown; the trigger, the merged-and-prefix-and-same-repo condition (`delete-staleness-branch.yml:33-36`), `contents: write`, the branch name through `env:` and the 422 handling (`:51-54`) match, and no other workflow, script or pin changed. Before that, `ef35366` — the Terraform checks ([spec](../specs/2026-11-29-terraform-ci-fmt-validate.md), [ADR-027](../decisions/ADR-027-infrastructure-as-code-with-terraform.md)), merged to `main` by PR #92, for the overview, the coarse-filtering exception, `ci.yml`, `branch-checks.yml`, `_terraform.yml` and `verify.mjs`, re-read 2026-11-30 at `7ec2397` plus the then-uncommitted checks, and re-checked the same day against the committed `5f8a937`, the only later commit to touch them: the `infra` filter, the job inside `ci-success`, the `branch-checks.yml` caller and `verify.mjs --terraform` match. Before that, `0edfd4b`, scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths, whose changes are the Instagram import's `anthropic-java` dependency in `backend/pom.xml`, five `INSTAGRAM_*`/`ANTHROPIC_API_KEY` variables in `docker-compose.yml` and `.env.example`, and `images.qualities` in `next.config.ts`, now a bullet in the image section; no workflow, build step, image or pin changed, and the variables, like the `OPENAI_*` ones, are enumerated nowhere here. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `bb49c9e..0f4e1df` of the mapped paths, whose only commit is the S3Mock swap `2815585` (`_backend.yml`, `_docker.yml`, `_database.yml`, `docker-compose.yml`, `.env.example`), against the BUG-063 note and the `_backend.yml` and `_docker.yml` sections; they match, and the note now records PR #85's green run. Before that, `bb49c9e` plus the S3Mock swap, re-read 2026-11-25. Before that, `750f250` plus the uncommitted knowledge-base move
 ([ADR-025](../decisions/ADR-025-knowledge-base-lives-in-docs-claude-keeps-the-wiring.md)),
 re-stamped 2026-11-23 without a content change: `check-links.mjs` now scans
 `.claude/`, `docs/` and `CONTRIBUTING.md`, the checkers and CODEOWNERS read
@@ -626,6 +631,30 @@ omission could only fail on a pull request — PR #51
 The most expensive job, and the only place that exercises the Dockerfiles, the
 compose wiring and container-to-container networking. Affordable now that CI
 runs once per PR rather than on every push.
+
+**Local secret-source boundary, 2026-12-29.** Local startup now reads Infisical
+`dev /backend` and `/frontend` and disables `.env` loading for its own child
+processes (`scripts/lib/dev-secrets.mjs:104`, `scripts/dev.mjs:418`). This workflow
+still creates its independent ephemeral test `.env`; the missing-secret guards
+and all CI/deployment authentication remain unchanged. Compose retains explicit
+per-service environment mappings, and its DB health probe now quotes the
+container's own user/database variables. The installed-Compose dummy test covers
+both local env-file suppression and the preserved CI file-based behavior.
+See [local startup](dev-script.md) and accepted
+[ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md).
+
+**Production secret-source boundary, 2026-12-29 (existing configuration confirmed
+by Arpan).** Infisical `prod /backend` automatically syncs to encrypted AWS SSM
+Parameter Store parameters under `/campusvibe/prod/backend/<KEY>` in
+`ca-central-1`. Elastic Beanstalk maps parameter ARNs to environment variable
+names; the OIDC deployment workflow builds and deploys the jar, not secrets.
+The production frontend consumes the Infisical `prod /frontend` → Vercel
+Production Secret Sync through Vercel's ordinary deployment environment.
+Secret Sync updates the destination stores, not running application instances;
+when values change, redeploy/refresh EB (add ARN mappings for new keys) and
+redeploy Vercel as applicable. Neither workflow needs personal CLI login or
+production secret values. An automated refresh-on-sync workflow is not part of
+this implementation.
 
 In order:
 

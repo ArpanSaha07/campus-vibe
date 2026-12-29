@@ -101,26 +101,11 @@ The browser never knows the API key.
 
 # Local Development
 
-During local development, API keys will be stored in a local `.env` file.
-
-Example:
-
-```env
-OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxxxxxxxxxx
-```
-
-This file:
-
-- should exist only locally
-- should NEVER be committed to Git
-- should be included in `.gitignore`
-
-Example:
-
-```
-.env
-.env.local
-```
+API keys for local development are stored in Infisical `dev /backend`.
+`node scripts/dev.mjs` retrieves the approved development folders with the
+native CLI and passes a validated in-memory environment to Compose. No local
+secret-bearing `.env` is needed; keep `.env` and `.env.local` gitignored.
+Use development-only provider credentials. See [local startup](dev-script.md).
 
 Spring Boot should read the environment variable using configuration.
 
@@ -139,27 +124,19 @@ No API key should ever appear inside source code.
 
 # Production Deployment
 
-## Initial Deployment
+## Existing production secret delivery (confirmed 2026-12-29)
 
-CampusVibe will initially deploy using:
+- Backend → Infisical `prod /backend` automatically syncs to encrypted AWS
+  SSM Parameter Store parameters under `/campusvibe/prod/backend/` in
+  `ca-central-1`. Elastic Beanstalk resolves parameter ARN references as
+  environment variables, including `OPENAI_API_KEY`.
+- Frontend → Infisical `prod /frontend` automatically syncs to Vercel Production.
+  Never include LLM provider keys in that folder or in `NEXT_PUBLIC_*` variables.
+- Rotate production keys in Infisical, verify the sync and redeploy/refresh EB.
+  Newly added keys require an EB ARN mapping; frontend changes require a Vercel
+  redeploy. No Infisical SDK or application code change is necessary.
 
-- Frontend → Vercel
-- Backend → AWS Elastic Beanstalk
-
-When deployed:
-
-- the local `.env` file will no longer be used
-- Elastic Beanstalk Environment Variables will provide the API key
-
-Example:
-
-```
-Elastic Beanstalk
-
-Environment Variables
-
-OPENAI_API_KEY = sk-xxxxxxxx
-```
+See [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md).
 
 Spring Boot continues reading:
 
@@ -176,7 +153,7 @@ No application code changes are required.
 
 # Future Improvement
 
-As CampusVibe grows, migrate secrets from Elastic Beanstalk Environment Variables to AWS Secrets Manager.
+The existing production flow uses AWS SSM Parameter Store. A direct AWS Secrets Manager integration is an alternative future design, not required by ADR-034; revisit only with a separate decision.
 
 Recommended future architecture:
 
@@ -661,7 +638,7 @@ The frontend never communicates directly with OpenAI.
 ## Local Development
 
 ```
-.env
+Infisical dev /backend → native CLI → Docker Compose
 
 ↓
 
@@ -675,7 +652,11 @@ OpenAI
 ## Production
 
 ```
-Elastic Beanstalk Environment Variables
+Infisical prod /backend → AWS SSM Parameter Store (auto-sync)
+
+↓
+
+Elastic Beanstalk environment-secret ARN references
 
 ↓
 
@@ -711,10 +692,10 @@ LLM Provider
 CampusVibe will follow these principles:
 
 - Store the OpenAI API key only on the backend.
-- Use a local `.env` file during development.
+- Use native Infisical CLI injection during development, with no persistent `.env`.
 - Exclude `.env` from version control.
-- Store production secrets in AWS Elastic Beanstalk Environment Variables.
-- Consider migrating to AWS Secrets Manager as the application scales.
+- Store production secrets in Infisical and sync backend keys to SSM Parameter Store for EB ARN references; sync only frontend settings to Vercel Production.
+- Redeploy/refresh the affected platform after the destination sync succeeds.
 - Route all AI requests through the Spring Boot backend.
 - Build a centralized AI service layer to avoid duplicated logic.
 - Encapsulate provider-specific functionality behind an `LLMClient` abstraction.
