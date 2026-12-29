@@ -137,6 +137,29 @@ colour · `ghost` secondary · `outline` a link out, such as Google Calendar ·
 `lavender` the brand, such as the planner · `danger` removes something for good.
 For something that must look like a button and is not one, use `buttonClasses`.
 
+## Fields: one border, never two
+
+A field has a single border. Clicking it lights that same border in lavender,
+2px thick. There is never a second line around it, and nothing moves.
+
+| State | Border |
+|---|---|
+| At rest | One quiet line |
+| Clicked or reached by keyboard | The same line, lavender and 2px |
+| With an error | The same line, red |
+
+`globals.css` does this for every `input`, `select` and `textarea`, so a form
+writes no focus style of its own; `design-system.test.ts` fails if one does.
+When the edge belongs to a box around the input, such as a search box with an
+icon, the box gets `field-shell` and the input gets `focus-ring-inherit`:
+
+```tsx
+<label className="field-shell flex rounded-full bg-night-700 px-5">
+  <Search aria-hidden="true" />
+  <input className="focus-ring-inherit bg-transparent" />
+</label>
+```
+
 ## Logo
 
 The site logo is `frontend/public/campus-vibe-logo-lavender-pop.webp`: lavender
@@ -176,7 +199,8 @@ picture for events.
 ## Accessibility
 
 - Touch targets are at least 44px.
-- Focus is always visible, as a lavender ring.
+- Focus is always visible: a lavender ring around a button or a link, and a lit
+  border on a field.
 - The whole event card is one link, with its buttons above that link, never
   inside it.
 - Icon buttons have a name that says which event or club they act on.

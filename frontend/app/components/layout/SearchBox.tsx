@@ -96,7 +96,7 @@ export default function SearchBox({
   return (
     <div ref={containerRef} className={`relative text-white ${className}`}>
       <form onSubmit={goToResults} role="search">
-        <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-night-700 px-5 text-haze-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neon-lavender">
+        <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-night-700 px-5 text-haze-200 field-shell">
           <Search className="h-5 w-5 flex-none" aria-hidden="true" />
           <input
             type="text"

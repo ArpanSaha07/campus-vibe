@@ -24,7 +24,7 @@ export default function ClubDirectory({ sections }: { sections: ClubSection[] })
   return (
     <>
       <div className="flex flex-col gap-3 px-4 pt-3.5 lg:gap-4 lg:px-0 lg:pt-7">
-        <label className="flex h-[52px] cursor-text items-center gap-3.5 rounded-xl bg-night-700 px-[18px] text-haze-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neon-lavender lg:w-[460px]">
+        <label className="flex h-[52px] cursor-text items-center gap-3.5 rounded-xl bg-night-700 px-[18px] text-haze-200 field-shell lg:w-[460px]">
           <Search className="h-5 w-5 flex-none" aria-hidden="true" />
           <input
             type="text"

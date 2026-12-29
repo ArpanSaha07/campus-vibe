@@ -51,7 +51,7 @@ export default function PlannerBanner() {
         </h2>
         <form
           onSubmit={handleSubmit}
-          className="flex items-center gap-3 rounded-2xl bg-white p-2 pl-6 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-night-900"
+          className="flex items-center gap-3 rounded-2xl bg-white p-2 pl-6 field-shell [--field-focus:var(--color-night-900)]"
         >
           <input
             type="text"

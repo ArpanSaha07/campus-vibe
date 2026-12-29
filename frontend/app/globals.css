@@ -64,10 +64,31 @@ body {
   outline-offset: 2px;
 }
 
+/* A field has one border, never two. When it is clicked, that border itself is
+   lit: the outline is pulled in so it lies on top of the border instead of
+   around it. A field whose edge belongs to a wrapper, such as a search box with
+   an icon, puts `field-shell` on the wrapper and `focus-ring-inherit` on the
+   input. */
+:is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea):focus {
+  outline: 2px solid var(--color-neon-lavender);
+  outline-offset: -2px;
+}
+:is(input, select, textarea)[aria-invalid="true"]:focus {
+  outline-color: var(--color-neon-red);
+}
+/* `--field-focus` is for a shell on a lavender surface, where lavender is lost. */
+@utility field-shell {
+  &:has(:is(input, textarea):focus) {
+    outline: 2px solid var(--field-focus, var(--color-neon-lavender));
+    outline-offset: -2px;
+  }
+}
+
 /* Opt-out for a control whose wrapper draws the ring for it (e.g. an input sharing
    a pill with a button). Focus stays visible — it just moves to the wrapper.
-   Needed because the rule above is unlayered and so outranks `outline-none`. */
-.focus-ring-inherit:focus-visible {
+   Needed because the rules above are unlayered and so outrank `outline-none`;
+   the class is repeated to outrank the field rule's selector. */
+.focus-ring-inherit.focus-ring-inherit.focus-ring-inherit:focus {
   outline: none;
 }
 

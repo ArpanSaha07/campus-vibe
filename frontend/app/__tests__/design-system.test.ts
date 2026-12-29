@@ -46,6 +46,10 @@ describe("design system", () => {
     expect([...used].filter((color) => !declared.has(color))).toEqual([]);
   });
 
+  it("leaves a field's focus border to globals.css, so it never gets a second one", () => {
+    expect(offenders(/\bfocus(?:-within|-visible)?:(?:outline|ring|border)[\w-]*/g)).toEqual([]);
+  });
+
   it("uses only the two faces", () => {
     expect(
       offenders(

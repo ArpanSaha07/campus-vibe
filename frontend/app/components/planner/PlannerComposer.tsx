@@ -74,7 +74,7 @@ export default function PlannerComposer({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2.5">
-      <div className="flex items-end gap-2 rounded-2xl bg-white p-1.5 pl-[18px] text-night-900 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-neon-lavender lg:p-2.5 lg:pl-6">
+      <div className="flex items-end gap-2 rounded-2xl bg-white p-1.5 pl-[18px] text-night-900 field-shell lg:p-2.5 lg:pl-6">
         <label htmlFor="planner-composer" className="sr-only">
           Message the planner
         </label>
