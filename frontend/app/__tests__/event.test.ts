@@ -1,5 +1,7 @@
 import { ApiError } from "@/app/lib/api";
 import {
+  cancelRsvp,
+  rsvpToEvent,
   deleteEvent,
   deleteEventImage,
   setEventBanner,
@@ -188,5 +190,21 @@ describe("getEvent", () => {
       await expect(getEvent("12")).resolves.not.toBeNull();
       expect(mockApiFetch).toHaveBeenCalled();
     });
+  });
+});
+
+describe("rsvpToEvent / cancelRsvp", () => {
+  it("adds and removes the signed-in user's spot", async () => {
+    mockApiFetch.mockResolvedValue(undefined);
+    await rsvpToEvent("12");
+    expect(mockApiFetch).toHaveBeenLastCalledWith(
+      "/api/v1/users/me/rsvps",
+      expect.objectContaining({ method: "POST", auth: true, body: JSON.stringify({ eventId: "12" }) }),
+    );
+    await cancelRsvp("12");
+    expect(mockApiFetch).toHaveBeenLastCalledWith(
+      "/api/v1/users/me/rsvps/12",
+      expect.objectContaining({ method: "DELETE", auth: true }),
+    );
   });
 });

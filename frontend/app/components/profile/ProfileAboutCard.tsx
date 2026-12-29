@@ -1,4 +1,6 @@
 import type { UserProfile } from "@/app/types";
+import SectionTitle from "@/app/components/ui/SectionTitle";
+import Chip from "@/app/components/ui/Chip";
 
 /**
  * The bio and study details, or the prompt to write them.
@@ -34,11 +36,11 @@ export default function ProfileAboutCard({ profile }: { profile: UserProfile | n
   const hasStudies = studies.length > 0;
 
   return (
-    <section className="rounded-2xl border border-mist-200 bg-white p-6">
-      <h2 className="font-display text-2xl font-bold text-ink-900">About</h2>
+    <section className="rounded-card bg-night-800 p-6">
+      <SectionTitle size="md">About</SectionTitle>
 
       {!bio && !hasStudies ? (
-        <p className="mt-3 text-ink-600">
+        <p className="mt-3 text-haze-200">
           Nothing here yet. Add a bio and what you&apos;re studying, so the clubs you
           follow know who&apos;s turning up.
         </p>
@@ -47,9 +49,9 @@ export default function ProfileAboutCard({ profile }: { profile: UserProfile | n
           {/* whitespace-pre-line so the paragraph breaks someone typed survive.
               Without it a considered three-paragraph bio renders as one slab. */}
           {bio ? (
-            <p className="mt-3 whitespace-pre-line leading-relaxed text-ink-900">{bio}</p>
+            <p className="mt-3 whitespace-pre-line leading-relaxed text-white">{bio}</p>
           ) : (
-            <p className="mt-3 text-ink-600">No bio yet.</p>
+            <p className="mt-3 text-haze-200">No bio yet.</p>
           )}
 
           {hasStudies && (
@@ -57,17 +59,10 @@ export default function ProfileAboutCard({ profile }: { profile: UserProfile | n
                unrelated facts, and "list of 5 items" is the only thing that
                says where one ends and the next begins once the labels are
                gone. */
-            <ul className="mt-6 flex flex-wrap gap-2 border-t border-mist-200 pt-5">
+            <ul className="mt-6 flex flex-wrap gap-2 border-t border-night-500 pt-5">
               {studies.map((study) => (
-                <li
-                  key={study}
-                  /* Outlined in berry with no fill and no hover — these state
-                     something, they do nothing. A filled pill would read as a
-                     chip you can select, and a hover response would promise a
-                     click that never comes. */
-                  className="rounded-full border border-berry-500 px-4 py-2 text-xs font-semibold text-berry-500"
-                >
-                  {study}
+                <li key={study}>
+                  <Chip>{study}</Chip>
                 </li>
               ))}
             </ul>

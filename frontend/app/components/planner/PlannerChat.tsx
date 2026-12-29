@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
 import AssistantMessage from "@/app/components/planner/AssistantMessage";
 import PlannerComposer from "@/app/components/planner/PlannerComposer";
 import PlannerEmptyState from "@/app/components/planner/PlannerEmptyState";
+import PlannerTitle from "@/app/components/planner/PlannerTitle";
 import { usePlanner } from "@/app/components/planner/PlannerProvider";
-import Button from "@/app/components/ui/Button";
-import EmptyState from "@/app/components/ui/EmptyState";
 import { useAuthModal } from "@/app/lib/auth-modal-context";
 import { chatToEvict, PLANNER_PROMPT_KEY } from "@/app/lib/planner";
+
+const PLACEHOLDER = "Tell me when you're free";
 
 /**
  * The right-hand pane: a new chat, or the thread of an existing one, with the
@@ -21,7 +24,7 @@ export default function PlannerChat({
   initialPrompt = "",
 }: {
   conversationId: string | null;
-  /** From the homepage card, sent as the first message of a new chat. */
+  /** From the home page banner, sent as the first message of a new chat. */
   initialPrompt?: string;
 }) {
   const planner = usePlanner();
@@ -30,6 +33,8 @@ export default function PlannerChat({
   const router = useRouter();
   const [draft, setDraft] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  /** Asked by a guest who has just signed up; sent once their chats are ready. */
+  const [queued, setQueued] = useState<string | null>(null);
   const promptHandled = useRef(false);
   const threadEndRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +53,7 @@ export default function PlannerChat({
     if (stashed) setDraft(stashed);
   }, []);
 
-  // The homepage card's prompt is sent once, as soon as the planner is ready.
+  // The home page banner's prompt is sent once, as soon as the planner is ready.
   useEffect(() => {
     if (promptHandled.current || conversationId || !initialPrompt) return;
     if (status === "loading") return;
@@ -62,6 +67,14 @@ export default function PlannerChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, conversationId, initialPrompt, messagesLeft]);
 
+  useEffect(() => {
+    if (queued === null || status !== "ready") return;
+    setQueued(null);
+    void submit(queued);
+    // As above: submit reads current state, and clearing `queued` runs this once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queued, status]);
+
   const messageCount = thread?.messages.length ?? 0;
   const lastContentLength = thread?.messages[messageCount - 1]?.content.length ?? 0;
   useEffect(() => {
@@ -73,7 +86,9 @@ export default function PlannerChat({
     if (!trimmed) return;
     if (status === "guest") {
       sessionStorage.setItem(PLANNER_PROMPT_KEY, trimmed);
+      setDraft(trimmed);
       setNeedsSignIn(true);
+      askToSignUp(trimmed);
       return;
     }
     if (status !== "ready") return;
@@ -83,14 +98,19 @@ export default function PlannerChat({
     if (!accepted) setDraft(trimmed);
   }
 
+  function askToSignUp(text: string) {
+    openAuth("Sign up to plan your night", { onSignedIn: () => setQueued(text) });
+  }
+
   if (status === "loading") {
-    return <CenteredPane><p className="text-sm text-ink-600">Loading your chats…</p></CenteredPane>;
+    return <CenteredPane><p role="status" className="text-center text-[17px] text-haze-200">Loading your chats</p></CenteredPane>;
   }
 
   if (status === "unavailable") {
     return (
       <CenteredPane>
         <EmptyState
+          headingLevel="h1"
           title="The planner is unavailable"
           body="It could not be reached just now. Your chats are safe; try again in a few minutes."
           action={<Button onClick={reload}>Try again</Button>}
@@ -103,6 +123,7 @@ export default function PlannerChat({
     return (
       <CenteredPane>
         <EmptyState
+          headingLevel="h1"
           title="Sign in to see this chat"
           body="Planner chats are saved to your account."
           action={<Button onClick={() => openAuth("Sign in to see your planner chats")}>Sign in</Button>}
@@ -114,64 +135,55 @@ export default function PlannerChat({
   if (!conversationId) {
     const evict = status === "ready" ? chatToEvict(planner.conversations) : null;
     return (
-      <div className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto px-4 pt-8 pb-16 sm:px-6">
-        <PlannerEmptyState
-          evictTitle={evict ? evict.title || "New chat" : null}
-          onSuggestion={(prompt) => {
-            setDraft(prompt);
-            setNeedsSignIn(false);
-          }}
-          composer={
-            <PlannerComposer
-              value={draft}
-              onChange={(value) => {
-                setDraft(value);
-                setNeedsSignIn(false);
-              }}
-              onSubmit={submit}
-              sendDisabled={streaming}
-              messagesLeft={messagesLeft}
-              limit={usage?.limit}
-              placeholder="What would you like to plan?"
-            />
-          }
-          notice={
-            // Gated on status too: signing in from the modal leaves this page
-            // mounted, and the prompt to sign in must not outlive the reason for it.
-            needsSignIn && status === "guest" ? (
-              <div
-                role="status"
-                className="flex w-full flex-col items-center justify-center gap-3 rounded-xl border border-lavender-200 bg-white px-4 py-3 sm:flex-row"
-              >
-                <p className="text-sm text-ink-600">
-                  Sign in for suggestions built around your interests. Your message is kept.
-                </p>
-                <Button
-                  onClick={() => openAuth("Sign in for suggestions built around your interests")}
-                  className="shrink-0"
-                >
-                  Sign in
-                </Button>
-              </div>
-            ) : planner.newChatError ? (
-              <p role="alert" className="text-sm text-alert-600">
-                {planner.newChatError}
-              </p>
-            ) : null
-          }
-        />
-      </div>
+      <PlannerEmptyState
+        evictTitle={evict ? evict.title || "New chat" : null}
+        // One tap plans. Typing the same words first would add nothing.
+        onStarter={submit}
+        startersDisabled={streaming || messagesLeft === 0}
+        composer={
+          <PlannerComposer
+            value={draft}
+            onChange={(value) => {
+              setDraft(value);
+              setNeedsSignIn(false);
+            }}
+            onSubmit={submit}
+            sendDisabled={streaming}
+            messagesLeft={messagesLeft}
+            limit={usage?.limit}
+            placeholder={PLACEHOLDER}
+          />
+        }
+        notice={
+          // Gated on status too: signing in from the modal leaves this page
+          // mounted, and the prompt to sign in must not outlive the reason for it.
+          needsSignIn && status === "guest" ? (
+            <div
+              role="status"
+              className="flex w-full flex-col items-center gap-3 rounded-2xl bg-night-800 p-4 sm:flex-row sm:justify-between sm:pl-6"
+            >
+              <p className="text-[17px]">Sign up to get your plan. Your message is kept.</p>
+              <Button onClick={() => askToSignUp(draft)}>Sign up</Button>
+            </div>
+          ) : planner.newChatError ? (
+            <p role="alert" className="text-[17px] text-neon-red">
+              {planner.newChatError}
+            </p>
+          ) : null
+        }
+      />
     );
   }
 
   if (!thread || thread.status === "loading") {
-    return <CenteredPane><p className="text-sm text-ink-600">Loading this chat…</p></CenteredPane>;
+    return <CenteredPane><p role="status" className="text-center text-[17px] text-haze-200">Loading this chat</p></CenteredPane>;
   }
 
   if (thread.status === "missing") {
     return (
       <CenteredPane>
         <EmptyState
+          headingLevel="h1"
           title="This chat is gone"
           body="It was deleted, or it was your oldest chat and made room for a new one."
           action={<Button onClick={() => router.replace("/planner")}>Start a new chat</Button>}
@@ -184,6 +196,7 @@ export default function PlannerChat({
     return (
       <CenteredPane>
         <EmptyState
+          headingLevel="h1"
           title="This chat didn't load"
           body="Something went wrong on our side."
           action={<Button onClick={() => loadThread(conversationId)}>Try again</Button>}
@@ -197,15 +210,16 @@ export default function PlannerChat({
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[960px] flex-col gap-10 px-4 pt-5 pb-6 sm:px-6 sm:pt-10">
+        <div className="mx-auto flex w-full max-w-[848px] flex-col gap-6 px-4 pb-8 lg:gap-[22px] lg:px-6 lg:pt-1.5">
+          <PlannerTitle />
           {thread.messages.map((message) =>
             message.role === "user" ? (
-              <div
+              <p
                 key={message.id}
-                className="max-w-[min(560px,85%)] self-end whitespace-pre-wrap rounded-2xl bg-lavender-100 px-4 py-3 text-[15px] leading-normal text-ink-900"
+                className="max-w-[90%] self-end rounded-t-2xl rounded-br-[4px] rounded-bl-2xl bg-neon-lavender px-4 py-3 text-[17px] leading-snug font-medium break-words whitespace-pre-wrap text-night-900 lg:max-w-[600px] lg:px-5 lg:text-lg"
               >
                 {message.content}
-              </div>
+              </p>
             ) : (
               <AssistantMessage
                 key={message.id}
@@ -223,20 +237,19 @@ export default function PlannerChat({
           <div ref={threadEndRef} />
         </div>
       </div>
-      <div className="flex-shrink-0 border-t border-mist-200 bg-white px-3 pt-3 pb-4 sm:border-t-0 sm:px-6 sm:py-6">
-        <div className="mx-auto w-full max-w-[960px]">
-          <PlannerComposer
-            value={draft}
-            onChange={setDraft}
-            onSubmit={submit}
-            onStop={stop}
-            streaming={streamingId === conversationId}
-            sendDisabled={streaming}
-            messagesLeft={messagesLeft}
-            limit={usage?.limit}
-            placeholder="Ask a follow-up, or plan something new…"
-          />
-        </div>
+      {/* The extra room on a phone is for the disco ball, which stands above the tab bar. */}
+      <div className="mx-auto w-full max-w-[848px] flex-none px-4 pt-3 pb-12 lg:px-6 lg:pb-0">
+        <PlannerComposer
+          value={draft}
+          onChange={setDraft}
+          onSubmit={submit}
+          onStop={stop}
+          streaming={streamingId === conversationId}
+          sendDisabled={streaming}
+          messagesLeft={messagesLeft}
+          limit={usage?.limit}
+          placeholder={PLACEHOLDER}
+        />
       </div>
     </>
   );
@@ -244,7 +257,7 @@ export default function PlannerChat({
 
 function CenteredPane({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-10 sm:px-6">
+    <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto px-4 py-20 lg:px-6">
       <div className="w-full max-w-xl">{children}</div>
     </div>
   );

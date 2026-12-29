@@ -37,7 +37,7 @@ const title = (number: number) => SECTION_TITLES[number - 1];
 export default function PrivacyPolicyPage() {
   return (
     <LegalPage title="Privacy policy" lastUpdated={LAST_UPDATED}>
-      <p className="mt-6 text-ink-600 leading-relaxed">
+      <p className="mt-6 text-[17px] leading-relaxed text-haze-100">
         CampusVibe (“CampusVibe,” “we,” “us,” or “our”) respects your privacy. This Privacy Policy explains what
         information we collect, how we use it, and how we protect your information when you use the CampusVibe
         website and services.
@@ -131,9 +131,9 @@ export default function PrivacyPolicyPage() {
         </Section>
 
         <Section number={3} title={title(3)}>
-          <p className="rounded-2xl border border-lavender-200 bg-lavender-50 p-5">
+          <p className="rounded-card bg-night-700 p-5">
             CampusVibe does{" "}
-            <strong className="font-semibold text-lavender-800">
+            <strong className="font-semibold text-haze-100">
               not sell, rent, or share your personal information with advertisers or other third parties for
               marketing purposes
             </strong>
@@ -202,7 +202,7 @@ export default function PrivacyPolicyPage() {
               href="https://www.cloudflare.com/turnstile-privacy-policy/"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-lavender-600 hover:text-lavender-800"
+              className="text-neon-lavender underline underline-offset-4 hover:text-white"
             >
               Turnstile Privacy Addendum
             </a>

@@ -83,6 +83,22 @@ export function unsaveEvent(eventId: string): Promise<void> {
 	});
 }
 
+/** Says the signed-in user is going. */
+export async function rsvpToEvent(eventId: string): Promise<void> {
+	await apiFetch(`/api/v1/users/me/rsvps`, {
+		method: "POST",
+		body: JSON.stringify({ eventId }),
+		auth: true,
+	});
+}
+
+export function cancelRsvp(eventId: string): Promise<void> {
+	return apiFetch(`/api/v1/users/me/rsvps/${eventId}`, {
+		method: "DELETE",
+		auth: true,
+	});
+}
+
 /** What the create-event form collects. Mirrors the backend EventCreateRequest. */
 export interface NewEvent {
   title: string;

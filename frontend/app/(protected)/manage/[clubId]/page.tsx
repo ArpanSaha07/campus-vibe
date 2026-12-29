@@ -7,11 +7,12 @@ import { useAuth } from "@/app/lib/auth-context";
 import { isAdmin } from "@/app/lib/user";
 import { listEventsByClub } from "@/app/lib/event";
 import type { EventInstance, ManagedClub } from "@/app/types";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import StatTile from "@/app/components/ui/StatTile";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
-import EventCard from "@/app/components/event/EventCard";
+import EventGrid from "@/app/components/event/EventGrid";
+import { inputClasses } from "@/app/components/ui/FormField";
 import { hasEnded } from "@/app/lib/event-time";
 
 /**
@@ -69,7 +70,7 @@ export default function ClubOverviewPage({
   return (
     <div className="space-y-10">
       <section>
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-5">
           <StatTile
             label="Followers"
             value={club.followers}
@@ -88,22 +89,19 @@ export default function ClubOverviewPage({
         </div>
 
         {loadFailed && (
-          <p className="mt-4 text-sm text-alert-600">
+          <p className="mt-4 text-sm text-neon-red">
             Some of this club&apos;s data didn&apos;t load. Refresh to try again.
           </p>
         )}
       </section>
 
-      <section>
-        <SectionHeading
-          title="Next up"
-          subtitle="The events your followers are about to see."
-          moreHref={`/manage/${clubId}/events`}
-          moreLabel="All events"
-        />
+      <section className="flex flex-col gap-5">
+        <SectionTitle size="md" subtitle="The events your followers are about to see." moreHref={`/manage/${clubId}/events`} moreLabel="All events">
+Next up
+</SectionTitle>
 
         {events === null && (
-          <p className="font-mono text-sm text-ink-600">Loading events…</p>
+          <p className="text-sm text-haze-200">Loading events…</p>
         )}
 
         {events !== null && nextUp.length === 0 && (
@@ -115,11 +113,7 @@ export default function ClubOverviewPage({
         )}
 
         {nextUp.length > 0 && (
-          <div className="flex gap-6 overflow-x-auto pb-4">
-            {nextUp.slice(0, 4).map((event) => (
-              <EventCard key={event.eventId} event={event} />
-            ))}
-          </div>
+          <EventGrid events={nextUp.slice(0, 3)} />
         )}
       </section>
 
@@ -175,12 +169,12 @@ function OfficialEmailPanel({ clubId, club }: { clubId: string; club: ManagedClu
   }
 
   return (
-    <section className="rounded-2xl border border-mist-200 p-6">
+    <section className="rounded-card bg-night-800 p-6">
       <div className="flex items-start justify-between gap-4">
-        <h2 className="font-display text-xl font-bold text-ink-900">Official club email</h2>
+        <SectionTitle size="md">Official club email</SectionTitle>
         {platformAdmin && !editing && (
           <Button
-            variant="secondary"
+            tone="ghost"
             onClick={() => {
               setDraft(officialEmail ?? "");
               setEditing(true);
@@ -193,7 +187,7 @@ function OfficialEmailPanel({ clubId, club }: { clubId: string; club: ManagedClu
 
       {editing ? (
         <div className="mt-4">
-          <label htmlFor="officialEmail" className="block text-sm font-medium text-ink-900">
+          <label htmlFor="officialEmail" className="mb-2 block text-base font-semibold">
             Address
           </label>
           <input
@@ -203,19 +197,19 @@ function OfficialEmailPanel({ clubId, club }: { clubId: string; club: ManagedClu
             onChange={(e) => setDraft(e.target.value)}
             disabled={saving}
             placeholder="robotics@campus.com"
-            className="mt-1 w-full rounded-lg border border-mist-200 px-3 py-2 font-mono text-sm"
+            className={inputClasses}
           />
-          <p className="mt-2 text-xs text-ink-600">
+          <p className="mt-2 text-sm text-haze-200">
             Leave it empty to clear the address. Saving always marks it unverified — the
             club has to confirm it from that inbox, which is what makes it trustworthy.
           </p>
-          {error && <p className="mt-2 text-sm text-alert-600">{error}</p>}
+          {error && <p className="mt-2 text-sm text-neon-red">{error}</p>}
           <div className="mt-3 flex gap-2">
             <Button onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save"}
             </Button>
             <Button
-              variant="secondary"
+              tone="ghost"
               onClick={() => {
                 setEditing(false);
                 setError("");
@@ -228,22 +222,22 @@ function OfficialEmailPanel({ clubId, club }: { clubId: string; club: ManagedClu
         </div>
       ) : officialEmail ? (
         <>
-          <p className="mt-2 font-mono text-sm text-ink-900">{officialEmail}</p>
-          <p className="mt-2 text-sm text-ink-600">
+          <p className="mt-2 text-base font-semibold break-all">{officialEmail}</p>
+          <p className="mt-2 text-sm text-haze-200">
             {verified
               ? "Verified. Security notices about your club go here."
               : "Not verified yet, so it can't be used to confirm admin changes."}
           </p>
         </>
       ) : (
-        <p className="mt-2 text-sm text-ink-600">
+        <p className="mt-2 text-sm text-haze-200">
           Not set yet. This is your club&apos;s own address — the one that stays with the
           club as execs change — and it&apos;s where security notices go.
         </p>
       )}
 
       {!platformAdmin && (
-        <p className="mt-3 text-xs text-ink-600">
+        <p className="mt-3 text-sm text-haze-200">
           Only the CampusVibe team can set or change this, so it stays a reliable way to
           recover the club. Email us to have it updated.
         </p>

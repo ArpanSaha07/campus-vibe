@@ -1,5 +1,6 @@
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Shown when `page.tsx` calls notFound() for a slug no club has.
@@ -12,16 +13,17 @@ import Button from "@/app/components/ui/Button";
  */
 export default function ClubNotFound() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+    <Page width="site">
       <EmptyState
+        headingLevel="h1"
         title="Club not found"
         body="This club page doesn't exist — it may have been renamed or removed."
         action={
-          <Button href="/clubs" variant="secondary">
+          <Button href="/clubs">
             Browse all clubs
           </Button>
         }
       />
-    </div>
+    </Page>
   );
 }

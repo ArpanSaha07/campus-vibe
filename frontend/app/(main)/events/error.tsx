@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Failure boundary for the events listing.
@@ -26,12 +27,13 @@ export default function EventsError({
   }, [error]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <Page width="site">
       <EmptyState
+        headingLevel="h1"
         title="Events didn't load"
         body="Something went wrong on our end. Try again in a moment."
         action={<Button onClick={retry}>Try again</Button>}
       />
-    </div>
+    </Page>
   );
 }

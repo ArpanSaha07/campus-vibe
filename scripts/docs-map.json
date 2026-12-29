@@ -45,7 +45,7 @@
         "backend/src/main/resources/db/migrations/V44__add_instagram_candidate_host_handle.sql",
         "backend/src/main/resources/instagram/",
         "frontend/app/components/event/EventPoster.tsx",
-        "frontend/app/components/main-page/LiveEventSection.tsx",
+        "frontend/app/components/event/EventPhotoCard.tsx",
         "frontend/app/components/manage/ClubInstagramPanel.tsx",
         "frontend/app/components/admin/AdminInstagramImport.tsx",
         "frontend/app/lib/club-instagram.ts",
@@ -194,7 +194,7 @@
       "paths": [
         "backend/src/main/java/com/campusvibe/search/",
         "frontend/app/lib/search.ts",
-        "frontend/app/components/SearchBar.tsx"
+        "frontend/app/components/layout/SearchBox.tsx"
       ]
     },
 

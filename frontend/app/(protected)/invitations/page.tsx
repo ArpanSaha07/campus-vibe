@@ -12,10 +12,12 @@ import {
 } from "@/app/lib/club-admin-requests";
 import { parseApiError } from "@/app/lib/auth-errors";
 import type { ClubInvitation, OwnershipTransfer } from "@/app/types";
-import ClubLogo from "@/app/components/club/ClubLogo";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 import ClubRoleBadge from "@/app/components/manage/ClubRoleBadge";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Invitations waiting on the signed-in user.
@@ -39,12 +41,9 @@ export default function ClubInvitationsPage() {
   const nothingWaiting = invitations.length === 0 && ownershipTransfers.length === 0;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 lg:px-8 fade-up">
-      <p className="ticket-label text-lavender-600">Club invitations</p>
-      <h1 className="mt-1 font-display text-4xl font-bold text-ink-900">
-        Invitations for you
-      </h1>
-      <p className="mt-2 text-ink-600">
+    <Page width="reading">
+      <PageTitle>Invitations for you</PageTitle>
+      <p className="mt-2 text-haze-200">
         Clubs that have asked you to help run them, or to take them on entirely.
         Accepting adds the club to your dashboard; it changes nothing about your
         own account.
@@ -52,7 +51,7 @@ export default function ClubInvitationsPage() {
 
       <div className="mt-8">
         {!ready && (
-          <p className="font-mono text-sm text-ink-600">Loading your invitations…</p>
+          <p className="text-sm text-haze-200">Loading your invitations…</p>
         )}
 
         {ready && invitationsFailed && (
@@ -84,7 +83,7 @@ export default function ClubInvitationsPage() {
           </ul>
         )}
       </div>
-    </main>
+    </Page>
   );
 }
 
@@ -123,15 +122,15 @@ function InvitationCard({ invitation }: { invitation: ClubInvitation }) {
   }
 
   return (
-    <li className="rounded-2xl border border-mist-200 bg-white p-6">
+    <li className="rounded-card bg-night-800 p-6">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <ClubLogo name={invitation.clubName} logo={invitation.clubLogo} size="md" />
+          <InitialsTile name={invitation.clubName} image={invitation.clubLogo} className="h-16 w-16 text-xl" />
           <div className="min-w-0">
-            <p className="truncate font-display text-lg font-bold text-ink-900">
+            <p className="truncate font-display text-lg font-bold text-white">
               {invitation.clubName}
             </p>
-            <p className="mt-0.5 text-sm text-ink-600">
+            <p className="mt-0.5 text-sm text-haze-200">
               {invitation.invitedByName
                 ? `${invitation.invitedByName} invited you to help run this club.`
                 : "You've been invited to help run this club."}
@@ -144,13 +143,13 @@ function InvitationCard({ invitation }: { invitation: ClubInvitation }) {
           <Button onClick={accept} disabled={busy}>
             Accept
           </Button>
-          <Button variant="secondary" onClick={decline} disabled={busy}>
+          <Button tone="ghost" onClick={decline} disabled={busy}>
             Decline
           </Button>
         </div>
       </div>
 
-      {error && <p className="mt-4 text-sm text-berry-600">{error}</p>}
+      {error && <p className="mt-4 text-sm text-neon-red">{error}</p>}
     </li>
   );
 }
@@ -196,17 +195,17 @@ function OwnershipCard({ transfer }: { transfer: OwnershipTransfer }) {
   }
 
   return (
-    <li className="rounded-2xl border border-lavender-600/40 bg-lavender-50 p-6">
-      <span className="ticket-label text-lavender-600">Ownership offer</span>
+    <li className="rounded-card bg-night-800 p-6 ring-2 ring-neon-yellow ring-inset">
+      <span className="text-base font-semibold text-neon-yellow">Ownership offer</span>
 
       <div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <ClubLogo name={transfer.clubName} logo={transfer.clubLogo} size="md" />
+          <InitialsTile name={transfer.clubName} image={transfer.clubLogo} className="h-16 w-16 text-xl" />
           <div className="min-w-0">
-            <p className="truncate font-display text-lg font-bold text-ink-900">
+            <p className="truncate font-display text-lg font-bold text-white">
               {transfer.clubName}
             </p>
-            <p className="mt-0.5 text-sm text-ink-600">
+            <p className="mt-0.5 text-sm text-haze-200">
               {transfer.fromUserName} wants to make you the owner of this club.
             </p>
           </div>
@@ -216,13 +215,13 @@ function OwnershipCard({ transfer }: { transfer: OwnershipTransfer }) {
           <Button onClick={accept} disabled={busy}>
             Accept the club
           </Button>
-          <Button variant="secondary" onClick={decline} disabled={busy}>
+          <Button tone="ghost" onClick={decline} disabled={busy}>
             Decline
           </Button>
         </div>
       </div>
 
-      <p className="mt-4 border-t border-lavender-600/20 pt-4 text-sm text-ink-600">
+      <p className="mt-4 border-t border-night-500 pt-4 text-sm text-haze-200">
         As owner you manage the club page and its events, and you are the only
         person who can invite admins, remove them, and hand the club on.{" "}
         {transfer.outgoingBecomes === "CLUB_ADMIN"
@@ -230,7 +229,7 @@ function OwnershipCard({ transfer }: { transfer: OwnershipTransfer }) {
           : `${transfer.fromUserName} will leave the club when you accept.`}
       </p>
 
-      {error && <p className="mt-4 text-sm text-berry-600">{error}</p>}
+      {error && <p className="mt-4 text-sm text-neon-red">{error}</p>}
     </li>
   );
 }

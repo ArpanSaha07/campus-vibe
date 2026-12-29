@@ -13,10 +13,12 @@ import {
 import { parseApiError } from "@/app/lib/auth-errors";
 import type { ClubAdmin, OwnershipTransfer } from "@/app/types";
 import ClubRoleBadge from "@/app/components/manage/ClubRoleBadge";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
 import TransferOwnershipPanel from "@/app/components/manage/TransferOwnershipPanel";
+import { inputClasses } from "@/app/components/ui/FormField";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 
 /**
  * The club's management team, and — for the owner — the controls that change it.
@@ -73,15 +75,17 @@ export default function ClubAdminsPage({
 
   return (
     <div>
-      <SectionHeading
-        title="Administrators"
+      <SectionTitle
+        size="md"
         subtitle="Everyone who can manage this club. Each of them uses their own CampusVibe account."
-      />
+      >
+        Administrators
+      </SectionTitle>
 
       {viewerIsOwner && <InviteAdminForm clubId={clubId} onInvited={load} />}
 
       {admins === null && (
-        <p className="mt-6 font-mono text-sm text-ink-600">Loading the team…</p>
+        <p className="mt-6 text-sm text-haze-200">Loading the team…</p>
       )}
 
       {failed && (
@@ -117,12 +121,12 @@ export default function ClubAdminsPage({
         />
       )}
 
-      <div className="mt-8 flex gap-3 rounded-2xl border border-mist-200 bg-mist-100 p-5">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-lavender-600" aria-hidden="true" />
-        <div className="text-sm text-ink-600">
+      <div className="mt-8 flex gap-3 rounded-card bg-night-800 p-5">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-neon-lavender" aria-hidden="true" />
+        <div className="text-sm text-haze-200">
           {viewerIsOwner ? (
             <>
-              <p className="font-semibold text-ink-900">
+              <p className="font-semibold text-white">
                 {viaPlatformAdmin ? "You're here as platform staff" : "About your team"}
               </p>
               <p className="mt-1">
@@ -133,7 +137,7 @@ export default function ClubAdminsPage({
             </>
           ) : (
             <>
-              <p className="font-semibold text-ink-900">Who can change this list</p>
+              <p className="font-semibold text-white">Who can change this list</p>
               <p className="mt-1">
                 Only the club owner can add or remove admins, or hand over ownership.
                 You can manage the club page and its events like any other admin.
@@ -190,26 +194,24 @@ function AdminRow({
   }
 
   return (
-    <li className="rounded-2xl border border-mist-200 bg-white p-5">
+    <li className="rounded-card bg-night-800 p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lavender-100 font-display text-lg font-bold text-lavender-600">
-            {label.charAt(0).toUpperCase()}
-          </span>
+          <InitialsTile name={label} className="h-12 w-12 text-base" />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-ink-900">
+            <p className="truncate font-semibold text-white">
               {label}
-              {isYou && <span className="ml-2 font-normal text-ink-600">(you)</span>}
+              {isYou && <span className="ml-2 font-normal text-haze-200">(you)</span>}
             </p>
             {sublabel && (
-              <p className="truncate font-mono text-xs text-ink-600">{sublabel}</p>
+              <p className="truncate text-sm text-haze-200">{sublabel}</p>
             )}
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
           {pending && (
-            <span className="ticket-label rounded-full bg-[#F7E6EE] px-2.5 py-1 text-berry-600">
+            <span className="rounded-lg bg-neon-yellow px-2.5 py-1 text-sm leading-tight font-semibold text-night-900">
               Invite pending
             </span>
           )}
@@ -224,15 +226,15 @@ function AdminRow({
               aria-label={
                 pending ? `Cancel the invitation for ${label}` : `Remove ${label}`
               }
-              className="rounded-full p-2 text-ink-600 transition-colors hover:bg-berry-50 hover:text-berry-600 disabled:opacity-50"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-control bg-night-600 text-neon-red transition-colors hover:bg-neon-red hover:text-night-900 disabled:opacity-50"
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <Trash2 className="h-5 w-5" aria-hidden="true" />
             </button>
           )}
         </div>
       </div>
 
-      {error && <p className="mt-3 text-sm text-berry-600">{error}</p>}
+      {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
     </li>
   );
 }
@@ -281,12 +283,12 @@ function InviteAdminForm({
   return (
     <form
       onSubmit={submit}
-      className="mt-6 rounded-2xl border border-mist-200 bg-white p-5"
+      className="mt-6 rounded-card bg-night-800 p-5"
     >
-      <label htmlFor="invite-email" className="font-semibold text-ink-900">
+      <label htmlFor="invite-email" className="font-semibold text-white">
         Invite an admin
       </label>
-      <p className="mt-1 text-sm text-ink-600">
+      <p className="mt-1 text-sm text-haze-200">
         They&apos;ll get an email and choose whether to accept. If they&apos;re not on
         CampusVibe yet, they can sign up with this address and the invitation will be
         waiting.
@@ -300,7 +302,7 @@ function InviteAdminForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="name@university.edu"
-          className="h-10 w-full flex-1 rounded-full border border-mist-200 px-4 text-sm text-ink-900 outline-none placeholder:text-ink-600/60"
+          className={`${inputClasses} flex-1`}
         />
         <Button type="submit" disabled={sending}>
           <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -311,10 +313,10 @@ function InviteAdminForm({
       {/* aria-live so the outcome is announced; both messages share the region
           so a success never sits underneath a stale failure. */}
       <div aria-live="polite">
-        {error && <p className="mt-3 text-sm text-berry-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
         {sentTo && (
-          <p className="mt-3 text-sm text-ink-600">
-            Invitation sent to <span className="font-mono">{sentTo}</span>. They
+          <p className="mt-3 text-sm text-haze-200">
+            Invitation sent to <span>{sentTo}</span>. They
             aren&apos;t an admin until they accept.
           </p>
         )}

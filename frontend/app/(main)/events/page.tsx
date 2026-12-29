@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { listEvents } from "@/app/lib/event";
 import { searchClubs, searchEvents } from "@/app/lib/search";
 import EventGrid from "@/app/components/event/EventGrid";
-import ClubCard from "@/app/components/club/ClubCard";
+import ClubGrid from "@/app/components/club/ClubGrid";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import Page from "@/app/components/ui/Page";
+import PageTitle from "@/app/components/ui/PageTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { Club, EventInstance } from "@/app/types";
 
 // A Server Component. `?q=` arrives as the searchParams prop, so the list is
@@ -47,77 +50,54 @@ export default async function DiscoverEvents({
     events = await listEvents();
   }
 
-  const nothingFound = q && events.length === 0 && clubs.length === 0;
   const counts = [
     events.length > 0 && plural(events.length, "event"),
     clubs.length > 0 && plural(clubs.length, "club"),
   ].filter(Boolean);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 fade-up">
+    <Page width="site" className="flex flex-col gap-6 lg:gap-9">
       {q ? (
-        <>
-          <p className="ticket-label text-lavender-600">Search results</p>
-          <h1 className="font-display text-3xl font-bold text-ink-900 mt-1 mb-2">
-            &ldquo;{q}&rdquo;
-          </h1>
-          {counts.length > 0 && (
-            <p className="text-ink-600">{counts.join(" · ")} found, best matches first.</p>
-          )}
-        </>
+        <PageTitle
+          intro={counts.length > 0 ? `${counts.join(" and ")} found, best matches first.` : undefined}
+        >
+          Results for &ldquo;{q}&rdquo;
+        </PageTitle>
       ) : (
-        <>
-          <p className="ticket-label text-lavender-600">This week and beyond</p>
-          <h1 className="font-display text-3xl font-bold text-ink-900 mt-1 mb-2">
-            Discover events
-          </h1>
-          <p className="text-ink-600">Explore upcoming events on campus and join the fun.</p>
-        </>
+        <PageTitle intro="Explore upcoming events on campus and join the fun.">
+          Discover events
+        </PageTitle>
       )}
 
-      {nothingFound && (
-        <div className="mt-8">
-          <EmptyState
-            title={`Nothing matches "${q}"`}
-            body="Try different words — search understands meaning, not just exact matches."
-            action={
-              <Button href="/events" variant="secondary">
-                Browse all events
-              </Button>
-            }
-          />
-        </div>
+      {q && events.length === 0 && clubs.length === 0 && (
+        <EmptyState
+          title={`Nothing matches "${q}"`}
+          body="Try different words. Search understands meaning, not just exact matches."
+          action={<Button href="/events">Browse all events</Button>}
+        />
       )}
 
-      {events.length === 0 && !q && (
-        <div className="mt-8">
-          <EmptyState
-            title="No events yet"
-            body="Follow your favorite clubs to get notified about upcoming events."
-            action={<Button href="/clubs">Browse clubs</Button>}
-          />
-        </div>
+      {!q && events.length === 0 && (
+        <EmptyState
+          title="No events yet"
+          body="Follow your favorite clubs to get notified about upcoming events."
+          action={<Button href="/clubs">Browse clubs</Button>}
+        />
       )}
 
       {events.length > 0 && (
-        <section aria-label="Event results" className={q ? "mt-8" : undefined}>
-          {q && <h2 className="font-display text-xl font-bold text-ink-900 mb-3">Events</h2>}
-          <EventGrid events={events} />
+        <section aria-label="Event results" className="flex flex-col gap-5">
+          {q && <SectionTitle>Events</SectionTitle>}
+          <EventGrid events={events} headingLevel={q ? "h3" : "h2"} />
         </section>
       )}
 
       {clubs.length > 0 && (
-        <section aria-label="Club results" className="mt-10">
-          <h2 className="font-display text-xl font-bold text-ink-900 mb-3">Clubs</h2>
-          {/* The /clubs page's grid rather than ClubGrid: ClubGrid's auto-fit
-              columns collapsed to one narrow column here. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 justify-items-center">
-            {clubs.map((club) => (
-              <ClubCard key={club.clubId} club={club} />
-            ))}
-          </div>
+        <section aria-label="Club results" className="flex flex-col gap-5">
+          <SectionTitle>Clubs</SectionTitle>
+          <ClubGrid clubs={clubs} />
         </section>
       )}
-    </div>
+    </Page>
   );
 }

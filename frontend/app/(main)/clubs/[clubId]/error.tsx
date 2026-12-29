@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Shown when loading a club fails for a reason that is not "it doesn't exist" —
@@ -27,12 +28,13 @@ export default function ClubError({
   }, [error]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+    <Page width="site">
       <EmptyState
+        headingLevel="h1"
         title="Couldn't load this club"
         body="Something went wrong on our end. The club is still there — try again."
         action={<Button onClick={retry}>Try again</Button>}
       />
-    </div>
+    </Page>
   );
 }

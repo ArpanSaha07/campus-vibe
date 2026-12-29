@@ -1,28 +1,27 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Bricolage_Grotesque, Figtree, Spline_Sans_Mono } from "next/font/google";
+import { Outfit, Unbounded } from "next/font/google";
 import "@/app/globals.css";
 import type { RootLayoutProps } from "@/app/types";
 import { GoogleProvider } from "./components/auth-components/GoogleProvider";
 import AuthModal from "./components/auth-components/AuthModal";
 import AuthModalUrlTrigger from "./components/auth-components/AuthModalUrlTrigger";
 import { AuthProvider } from "./lib/auth-context";
+import { RETURNING_KEY } from "./lib/returning";
 import { AuthModalProvider } from "./lib/auth-modal-context";
 import { FollowedClubsProvider } from "./lib/followed-clubs-context";
 import { ManagedClubsProvider } from "./lib/managed-clubs-context";
+import { MyEventsProvider } from "./lib/my-events-context";
+import { NotificationsProvider } from "./lib/notifications-context";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+// The only two faces on the site: Unbounded for names and headings, Outfit for the rest.
+const unbounded = Unbounded({
+  variable: "--font-unbounded",
   subsets: ["latin"],
 });
 
-const figtree = Figtree({
-  variable: "--font-figtree",
-  subsets: ["latin"],
-});
-
-const splineMono = Spline_Sans_Mono({
-  variable: "--font-spline-mono",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
 });
 
@@ -31,14 +30,24 @@ export const metadata: Metadata = {
   description: "Never miss out on your favorite campus events again!"
 };
 
+// Runs before the first paint, which no component can: marks a browser that was
+// signed in last time, so the header can wait rather than flash Sign in.
+const MARK_RETURNING = `try{if(localStorage.getItem("${RETURNING_KEY}"))document.documentElement.dataset.returning=""}catch{}`;
+
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the script below adds an attribute React did not render.
+    <html
+      lang="en"
+      className={`${unbounded.variable} ${outfit.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <meta name="keywords" content="campus events, college events, university events, student events, event management, campus activities, student life, event discovery, event planning" />
+        <script dangerouslySetInnerHTML={{ __html: MARK_RETURNING }} />
       </head>
 
-      <body className={`${bricolage.variable} ${figtree.variable} ${splineMono.variable} antialiased min-h-screen flex flex-col`}>
+      <body className="flex min-h-screen flex-col antialiased">
         <GoogleProvider>
           <AuthProvider>
             {/* Mounted once here, so any trigger anywhere can raise the auth
@@ -53,7 +62,10 @@ export default function RootLayout({ children }: RootLayoutProps) {
                     (protected) because the navbar renders on every route and
                     needs it to decide whether to show a Manage link at all. */}
                 <ManagedClubsProvider>
-                  {children}
+                  {/* Hearts and spots, and the notifications worked out from them. */}
+                  <MyEventsProvider>
+                    <NotificationsProvider>{children}</NotificationsProvider>
+                  </MyEventsProvider>
                   <AuthModal />
                   {/* Suspense because it reads useSearchParams: without a boundary
                       here, every prerendered route above it would fall back to

@@ -1,14 +1,18 @@
-import { Club } from "@/app/types";
-import ClubCard from "@/app/components/club/ClubCard";
+import ClubManageLink from "@/app/components/club/ClubManageLink";
+import ClubTile from "@/app/components/club/ClubTile";
+import type { Club } from "@/app/types";
 
+/** Any plain list of clubs: rows on a phone, four cards across from lg up. */
 export default function ClubGrid({ clubs }: { clubs: Club[] }) {
-    return (
-        <div className="grid gap-4 p-2 justify-center grid-cols-[repeat(auto-fit,minmax(230px,1fr))]">
-            {clubs.map((club) => (
-                <div key={club.clubId} className="">
-                    <ClubCard club={club} />
-                </div>
-            ))}
-        </div>
-    );
+  return (
+    <div className="grid gap-2 lg:grid-cols-4 lg:gap-5">
+      {clubs.map((club) => (
+        <ClubTile
+          key={club.clubId}
+          club={club}
+          action={<ClubManageLink clubId={club.clubId} name={club.name} />}
+        />
+      ))}
+    </div>
+  );
 }

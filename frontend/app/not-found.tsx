@@ -1,8 +1,20 @@
+import SiteShell from "@/app/components/layout/SiteShell";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import Page from "@/app/components/ui/Page";
+
+/** For an address that matches no page at all, so it brings its own header and footer. */
 export default function PageNotFound() {
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-gray-100">
-      <h1 className="text-[150px] text-gray-800 mb-2">404</h1>
-      <p className="text-3xl font-semibold text-gray-800 uppercase mx-6">The page you are looking for doesn&apos;t exist.</p>
-    </div>
+    <SiteShell>
+      <Page width="site">
+        <EmptyState
+          headingLevel="h1"
+          title="There is no page here"
+          body="The link may be old, or have a typo in it."
+          action={<Button href="/events">See what is on</Button>}
+        />
+      </Page>
+    </SiteShell>
   );
 }

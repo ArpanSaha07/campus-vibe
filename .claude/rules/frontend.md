@@ -12,9 +12,14 @@ paths:
 - **This is not the Next.js in your training data.** Read
   `node_modules/next/dist/docs/` before relying on a remembered API shape;
   `frontend/AGENTS.md` says the same thing and is the local authority.
-- **[`design-guidelines.md`](../../docs/design-guidelines.md) is binding on all UI
-  work.** For a brand-new surface, use `/frontend-design` on top of it, never
-  instead of it.
+- **One design system, declared once** (ADR-033, Proposed). Colours, fonts,
+  corners and shadows come from `@theme` in `globals.css`, basic elements from
+  `components/ui/`. No stock Tailwind colour, raw hex or hand-made button:
+  `design-system.test.ts` fails on them.
+  [The guidelines](../../docs/frontend/design-guidelines.md) are binding on all
+  UI work; for a brand-new surface, use `/frontend-design` on top, never
+  instead. Update the [component map](../../docs/frontend/component-map.md) when
+  you add, move or delete a component.
 - **Every backend call goes through `apiFetch`** (`app/lib/api.tsx`). The three
   data paths, the cache tags and the error-status mapping are in
   [`api-and-caching.md`](../../docs/architecture/api-and-caching.md). **Per-user
@@ -33,7 +38,7 @@ paths:
 - **The access token lives in memory, in `lib/session.ts`, and nowhere else.**
   Never write it, or any credential, to `localStorage`. A Server Component
   cannot know who is signed in; needing that reopens ADR-032.
-- **Reuse before adding** — `ClubEventTabButtons`, `ProtectedRoute`.
+- **Reuse before adding** — `components/ui/`, `ClubEventTabButtons`, `ProtectedRoute`.
 - **CSP headers are enforced** (`next.config.ts`). Inline scripts break them,
   and `unsafe-eval` is allowed in development only.
 - **Never hand `next/image` a value that is not a root-relative path or an
@@ -67,7 +72,8 @@ paths:
   page collapses to whatever its text needs. It bit the event page once
   (`events/[eventId]/page.tsx:134` carries the note) and the club page again on
   2026-09-16, where a nested container had been supplying the width until it was
-  removed. A page that suddenly renders in a narrow centred column is this.
+  removed. A page that suddenly renders in a narrow centred column is this;
+  `ui/Page` already does it.
 - **`next/image` needs a `remotePatterns` entry for any absolute host**, and
   Next 16 refuses outright to optimize an upstream image on a private IP — which
   local development always is. Same-origin paths behind the `/media/**` rewrite
@@ -99,10 +105,6 @@ paths:
   runs, so the validator never runs and its message beside the field is never
   written. `FormField` already refuses to set `required` for this reason
   (`FormField.tsx:60-63`); the attribute one level up was missed. (BUG-049)
-- **`.ticket-label` uppercases.** It is for printed labels — `DATE`, `URL`,
-  `REQUIRED` — never for a literal value: it rendered a club slug as
-  `QUANTUM-COMPUTING-SOCIETY` in a URL preview. Use `font-mono` alone for
-  values.
 - **A stale Turbopack dev bundle lies about the source.** It reported `Module
   not found` for a file present on disk and in `HEAD`, and `onSuccess is not a
   function` for a hook whose signature had changed — both while `npx tsc
@@ -118,7 +120,7 @@ paths:
   `next.config.ts` as well. (BUG-056, ADR-016)
 - **Every DTO carrying a stored key goes through an adapter, not only
   `ClubDTO`.** `ManagedClubDTO.logo` is the same S3 key, and the managed-club
-  reads returned it raw, so `ClubLogo` refused it and an uploaded logo never
+  reads returned it raw, so the logo tile refused it and an uploaded logo never
   showed in the dashboard. `toManagedClub` maps it. (BUG-055)
 - **Never reach into a third-party widget’s DOM.** `GoogleAuthButton` rendered
   Google’s real button into a hidden box and forwarded clicks to it by finding
@@ -137,6 +139,11 @@ paths:
   `@media (hover: hover)`, which a phone never matches, and the invisible
   control is still tappable. Show by default and hide only where hovering is
   possible: `opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100
-  focus-within:opacity-100`, as `EventCard.tsx:49` does. Never key it on a width
-  breakpoint or the user agent: a wide tablet cannot hover either. Still armed
-  in `ManageClubPill.tsx:44` and `ConversationSidebar.tsx:135`. (BUG-062)
+  focus-within:opacity-100`. Never key it on a width
+  breakpoint or the user agent: a wide tablet cannot hover either. (BUG-062)
+- **`next/font` variables go on `<html>`, not `<body>`.** `@theme` is resolved
+  on `<html>`, so a font token whose variable is set lower comes out empty and
+  the text silently falls back to the system font. (BUG-075)
+- **`toEventInstance` never returns an event without a picture**: it puts in
+  `FALLBACK_EVENT_IMAGE`, so `images.length > 0` is always true. Compare with
+  the fallback to ask whether a club added a photo, as `heroEvents` does.

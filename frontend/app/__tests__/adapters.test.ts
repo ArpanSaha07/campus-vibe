@@ -150,7 +150,7 @@ describe("toManagedClub", () => {
     officialEmailVerified: false,
   };
 
-  // The managed-club reads used to hand ClubLogo the raw S3 key, which it
+  // The managed-club reads used to hand the logo tile the raw S3 key, which it
   // refuses, so an uploaded logo never showed in the dashboard header.
   it("turns a stored logo key into the same versioned media path as the club page", () => {
     const key = "clubs/chess-club/logos/abc.png";
@@ -197,9 +197,9 @@ describe("toClub", () => {
     expect(toClub({ ...apiClub, socialLinks: null }).socialLinks).toEqual({ email: "" });
   });
 
-  // Empty rather than a placeholder image: <ClubLogo> reads this as "no logo"
+  // Empty rather than a placeholder image: <InitialsTile> reads this as "no logo"
   // and renders the club's initial instead.
-  it("leaves a missing logo empty for ClubLogo to fall back on", () => {
+  it("leaves a missing logo empty for InitialsTile to fall back on", () => {
     expect(toClub(apiClub).logo).toBe("");
   });
 

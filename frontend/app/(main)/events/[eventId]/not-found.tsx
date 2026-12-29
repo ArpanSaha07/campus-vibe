@@ -1,5 +1,7 @@
-import EmptyState from "@/app/components/ui/EmptyState";
+import BackButton from "@/app/components/ui/BackButton";
 import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Shown when page.tsx calls notFound() for an id no event has — including an id
@@ -11,16 +13,16 @@ import Button from "@/app/components/ui/Button";
  */
 export default function EventNotFound() {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+    <Page className="px-4 pt-4 pb-10 lg:px-12 lg:py-20">
+      <BackButton className="mb-4 h-11 w-11 bg-night-600 lg:hidden" />
       <EmptyState
+        headingLevel="h1"
         title="Event not found"
-        body="This event doesn't exist — it may have been cancelled or removed."
+        body="It may have been cancelled or removed."
         action={
-          <Button href="/events" variant="secondary">
-            Browse all events
-          </Button>
+          <Button href="/events">See all events</Button>
         }
       />
-    </div>
+    </Page>
   );
 }

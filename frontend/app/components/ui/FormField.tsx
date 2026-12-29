@@ -1,34 +1,25 @@
 import type { ReactNode } from "react";
 
 /**
- * Shared input styling, exported rather than wrapped in an Input component.
- *
- * The forms here need native `input`, `textarea` and `select` with their own
- * attributes, and three thin wrappers that each forward a different set of
- * props would be more code than the string they share. design-guidelines.md
- * pins the values: mist-100 fill, transparent border, radius 12, and on focus
- * a white fill with a lavender-300 ring.
+ * The one look of an input, a select and a textarea, exported rather than
+ * wrapped in an Input component: the forms need the native elements with their
+ * own attributes, and three thin wrappers forwarding props would be more code
+ * than the string they share.
  */
 export const inputClasses =
-  "w-full rounded-full border border-transparent bg-mist-100 px-4 py-2.5 text-ink-900 placeholder-ink-600/60 transition-colors focus:bg-white focus:outline-none";
+  "min-h-12 w-full rounded-control bg-night-700 px-4 py-2.5 text-base text-white ring-1 ring-night-500 transition-colors ring-inset placeholder:text-haze-300 hover:bg-night-600 focus:bg-night-600 disabled:cursor-not-allowed disabled:opacity-60";
 
 /**
  * The same, plus the chevron a native select needs once `appearance-none` has
- * taken its own away. The image itself is `.select-chevron` in `globals.css` —
- * a data URI cannot go in a Tailwind arbitrary value, because it has spaces in
- * it.
+ * taken its own away. The image is `.select-chevron` in `globals.css`: a data
+ * URI has spaces in it, which a Tailwind arbitrary value cannot carry.
  */
-export const selectClasses = `${inputClasses} select-chevron appearance-none bg-[length:16px] bg-[right_1rem_center] bg-no-repeat pr-10`;
+export const selectClasses = `${inputClasses} select-chevron cursor-pointer appearance-none bg-[length:16px] bg-[right_1rem_center] bg-no-repeat pr-10`;
 
-/**
- * The same, squared off for multi-line text.
- *
- * A pill radius is right for a control one line tall and wrong for one that is
- * six: the curve eats the first and last lines of text. design-guidelines.md
- * gives inputs a 12px radius, which is what `rounded-xl` is — `inputClasses`
- * only goes full because every single-line control in the app is a pill.
- */
-export const textareaClasses = `${inputClasses} rounded-xl resize-y`;
+export const textareaClasses = `${inputClasses} block resize-y`;
+
+/** A tick box or a radio button, in the browser's own shape and our yellow. */
+export const checkClasses = "h-5 w-5 flex-none cursor-pointer accent-neon-yellow";
 
 /**
  * Label, optional hint, optional error, wrapped around one control.
@@ -54,8 +45,7 @@ export default function FormField({
    *
    * Says so where the decision is made rather than at submit time. It is a
    * word, not an asterisk: an asterisk needs a legend somewhere else on the
-   * page to mean anything, and mono uppercase is already how this system
-   * prints machine facts.
+   * page to mean anything.
    *
    * It does NOT set the control's `required` attribute — that would hand
    * validation to the browser's own bubbles and pre-empt the messages in
@@ -68,18 +58,18 @@ export default function FormField({
     <div>
       <label
         htmlFor={htmlFor}
-        className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold text-ink-900"
+        className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold text-white"
       >
         {label}
-        {required && <span className="ticket-label text-ink-600">Required</span>}
+        {required && <span className="text-sm font-normal text-haze-200">Required</span>}
       </label>
       <div className="mt-2">{children}</div>
       {/* Hint is hidden once there is an error: two lines of small print under
           one field, one of them stale, is worse than the error alone. */}
       {error ? (
-        <p className="mt-1.5 text-sm text-alert-600">{error}</p>
+        <p className="mt-1.5 text-sm text-neon-red">{error}</p>
       ) : hint ? (
-        <p className="mt-1.5 text-sm text-ink-600">{hint}</p>
+        <p className="mt-1.5 text-sm text-haze-200">{hint}</p>
       ) : null}
     </div>
   );

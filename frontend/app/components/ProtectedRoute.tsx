@@ -3,6 +3,7 @@
 import { useAuth } from '@/app/lib/auth-context';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import Page from '@/app/components/ui/Page';
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
@@ -20,9 +21,9 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p>Loading...</p>
-      </div>
+      <Page width="site">
+        <p className="text-haze-200">Loading…</p>
+      </Page>
     );
   }
 

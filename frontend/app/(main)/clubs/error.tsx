@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Failure boundary for the clubs listing.
@@ -26,12 +27,13 @@ export default function ClubsError({
   }, [error]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <Page className="px-4 py-10 lg:px-12 lg:py-20">
       <EmptyState
+        headingLevel="h1"
         title="Clubs didn't load"
-        body="Something went wrong on our end. Try again in a moment."
+        body="Something went wrong on our side. Try again in a moment."
         action={<Button onClick={retry}>Try again</Button>}
       />
-    </div>
+    </Page>
   );
 }

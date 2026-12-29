@@ -87,7 +87,7 @@ planner is unavailable*.
   `error` frames are not. [`rules/contracts.md`](../../.claude/rules/contracts.md).
 - **Prompts are text files** under `backend/src/main/resources/prompts/`, filled
   by `PromptTemplateService`, which fails on a missing or unused value.
-- Visual rules: [`design-guidelines.md`](../design-guidelines.md) plus the
+- Visual rules: [`design-guidelines.md`](../frontend/design-guidelines.md) plus the
   approved design artifact linked from the frontend spec. The guidelines have no
   chat section yet.
 
@@ -372,11 +372,14 @@ quote the prompt.
 
 ## Frontend: file-by-file breakdown
 
-Line numbers re-read at `0f4e1df` (2026-11-26).
+Line numbers re-read at `0f4e1df` (2026-11-26). The components were rebuilt in the
+new design on 2026-12-29 and are described without line numbers; the provider's
+logic did not change, apart from refreshing the saved and going list.
 
 ### `frontend/app/(planner)/layout.tsx`
 
-Navbar, provider, shell, in a `h-dvh` column with `overflow-hidden`. No footer.
+Header, provider, shell and tab bar, in a `h-dvh` column with `overflow-hidden`.
+No footer.
 A route group rather than a branch inside `(main)/layout.tsx`, because the main
 layout is `min-h-screen` with a footer and the planner must not scroll as a
 page.
@@ -417,69 +420,55 @@ draft.
   nothing for the failure, so the chat never holds the question twice.
 - `remove` deletes, then leaves the chat's URL if it was open (`:306`).
 
-### `frontend/app/components/planner/PlannerShell.tsx`
+### `PlannerShell.tsx`, in `frontend/app/components/planner/` like the rest
 
-Two panes. The sidebar is fixed at 280px from `lg` (`:57`); below it a slim bar
-with a panel icon, the chat title and a New chat icon (`:64`) opens the same
-sidebar as a drawer (`:92`). The drawer closes on navigation (`:29`), on Escape
-and on the scrim. Nothing renders in the side pane unless status is `ready`.
+The saved chats beside the conversation from `lg`, where they can be hidden, and
+in `ChatDrawer` below it. The drawer closes on navigation, on Escape and on a
+press outside. No list renders unless status is `ready`.
 
-### `frontend/app/components/planner/ConversationSidebar.tsx`
+### `ConversationSidebar.tsx`, `ConversationRow.tsx`, `MessageMeter.tsx`
 
-Props only, no context, so it is testable in isolation. Groups chats by the
-viewer's local day into Today, Previous 7 days and Older; the delete icon is
-always visible on the open chat and on hover or focus elsewhere (`:135`).
-Delete turns the row into an inline confirm and keeps it open with a message if
-the delete fails. The foot is the usage meter, a `role="meter"` bar (`:154`),
-and the saved-chat count, which turns berry at 15.
+Props only, no context, so they are testable alone. Chats are grouped by the
+viewer's local day into Today, Previous 7 days and Older. A chat shows the
+picture of the first thing it recommended once it has been opened, because only
+then is its thread loaded, and its initials before that. The delete button is
+always visible (BUG-062); it turns the row into a confirm and stays open with a
+message if the delete fails. The meter is one tile per message of the day.
 
-### `frontend/app/components/planner/PlannerChat.tsx`
+### `PlannerChat.tsx`
 
-Chooses the view: loading, unavailable with Try again, sign-in for a guest on a
-chat URL, the new-chat empty state, a chat that is gone or failed to load, or
-the thread with the message box pinned under it.
+Chooses the view: loading, unavailable, sign in for a guest on a chat URL, a new
+chat, a chat that is gone or failed to load, or the thread.
 
-- A guest who sends keeps the text in `sessionStorage` under
-  `PLANNER_PROMPT_KEY` and sees a sign-in notice (`:75`); the notice is gated on
-  status as well, because signing in from the modal leaves the page mounted
-  (`:141`).
-- A stashed prompt is put back in the box on mount and **not sent** (`:47`),
+- A guest who sends gets the sign up prompt. The text is kept in
+  `sessionStorage` under `PLANNER_PROMPT_KEY` and in the box. If they sign up
+  there and then, it is **sent by itself** once their chats are ready, because
+  that is what they asked for.
+- A stashed prompt found on a later visit is put in the box and **not sent**,
   since sending spends one of the day's messages.
-- The homepage prompt **is** sent once when the planner is ready (`:53`),
-  guarded by a ref against React's double effect in development.
-- Scrolls to the end when a message is added or the last one grows (`:68`).
+- The home page banner's prompt is sent once when the planner is ready, guarded
+  by a ref against React's double effect in development.
 
-### `frontend/app/components/planner/AssistantMessage.tsx`
+### `AssistantMessage.tsx`, `PickCard.tsx`, `TakeAllButton.tsx`, `ActionLine.tsx`
 
-Intro, then `ticket-label` count and date range, one `CardRow` of `EventCard`
-or `ClubCard`, a line per pick with a mono weekday for events, a failure line
-with Try again, and the follow-up chips for the answer's kind. Chips
-appear only once a reply is `complete` and has picks. While a reply has no
-text yet, its pending line shows the agent's `activity` (`:44`). Its actions
-render as a list under the intro (`:55`): `ActionLine` (`:140`) gives a change
-a check and a link to the club or event, anything unchanged a muted line, and
-an offered calendar action the existing `AddToCalendarLink`.
+What it says, what it did, what it picked, then ways to change it. `PickCard`
+shows one event or club with the reason and its Save or Follow button.
+`TakeAllButton` takes every pick not taken yet, and is absent for a single pick.
+It and the follow-up prompts appear only once a reply is `complete` and has
+picks. `ActionLine` gives a change a check and a link, anything unchanged a
+quieter line, and an offered calendar action the Google Calendar link.
 
-### `frontend/app/components/planner/CardRow.tsx`
+### `PlannerComposer.tsx`
 
-A `role="list"` flex row that never wraps and scrolls sideways on the
-`.card-row` scrollbar (`globals.css:118`). `pt-1` leaves room for a card's
-2px hover lift, which the scroll container would otherwise clip. On phones it
-bleeds to the screen edge so the next card peeks.
+Autosizing text box, capped at 200px and refitted on resize. Enter sends,
+Shift+Enter is a new line, and an Enter that confirms an IME candidate is
+ignored. The send button becomes stop while its chat streams. At three messages
+left it says how many; at zero the box is disabled and says why.
 
-### `frontend/app/components/planner/PlannerComposer.tsx`
+### `PlannerEmptyState.tsx`
 
-Autosizing textarea, capped at 200px, refitted on resize because its padding
-changes at `sm` (`:51`). Enter sends, Shift+Enter is a newline, and an Enter
-that confirms an IME candidate is ignored (`:66`). The send button becomes stop
-while its chat streams; `sendDisabled` blocks sending while another chat does.
-At zero messages left the box is disabled with the reason as its placeholder.
-
-### `frontend/app/components/planner/PlannerEmptyState.tsx`
-
-Greeting, the eviction notice when 15 chats are saved naming the one that will
-go, the message box, the provider's error or the sign-in notice, and the four
-starter chips, which fill the box rather than send.
+The question, the message box, the notice naming the chat that will go when 15
+are saved, and three starters, which send in one tap.
 
 ### `frontend/app/lib/planner-api.ts`
 
@@ -496,9 +485,8 @@ as written, and `INCOMPLETE_STREAM` when the body ends without `done`. A
 
 What needs no server: the prompt stash key, the 15-chat cap, the 1,000
 character limit, the starter and follow-up chip lists, day grouping, the chat
-an eviction would remove (`:64`), a provisional title, and the row label using
-`formatEventDateRange` from `lib/event-zone.ts` (`:80`), and `actionSentence`
-(`:95`), the words of one action line.
+an eviction would remove, a provisional title, and `actionSentence`, the words
+of one action line.
 
 ### `frontend/app/lib/adapters.ts` (planner part)
 
@@ -518,13 +506,12 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
 
 ### Outside the folder
 
-- `components/Navbar.tsx:21,129` hides the second-row search on `/planner`
-  below `sm`.
+- `components/layout/routes.ts` hides the site header on `/planner` below `lg`,
+  where the planner has its own title row.
 - `lib/followed-clubs-context.tsx` gained `refresh` (`:118`), which re-reads the
   follow list only if something on the page already asked for it.
-- `components/main-page/PlannerCardMainPage.tsx` shares its chips with the
-  empty state through `PLANNER_SUGGESTIONS` and still routes to
-  `/planner?prompt=`.
+- `components/home/PlannerBanner.tsx` routes to `/planner?prompt=`, after signing
+  a guest up.
 
 ### Tests
 

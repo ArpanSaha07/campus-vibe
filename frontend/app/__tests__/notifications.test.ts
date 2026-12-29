@@ -1,0 +1,92 @@
+import { buildNotifications, timeAgo } from "@/app/lib/notifications";
+import { makeEvent } from "@/app/test-utils/fixtures";
+import type { ClubInvitation, MyEvent, OwnershipTransfer } from "@/app/types";
+
+// Wednesday 16 September 2026, noon in Montreal.
+const NOW = new Date("2026-09-16T16:00:00Z");
+const mine = (event: MyEvent["event"]): MyEvent => ({ event, saved: true, going: false }) as MyEvent;
+
+const build = (over: Partial<Parameters<typeof buildNotifications>[0]> = {}) =>
+  buildNotifications({
+    now: NOW,
+    myEvents: [],
+    upcoming: [],
+    followedClubIds: new Set(),
+    invitations: [],
+    transfers: [],
+    ...over,
+  });
+
+const sentence = (n: ReturnType<typeof build>[number]) =>
+  [n.before, n.subject, n.after].filter(Boolean).join(" ");
+
+describe("buildNotifications", () => {
+  it("reminds about your events in the last day before they start, until they end", () => {
+    const list = build({
+      myEvents: [
+        mine(makeEvent(1, "2026-09-17T00:00:00Z", { title: "Tonight Show" })),
+        mine(makeEvent(2, "2026-09-17T15:00:00Z", { title: "Brunch" })),
+        mine(makeEvent(3, "2026-09-16T15:30:00Z", { title: "Fair" })),
+        mine(makeEvent(4, "2026-09-16T10:00:00Z", { title: "Over" })),
+        mine(makeEvent(5, "2026-09-20T15:00:00Z", { title: "Far" })),
+      ],
+    });
+    expect(list.map(sentence).sort()).toEqual([
+      "Brunch starts tomorrow at 11 AM",
+      "Fair is happening now",
+      "Tonight Show starts today at 8 PM",
+    ]);
+  });
+
+  it("dates today's reminder today, so it is not filed under Earlier", () => {
+    const [reminder] = build({ myEvents: [mine(makeEvent(1, "2026-09-16T17:00:00Z"))] });
+    expect(timeAgo(reminder.at, NOW)).not.toBe("Yesterday");
+  });
+
+  it("tells of new events from followed clubs only, for two weeks", () => {
+    const created = (id: number, organizerId: string, createdAt: string) =>
+      makeEvent(id, "2026-10-01T16:00:00Z", { organizerId, createdAt });
+    const list = build({
+      followedClubIds: new Set(["chess"]),
+      upcoming: [
+        created(1, "chess", "2026-09-15T16:00:00Z"),
+        created(2, "chess", "2026-08-15T16:00:00Z"),
+        created(3, "ski", "2026-09-15T16:00:00Z"),
+      ],
+    });
+    expect(list.map((n) => n.href)).toEqual(["/events/1"]);
+  });
+
+  it("puts invitations and ownership offers in, newest first", () => {
+    const list = build({
+      invitations: [
+        { invitationId: 7, clubName: "Chess Club", invitedAt: "2026-09-15T16:00:00Z" } as unknown as ClubInvitation,
+      ],
+      transfers: [
+        {
+          transferId: 9,
+          clubName: "Ski Club",
+          fromUserName: "Sam",
+          createdAt: "2026-09-16T10:00:00Z",
+        } as unknown as OwnershipTransfer,
+      ],
+    });
+    expect(list.map(sentence)).toEqual([
+      "Sam wants to hand you Ski Club",
+      "You are invited to help run Chess Club",
+    ]);
+    expect(list.every((n) => n.href === "/invitations")).toBe(true);
+  });
+});
+
+describe("timeAgo", () => {
+  it.each([
+    ["2026-09-16T15:59:40Z", "Just now"],
+    ["2026-09-16T15:59:00Z", "1 minute ago"],
+    ["2026-09-16T13:00:00Z", "3 hours ago"],
+    ["2026-09-16T02:00:00Z", "Yesterday"],
+    ["2026-09-11T16:00:00Z", "5 days ago"],
+  ])("%s reads %s", (at, words) => {
+    expect(timeAgo(new Date(at), NOW)).toBe(words);
+  });
+});

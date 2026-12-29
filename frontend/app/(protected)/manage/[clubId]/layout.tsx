@@ -1,18 +1,19 @@
 "use client";
 
 import { use, useCallback, useEffect, useState, type ReactNode } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import { ManageClubProvider } from "@/app/lib/manage-club-context";
 import { getManagedClub } from "@/app/lib/club-admin-requests";
 import { ApiError } from "@/app/lib/api";
 import type { ManagedClub } from "@/app/types";
-import ClubLogo from "@/app/components/club/ClubLogo";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 import ClubRoleBadge from "@/app/components/manage/ClubRoleBadge";
 import ManageSidebar from "@/app/components/manage/ManageSidebar";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
+import BackLink from "@/app/components/ui/BackLink";
 
 /**
  * The shell every club-management screen sits in: club identity, the caller's
@@ -76,20 +77,20 @@ export default function ManageClubLayout({
 
   if (state === "loading") {
     return (
-      <main className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <p className="font-mono text-sm text-ink-600">Loading your club…</p>
-      </main>
+      <Page width="site">
+        <p className="text-sm text-haze-200">Loading your club…</p>
+      </Page>
     );
   }
 
   if (state === "failed") {
     return (
-      <main className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <Page width="site">
         <EmptyState
           title="We couldn't check your access"
           body="The server didn't answer, so we can't tell whether you manage this club. Refresh to try again."
         />
-      </main>
+      </Page>
     );
   }
 
@@ -98,53 +99,44 @@ export default function ManageClubLayout({
   // but is closed to them is more than they need to know.
   if (state === "denied" || !club) {
     return (
-      <main className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <Page width="site">
         <EmptyState
           title="You don't manage this club"
           body="Only a club's owner and its admins can open its dashboard. If you should be on the team, ask the club's owner to invite you."
           action={
-            <Button href="/manage" variant="secondary">
+            <Button href="/manage" tone="ghost">
               Back to your clubs
             </Button>
           }
         />
-      </main>
+      </Page>
     );
   }
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 fade-up">
+    <Page width="site">
       {/* Shown only to people who manage more than one club — for everyone else
           it would point at a picker holding a single card. A platform admin
           browsing a club they do not run gets it only if they run several of
           their own, which is the right answer: the picker lists theirs. */}
       {clubs.length > 1 && (
-        <Link
-          href="/manage"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition-colors hover:text-lavender-600"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          All your clubs
-        </Link>
+        <BackLink href="/manage">All your clubs</BackLink>
       )}
 
-      <header className="mt-4 flex items-start gap-4 border-b border-mist-200 pb-6">
-        <ClubLogo name={club.clubName} logo={club.logo} size="md" />
+      <header className="mt-3 flex items-center gap-4 lg:gap-6">
+        <InitialsTile name={club.clubName} image={club.logo} className="h-16 w-16 text-xl" />
         <div className="min-w-0">
-          <p className="ticket-label text-lavender-600">Manage</p>
-          <h1 className="mt-1 truncate font-display text-3xl font-bold text-ink-900">
-            {club.clubName}
-          </h1>
+          <PageTitle className="[&>h1]:text-xl lg:[&>h1]:text-3xl">{club.clubName}</PageTitle>
           <ClubRoleBadge role={club.role} className="mt-2" />
         </div>
       </header>
 
-      <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:gap-10">
+      <div className="mt-6 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:gap-10">
         <ManageSidebar clubId={clubId} />
         <div className="min-w-0 flex-1">
           <ManageClubProvider club={club} reload={reload}>{children}</ManageClubProvider>
         </div>
       </div>
-    </main>
+    </Page>
   );
 }

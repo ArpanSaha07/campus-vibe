@@ -21,7 +21,7 @@ import { googleSignIn } from "@/app/lib/user";
 // the whole of our control, so the border-only hover of the `outline` Button
 // variant is impossible here. `theme: "outline"` with `shape: "pill"` is the
 // closest the API comes to the design's white, full-radius, mist-bordered
-// button (design-guidelines.md:64,75).
+// button.
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 
@@ -182,7 +182,7 @@ export default function GoogleAuthButton({
 
   if (!clientId) {
     return (
-      <p className="rounded-xl bg-mist-100 px-4 py-3 text-center text-sm text-ink-600">
+      <p className="rounded-xl bg-night-900 px-4 py-3 text-center text-haze-200">
         Google sign-in is not configured.
       </p>
     );
@@ -202,12 +202,12 @@ export default function GoogleAuthButton({
       />
 
       {status === "unavailable" && (
-        <p className="mt-2 text-sm text-alert-600">
+        <p className="mt-2 text-neon-red">
           Google sign-in could not load. Check your connection, or use the email option instead.
         </p>
       )}
-      {pending && <p className="mt-2 text-center text-sm text-ink-600">Signing you in...</p>}
-      {error && <p className="mt-2 text-sm text-alert-600">{error}</p>}
+      {pending && <p className="mt-2 text-center text-haze-200">Signing you in...</p>}
+      {error && <p className="mt-2 text-neon-red">{error}</p>}
     </div>
   );
 }

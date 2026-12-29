@@ -32,7 +32,8 @@ photos, Save, Share and an Add to Google Calendar link. The club page, rebuilt
 contact links including LinkedIn and Linktree. An event card's Save (the heart)
 and Share show on touch devices too ([BUG-062](bugs/fixed_bugs.md#bug-062)).
 About, Terms of Service and Privacy Policy pages. Responsive throughout, under
-the *ticket stock* direction in [`design-guidelines.md`](design-guidelines.md).
+the *Dance Floor* direction in
+[`frontend/design-guidelines.md`](frontend/design-guidelines.md).
 
 **Planned.** Like and Share counts: neither is stored today, so an event shows
 no count of either. Event *categories* on the public site were dropped

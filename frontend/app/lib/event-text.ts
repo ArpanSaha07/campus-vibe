@@ -1,0 +1,31 @@
+import type { EventInstance } from "@/app/types";
+import { formatEventClock, formatEventDay } from "@/app/lib/event-zone";
+
+// The few ways the new design words an event, so a card, the hero and an
+// invitation never disagree.
+
+/** `Fri Jan 15, 10 PM` */
+export const eventWhen = (event: Pick<EventInstance, "dateTime">) =>
+  `${formatEventDay(event.dateTime)}, ${formatEventClock(event.dateTime)}`;
+
+/**
+ * The venue, and what follows the first comma. Clubs type one line of text, so
+ * `Trottier Building, Room 0100` prints as a place and a room.
+ */
+export function placeOf(event: Pick<EventInstance, "location">): { place: string; room: string } {
+  const [place, ...rest] = event.location.name.split(",");
+  return { place: place.trim(), room: rest.join(",").trim() };
+}
+
+/** Whether getting in costs nothing. A club that typed no price means free. */
+export const isFree = (event: Pick<EventInstance, "price">) =>
+  /^(free|\$?\s*0+([.,]0+)?\s*\$?)$/i.test(event.price.trim());
+
+/**
+ * Unbounded is a very wide face, so one size cannot fit both `Neon Frost` and a
+ * twelve-word workshop title. Picks a class by length.
+ */
+export function titleSize(title: string, short: string, medium: string, long: string): string {
+  if (title.length <= 16) return short;
+  return title.length <= 36 ? medium : long;
+}

@@ -2,12 +2,10 @@
 
 import { useId } from "react";
 
-// Labelled input for the auth modal.
-// Styling follows docs/design-guidelines.md — mist-100 fill, radius 12,
-// transparent border that turns lavender on focus.
-
+/** Labelled input for the sign up prompt. */
 export default function AuthTextField({
   label,
+  placeholder,
   type = "text",
   value,
   onChange,
@@ -22,6 +20,7 @@ export default function AuthTextField({
   autoFocus,
 }: {
   label: string;
+  placeholder?: string;
   type?: "text" | "email";
   value: string;
   onChange: (value: string) => void;
@@ -39,17 +38,14 @@ export default function AuthTextField({
   const id = useId();
   const errorId = `${id}-error`;
 
-  const borderClasses = error
-    ? "border-alert-600 bg-white"
-    : "border-transparent bg-mist-100 focus:bg-white focus:border-lavender-300";
-
   return (
-    <div className="mb-4">
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink-900">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-[17px] font-semibold">
         {label}
       </label>
       <input
         id={id}
+        placeholder={placeholder}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -61,15 +57,14 @@ export default function AuthTextField({
         autoFocus={autoFocus}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
-        className={`w-full rounded-xl border px-4 py-2.5 text-ink-900 outline-none transition-colors
-          ${borderClasses} ${className}`}
+        className={`h-[52px] w-full rounded-xl border-2 bg-night-900 px-4 text-[17px] text-white placeholder-haze-200 ${error ? "border-neon-red" : "border-night-400"} ${className}`}
       />
       {error ? (
-        <p id={errorId} className="mt-1.5 text-sm text-alert-600">
+        <p id={errorId} className="text-base text-neon-red">
           {error}
         </p>
       ) : (
-        hint && <div className="mt-1.5 text-sm text-ink-600">{hint}</div>
+        hint && <div className="text-base text-haze-200">{hint}</div>
       )}
     </div>
   );

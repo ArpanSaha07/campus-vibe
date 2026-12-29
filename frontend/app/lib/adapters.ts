@@ -74,7 +74,7 @@ export function mediaVersion(key: string): string {
  *
  * `ManagedClubDTO.logo` is the stored S3 key, exactly like `ClubDTO.logo`, but
  * the managed-club reads skipped the adapter -- so the dashboard header and the
- * /manage cards received a key, which `ClubLogo` refuses, and a logo uploaded
+ * /manage cards received a key, which `InitialsTile` refuses, and a logo uploaded
  * from the club editor never showed in the dashboard it was uploaded from
  * (found 2026-09-15). Same versioned URL as the public club page.
  */
@@ -171,7 +171,7 @@ export function toClub(api: ApiClub): Club {
     name: api.name,
     description: api.description ?? "",
     followers: api.followers,
-    // Empty, not a placeholder path: <ClubLogo> turns this into the club's
+    // Empty, not a placeholder path: <InitialsTile> turns this into the club's
     // initial. See the note at the top of this file.
     logo: clubLogoUrl(api.id, api.logo),
     socialLinks: parseSocialLinks(api.socialLinks),

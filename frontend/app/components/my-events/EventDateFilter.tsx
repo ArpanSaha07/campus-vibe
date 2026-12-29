@@ -9,9 +9,9 @@ import {
   isSameDay,
   startOfDay,
 } from "@/app/lib/my-events";
+import { buttonClasses } from "@/app/components/ui/Button";
 
 // The "Today ⌄" control: a month calendar that anchors the list at a date.
-// Days are set in mono — on this page a date is ticket data, not prose.
 
 function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
@@ -96,7 +96,7 @@ export default function EventDateFilter({
         onClick={toggle}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-ink-900 transition-colors hover:bg-lavender-50"
+        className={buttonClasses("ghost", "sm")}
       >
         {label}
         <ChevronDown
@@ -109,7 +109,7 @@ export default function EventDateFilter({
         <div
           role="dialog"
           aria-label="Filter events by date"
-          className="absolute right-0 z-40 mt-2 w-80 rounded-2xl border border-mist-200 bg-white p-4 shadow-lift"
+          className="absolute left-0 z-40 sm:right-0 sm:left-auto mt-2 w-80 rounded-card bg-night-800 p-4 shadow-panel"
         >
           <div className="flex items-center justify-between">
             <button
@@ -117,12 +117,12 @@ export default function EventDateFilter({
               onClick={() => shiftMonth(-1)}
               disabled={!canGoBack}
               aria-label="Previous month"
-              className="rounded-full p-1.5 text-ink-600 transition-colors hover:bg-lavender-50 hover:text-lavender-800 disabled:pointer-events-none disabled:opacity-30"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-control text-white transition-colors hover:bg-night-600 disabled:pointer-events-none disabled:opacity-30"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
 
-            <p className="font-display text-base font-semibold text-ink-900">
+            <p className="text-lg font-bold text-white">
               {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
             </p>
 
@@ -131,15 +131,15 @@ export default function EventDateFilter({
               onClick={() => shiftMonth(1)}
               disabled={!canGoForward}
               aria-label="Next month"
-              className="rounded-full p-1.5 text-ink-600 transition-colors hover:bg-lavender-50 hover:text-lavender-800 disabled:pointer-events-none disabled:opacity-30"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-control text-white transition-colors hover:bg-night-600 disabled:pointer-events-none disabled:opacity-30"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
           <div className="mt-4 grid grid-cols-7 gap-1">
             {WEEKDAY_INITIALS.map((weekday) => (
-              <div key={weekday} className="ticket-label py-1 text-center text-ink-600">
+              <div key={weekday} className="text-sm font-semibold py-1 text-center text-haze-200">
                 {weekday}
               </div>
             ))}
@@ -150,12 +150,12 @@ export default function EventDateFilter({
               const isOutsideMonth = day.getMonth() !== month.getMonth();
               const disabled = !isSelectable(day);
 
-              let dayClasses = "text-ink-900 hover:bg-lavender-50";
-              if (isOutsideMonth) dayClasses = "text-ink-600/40 hover:bg-lavender-50";
-              if (isToday && !isSelected) dayClasses = "bg-lavender-50 font-semibold text-lavender-800";
-              if (isSelected) dayClasses = "bg-lavender-600 font-semibold text-white";
+              let dayClasses = "text-white hover:bg-night-600";
+              if (isOutsideMonth) dayClasses = "text-haze-300 hover:bg-night-600";
+              if (isToday && !isSelected) dayClasses = "bg-night-600 font-semibold text-white";
+              if (isSelected) dayClasses = "bg-neon-yellow font-semibold text-night-900";
               // Last, so an out-of-range day never keeps a hover or today accent.
-              if (disabled) dayClasses = "text-ink-600/25 cursor-not-allowed";
+              if (disabled) dayClasses = "text-night-400 cursor-not-allowed";
 
               return (
                 <button
@@ -170,7 +170,7 @@ export default function EventDateFilter({
                     day: "numeric",
                     year: "numeric",
                   })}
-                  className={`mx-auto flex h-9 w-9 items-center justify-center rounded-full font-mono text-sm transition-colors ${dayClasses}`}
+                  className={`mx-auto flex h-10 w-10 cursor-pointer items-center justify-center rounded-control text-sm transition-colors ${dayClasses}`}
                 >
                   {day.getDate()}
                 </button>

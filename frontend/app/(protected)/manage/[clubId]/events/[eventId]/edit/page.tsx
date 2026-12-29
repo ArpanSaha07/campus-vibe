@@ -48,7 +48,7 @@ export default function EditEventPage({
   }
 
   if (event === undefined) {
-    return <p className="font-mono text-sm text-ink-600">Loading the event…</p>;
+    return <p className="text-sm text-haze-200">Loading the event…</p>;
   }
 
   if (event === null || event.organizerId !== clubId) {
@@ -57,7 +57,7 @@ export default function EditEventPage({
         title="No such event"
         body="It may have been deleted, or it belongs to a different club."
         action={
-          <Button href={`/manage/${clubId}/events`} variant="secondary">
+          <Button href={`/manage/${clubId}/events`} tone="ghost">
             Back to events
           </Button>
         }

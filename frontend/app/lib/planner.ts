@@ -1,5 +1,4 @@
-import { formatEventDateRange } from "@/app/lib/event-zone";
-import type { PlannerAction, PlannerConversationSummary, PlannerPick, PlannerPickKind } from "@/app/types";
+import type { PlannerAction, PlannerConversationSummary, PlannerPickKind } from "@/app/types";
 
 /**
  * AI planner helpers that need no server: the prompt stash, the chip lists and
@@ -15,20 +14,32 @@ export const MAX_CONVERSATIONS = 15;
 /** The server rejects a longer message. */
 export const MAX_PROMPT_LENGTH = 1000;
 
-/** Chip label and the prompt it starts, shared by the homepage card and a new chat. */
-export const PLANNER_SUGGESTIONS: { label: string; prompt: string }[] = [
+export interface PlannerStarter {
+  label: string;
+  /** What is sent. Longer than the label, so the planner has something to go on. */
+  prompt: string;
+}
+
+/** On the home page banner, where the person has not said they want a plan yet. */
+export const BANNER_STARTERS: PlannerStarter[] = [
+  { label: "Something free with food", prompt: "Find something free with food this week" },
+  { label: "Meet people in my program", prompt: "Help me meet people in my program" },
+  { label: "Sunday, outdoors", prompt: "Find something outdoors this Sunday" },
+];
+
+/** On a new chat. */
+export const CHAT_STARTERS: PlannerStarter[] = [
   { label: "Plan my weekend", prompt: "Plan my weekend around campus events I'd enjoy" },
   { label: "Find free events", prompt: "Find free events happening this week" },
   { label: "Beginner-friendly clubs", prompt: "Show me beginner-friendly clubs with social events" },
-  {
-    label: "Meet people with similar interests",
-    prompt: "Help me meet people who share my interests",
-  },
 ];
+
+/** Below this many messages left, the box says how many. */
+export const LOW_MESSAGES = 3;
 
 /** Follow-ups offered under an answer, chosen by what the answer recommended. */
 export const FOLLOW_UPS: Record<PlannerPickKind, string[]> = {
-  event: ["Show related clubs to follow", "Something this weekend", "During the week"],
+  event: ["Make it free", "Something calmer", "Swap the first"],
   club: ["Upcoming events from these clubs", "Clubs like these"],
 };
 
@@ -76,18 +87,6 @@ export function titleFromPrompt(prompt: string): string {
   return flat.length > 60 ? `${flat.slice(0, 59)}…` : flat;
 }
 
-/** The printed label above a card row, e.g. `4 events · Fri, Sep 18 – Sun, Sep 20`. */
-export function pickRowLabel(picks: PlannerPick[]): string {
-  const count = picks.length;
-  if (picks[0]?.kind !== "event") return `${count} ${count === 1 ? "club" : "clubs"}`;
-
-  const times = picks.map((pick) => (pick.kind === "event" ? pick.event.dateTime.getTime() : 0));
-  const first = new Date(Math.min(...times));
-  const last = new Date(Math.max(...times));
-  const range = formatEventDateRange(first, last);
-  return `${count} ${count === 1 ? "event" : "events"} · ${range}`;
-}
-
 /**
  * One line saying what the agent did, or why it did not (ADR-023). The
  * calendar link itself is rendered beside the line; this is only the words.
@@ -113,4 +112,10 @@ export function actionSentence(action: PlannerAction): string {
     case "calendar":
       return action.event ? `Add ${name} to Google Calendar` : `${name} can no longer be added`;
   }
+}
+
+/** The chat id in `/planner/{id}`, or null on a new chat. */
+export function activeChatId(pathname: string): string | null {
+  const match = pathname.match(/^\/planner\/([^/]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
 }

@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
 import { inputClasses, selectClasses } from "@/app/components/ui/FormField";
+import SectionTitle from "@/app/components/ui/SectionTitle";
+import { chipClasses } from "@/app/components/ui/FilterChip";
 
 /**
  * Pick interests from a fixed catalogue: chosen ones on top, the rest below,
@@ -89,11 +91,11 @@ export default function InterestPicker({
 
   return (
     <div>
-      <h2 className="font-display text-xl font-bold text-ink-900">{title}</h2>
-      <p className="mt-1 text-sm text-ink-600">{description}</p>
+      <SectionTitle size="md">{title}</SectionTitle>
+      <p className="mt-1 text-sm text-haze-200">{description}</p>
 
       {atLimit && (
-        <p className="mt-3 text-sm font-semibold text-ink-600">
+        <p className="mt-3 text-sm font-semibold text-haze-200">
           That&apos;s {max} — the most you can pick. Remove one to swap it out.
         </p>
       )}
@@ -106,20 +108,20 @@ export default function InterestPicker({
                 type="button"
                 onClick={() => onChange(selected.filter((value) => value !== slug))}
                 aria-label={`Remove ${bySlug.get(slug)?.label ?? slug}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-lavender-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-lavender-800"
+                className={`${chipClasses(true)} inline-flex items-center gap-1.5`}
               >
                 {/* Falls back to the slug for an interest that has been retired
                     from the catalogue since it was picked. Showing it is what
                     lets someone take it off; hiding it would leave a choice
                     they can neither see nor remove. */}
                 {bySlug.get(slug)?.label ?? slug}
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-4 text-sm text-ink-600">Nothing picked yet. Choose a few below.</p>
+        <p className="mt-4 text-sm text-haze-200">Nothing picked yet. Choose a few below.</p>
       )}
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -142,7 +144,7 @@ export default function InterestPicker({
 
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-600"
+            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-haze-200"
             aria-hidden="true"
           />
           <label className="sr-only" htmlFor="interest-search">
@@ -175,10 +177,10 @@ export default function InterestPicker({
                 disabled={atLimit}
                 onClick={() => onChange([...selected, interest.slug])}
                 aria-label={`Add ${interest.label}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-mist-200 px-4 py-2 text-xs font-semibold text-ink-900 transition-colors hover:border-lavender-300 hover:bg-lavender-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-mist-200 disabled:hover:bg-transparent"
+                className={`${chipClasses(false)} inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-night-700`}
               >
                 {interest.label}
-                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
             </li>
           ))}
@@ -187,13 +189,13 @@ export default function InterestPicker({
         /* Four ways to reach an empty grid, and they need different answers:
            the catalogue is still loading, it failed to load, nothing matched
            what you typed, or you have already added the lot. */
-        <p className="mt-4 text-sm text-ink-600">
+        <p className="mt-4 text-sm text-haze-200">
           {failed ? (
-            <span className="font-semibold text-alert-600">
+            <span className="font-semibold text-neon-red">
               The interest list didn&apos;t load. Refresh to try again.
             </span>
           ) : interests === null ? (
-            <span className="font-mono">Loading interests…</span>
+            <span>Loading interests…</span>
           ) : query.trim() || category ? (
             "Nothing matches that. Try another word or category."
           ) : (

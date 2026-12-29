@@ -62,8 +62,15 @@ describe("PlannerComposer", () => {
 
     const box = screen.getByRole("textbox");
     expect(box).toBeDisabled();
-    expect(box.getAttribute("placeholder")).toMatch(/reset at midnight/);
+    expect(box.getAttribute("placeholder")).toMatch(/More at midnight/);
     expect(screen.getByText("0 of 15 messages left today")).toBeInTheDocument();
+  });
+
+  it("counts the messages left only when there are few", () => {
+    const { rerender } = render(<Harness onSubmit={jest.fn()} messagesLeft={12} />);
+    expect(screen.queryByText(/messages left today/)).not.toBeInTheDocument();
+    rerender(<Harness onSubmit={jest.fn()} messagesLeft={2} />);
+    expect(screen.getByText("2 of 15 messages left today")).toBeInTheDocument();
   });
 
   it("turns send into stop while a reply streams", async () => {

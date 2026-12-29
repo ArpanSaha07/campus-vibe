@@ -12,7 +12,8 @@ import ProfileAvatar from "@/app/components/profile/ProfileAvatar";
 import ToggleRow from "@/app/components/profile/edit/ToggleRow";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
-import FormField, { inputClasses } from "@/app/components/ui/FormField";
+import FormField, { inputClasses, textareaClasses } from "@/app/components/ui/FormField";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 
 const BIO_LIMIT = 500;
 
@@ -87,8 +88,8 @@ export default function EditProfilePage() {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold text-ink-900">Edit profile</h2>
-      <p className="mt-1 text-ink-600">This is what other students see.</p>
+      <SectionTitle size="md">Edit profile</SectionTitle>
+      <p className="mt-1 text-haze-200">This is what other students see.</p>
 
       <ProfileSectionState profile={profile} failed={failed} />
 
@@ -98,12 +99,12 @@ export default function EditProfilePage() {
             <div className="flex items-center gap-5">
               <ProfileAvatar name={draft.name || user.name} />
               <div>
-                <p className="font-semibold text-ink-900">Profile photo</p>
+                <p className="font-semibold text-white">Profile photo</p>
                 {/* Said plainly rather than shown as a disabled upload button: a
                     control that cannot be used is a worse answer than a sentence. */}
-                <p className="mt-1 max-w-sm text-sm text-ink-600">
-                  Photo uploads aren&apos;t available yet. For now your profile shows the first
-                  letter of your name, and it follows the name below.
+                <p className="mt-1 max-w-sm text-sm text-haze-200">
+                  Photo uploads aren&apos;t available yet. For now your profile shows the initials
+                  of your name, and it follows the name below.
                 </p>
               </div>
             </div>
@@ -131,14 +132,14 @@ export default function EditProfilePage() {
                 value={draft.bio ?? ""}
                 onChange={(event) => setField("bio", event.target.value || null)}
                 placeholder="A programmer looking to expand his social circle"
-                className={`${inputClasses} resize-y rounded-xl`}
+                className={textareaClasses}
               />
             </FormField>
           </div>
 
           <section className="mt-10">
-            <h3 className="font-display text-xl font-bold text-ink-900">Social media</h3>
-            <p className="mt-1 text-sm text-ink-600">
+            <h3 className="font-display text-lg leading-tight font-bold">Social media</h3>
+            <p className="mt-1 text-sm text-haze-200">
               Any links you add appear as icons on your profile.
             </p>
 
@@ -147,7 +148,7 @@ export default function EditProfilePage() {
                 <FormField key={key} label={label} htmlFor={key} hint={hint}>
                   <div className="relative">
                     <Icon
-                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-600"
+                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-haze-200"
                       aria-hidden="true"
                     />
                     <input
@@ -172,10 +173,10 @@ export default function EditProfilePage() {
           </section>
 
           <section className="mt-10">
-            <h3 className="font-display text-xl font-bold text-ink-900">What people can see</h3>
+            <h3 className="font-display text-lg leading-tight font-bold">What people can see</h3>
             {/* divide-y rather than a border on each row, so there is no hairline
                 above the first one or below the last. */}
-            <div className="mt-2 divide-y divide-mist-200">
+            <div className="mt-2 divide-y divide-night-500">
               <ToggleRow
                 title="Show interests"
                 description="Anyone visiting your profile can see what you have picked."

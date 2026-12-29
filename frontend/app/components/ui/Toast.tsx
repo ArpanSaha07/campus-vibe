@@ -54,7 +54,7 @@ export default function Toast({
   if (!message) return null;
 
   const Icon = tone === "error" ? AlertCircle : CheckCircle2;
-  const iconColor = tone === "error" ? "text-alert-600" : "text-go-600";
+  const iconColor = tone === "error" ? "text-neon-red" : "text-neon-green";
 
   return (
     <div
@@ -65,15 +65,15 @@ export default function Toast({
     >
       <div
         role="alert"
-        className="toast-in pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl border border-mist-200 bg-white px-4 py-3 shadow-lift"
+        className="toast-in pointer-events-auto flex max-w-md items-center gap-3 rounded-card bg-night-700 px-4 py-3 shadow-panel"
       >
-        <Icon className={`mt-0.5 h-5 w-5 flex-shrink-0 ${iconColor}`} aria-hidden="true" />
-        <p className="text-sm text-ink-900">{message}</p>
+        <Icon className={`h-5 w-5 flex-none ${iconColor}`} aria-hidden="true" />
+        <p className="text-base text-white">{message}</p>
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Dismiss"
-          className="-mr-1 ml-1 flex-shrink-0 rounded-full p-1 text-ink-600 transition-colors hover:bg-lavender-50 hover:text-ink-900"
+          className="-my-1 -mr-2 flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-xl text-haze-200 transition-colors hover:bg-night-600 hover:text-white"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>

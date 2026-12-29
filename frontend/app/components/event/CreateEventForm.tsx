@@ -28,9 +28,13 @@ import { readPreview } from "@/app/lib/image-preview";
 import type { ApiEvent } from "@/app/types";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
 import EventFormatPicker from "@/app/components/event/EventFormatPicker";
-import FormField, { inputClasses, selectClasses } from "@/app/components/ui/FormField";
+import FormField, { inputClasses, selectClasses, textareaClasses } from "@/app/components/ui/FormField";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
+import PageTitle from "@/app/components/ui/PageTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
+import Page from "@/app/components/ui/Page";
+import { dropzoneClasses } from "@/app/components/PhotoFileUploadPreview";
 
 const MAX_TAGS = 8;
 
@@ -54,23 +58,23 @@ function PhotoTile({
   onRemove: () => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-mist-200 bg-white">
-      <div className="relative h-28 w-full bg-mist-100">
+    <div className="overflow-hidden rounded-xl bg-night-800">
+      <div className="relative h-28 w-full bg-night-700">
         <Image src={src} alt={`Event photo ${index + 1}`} fill sizes="200px" className="object-cover" />
         {isBanner && (
-          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-lavender-600 px-2 py-0.5 text-xs font-semibold text-white">
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-lg bg-neon-lavender px-2 py-0.5 text-sm font-semibold text-night-900">
             <Star className="h-3 w-3" aria-hidden="true" />
             Banner
           </span>
         )}
       </div>
-      <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+      <div className="flex items-center justify-between gap-1 p-1">
         {!isBanner && onMakeBanner ? (
           <button
             type="button"
             onClick={onMakeBanner}
             disabled={busy}
-            className="rounded-full px-2 py-1 text-xs font-semibold text-lavender-600 transition-colors hover:bg-lavender-50 disabled:opacity-50"
+            className="min-h-11 cursor-pointer rounded-control px-3 text-sm font-semibold text-white transition-colors hover:bg-night-600 disabled:opacity-50"
           >
             Make banner
           </button>
@@ -82,9 +86,9 @@ function PhotoTile({
           onClick={onRemove}
           disabled={busy}
           aria-label={`Remove photo ${index + 1}`}
-          className="rounded-full p-1.5 text-alert-600 transition-colors hover:bg-alert-600/10 disabled:opacity-50"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-control text-neon-red transition-colors hover:bg-night-600 disabled:opacity-50"
         >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          <Trash2 className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
     </div>
@@ -292,9 +296,9 @@ export default function CreateEventForm({
 
   if (!editing && !ready) {
     return (
-      <p className="mx-auto max-w-3xl px-4 py-10 font-mono text-sm text-ink-600">
-        Loading your clubs…
-      </p>
+      <Page width="site">
+        <p className="text-haze-200">Loading your clubs…</p>
+      </Page>
     );
   }
 
@@ -302,29 +306,26 @@ export default function CreateEventForm({
   // a club to put it on, an event has nowhere to go.
   if (!editing && clubs.length === 0) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <Page width="site">
         <EmptyState
           title="You don't run a club yet"
           body="Events belong to a club, so you'll need to be running one before you can put an event on. Ask an administrator to add you to yours."
         />
-      </div>
+      </Page>
     );
   }
 
   const totalPhotos = storedPhotos.length + photos.length;
 
-  return (
-    <div
-      className={
-        editing
-          ? "w-full max-w-3xl fade-up"
-          : "mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 lg:px-8 fade-up"
-      }
-    >
-      <h1 className="font-display text-4xl font-bold text-ink-900">
-        {editing ? "Edit event" : "Create an event"}
-      </h1>
-      <p className="mt-1 text-ink-600">
+  // Editing happens inside the club dashboard, which already is a page.
+  const form = (
+    <div className={editing ? "max-w-3xl" : ""}>
+      {editing ? (
+        <SectionTitle size="md">Edit event</SectionTitle>
+      ) : (
+        <PageTitle>Create an event</PageTitle>
+      )}
+      <p className="mt-1 text-haze-200">
         {editing
           ? "Changes show on the event page as soon as you save."
           : "Everything except the title, the club and the date can be filled in later."}
@@ -379,7 +380,7 @@ export default function CreateEventForm({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder="What happens, who it is for, what to bring."
-            className={`${inputClasses} resize-y rounded-xl`}
+            className={textareaClasses}
           />
         </FormField>
 
@@ -460,9 +461,9 @@ export default function CreateEventForm({
             topics say what it is about, and the topics are the same vocabulary
             students pick their interests from -- which is what will let this
             event reach them without any mapping. See decisions D2 and D3. */}
-        <section className="border-t border-mist-200 pt-6">
-          <h2 className="font-display text-xl font-bold text-ink-900">What kind of event?</h2>
-          <p className="mt-1 text-sm text-ink-600">
+        <section className="border-t border-night-500 pt-6">
+          <SectionTitle size="md">What kind of event?</SectionTitle>
+          <p className="mt-1 text-sm text-haze-200">
             Pick up to {MAX_TAGS}. This is the shape of it, not the subject.
           </p>
           <div className="mt-4">
@@ -470,7 +471,7 @@ export default function CreateEventForm({
           </div>
         </section>
 
-        <section className="border-t border-mist-200 pt-6">
+        <section className="border-t border-night-500 pt-6">
           <InterestPicker
             selected={topics}
             onChange={setTopics}
@@ -480,14 +481,14 @@ export default function CreateEventForm({
           />
         </section>
 
-        <section className="border-t border-mist-200 pt-6">
+        <section className="border-t border-night-500 pt-6">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-display text-xl font-bold text-ink-900">Photos</h2>
-            <span className="font-mono text-xs text-ink-600">
+            <SectionTitle size="md">Photos</SectionTitle>
+            <span className="text-sm text-haze-200">
               {totalPhotos}/{MAX_EVENT_PHOTOS}
             </span>
           </div>
-          <p className="mt-1 text-sm text-ink-600">
+          <p className="mt-1 text-sm text-haze-200">
             Up to {MAX_EVENT_PHOTOS}. The banner is the big image at the top of the event page.
             {storedPhotos.length > 0 && " Changes to photos already here save straight away."}
           </p>
@@ -518,7 +519,7 @@ export default function CreateEventForm({
                     }
                     onRemove={() => removePick(index)}
                   />
-                  <span className="absolute right-2 top-2 rounded-full bg-ink-900/70 px-2 py-0.5 text-xs font-semibold text-white">
+                  <span className="absolute right-2 top-2 rounded-lg bg-neon-yellow px-2 py-0.5 text-sm font-semibold text-night-900">
                     New
                   </span>
                 </div>
@@ -531,12 +532,12 @@ export default function CreateEventForm({
               type="button"
               onClick={() => photoInputRef.current?.click()}
               disabled={submitting || photoBusy}
-              className="mt-4 w-full rounded-2xl border-2 border-dashed border-mist-200 bg-mist-100 p-6 text-center transition-colors hover:border-lavender-300 hover:bg-lavender-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className={`mt-4 ${dropzoneClasses}`}
             >
-              <Upload className="mx-auto mb-2 h-6 w-6 text-lavender-600" aria-hidden="true" />
-              <p className="text-sm font-semibold text-ink-900">Add photos</p>
-              <p className="ticket-label mt-1 text-ink-600">
-                PNG, JPG OR WEBP · UP TO 5MB EACH · {room} LEFT
+              <Upload className="mx-auto mb-2 h-6 w-6 text-neon-lavender" aria-hidden="true" />
+              <p className="text-base font-semibold text-white">Add photos</p>
+              <p className="mt-1 text-sm text-haze-200">
+                PNG, JPG or WebP, up to 5 MB each, {room} left
               </p>
             </button>
           )}
@@ -551,10 +552,10 @@ export default function CreateEventForm({
             className="sr-only"
             aria-label="Add photos"
           />
-          {photoError && <p className="mt-2 text-sm text-alert-600">{photoError}</p>}
+          {photoError && <p className="mt-2 text-sm text-neon-red">{photoError}</p>}
         </section>
 
-        <div className="flex flex-wrap items-center gap-4 border-t border-mist-200 pt-6">
+        <div className="flex flex-wrap items-center gap-4 border-t border-night-500 pt-6">
           {savedWithoutPhotos !== null ? (
             <Button href={`/events/${savedWithoutPhotos}`}>View event</Button>
           ) : (
@@ -570,9 +571,9 @@ export default function CreateEventForm({
           )}
           {/* One live region, so a failure never sits under a stale success. */}
           <p aria-live="polite" className="text-sm">
-            {error && <span className="font-semibold text-alert-600">{error}</span>}
+            {error && <span className="font-semibold text-neon-red">{error}</span>}
             {!error && !canSubmit && !submitting && !photoBusy && (
-              <span className="text-ink-600">
+              <span className="text-haze-200">
                 {timesError || "A club, a title, a start and an end are needed."}
               </span>
             )}
@@ -581,4 +582,6 @@ export default function CreateEventForm({
       </form>
     </div>
   );
+
+  return editing ? form : <Page width="reading">{form}</Page>;
 }

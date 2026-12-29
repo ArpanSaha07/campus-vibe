@@ -48,9 +48,9 @@ export default function MyEventsList({
     <div className="space-y-8">
       {groups.map((group) => (
         <section key={group.key}>
-          <h2 className="ticket-label mb-3 text-ink-600">{formatDayLabel(group.date)}</h2>
+          <h2 className="mb-4 text-lg font-semibold text-haze-100">{formatDayLabel(group.date)}</h2>
 
-          <div className="flex flex-col gap-6 sm:flex-row sm:flex-wrap">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
             {group.events.map((myEvent) => (
               <MyEventCard key={myEvent.event.eventId} myEvent={myEvent} />
             ))}

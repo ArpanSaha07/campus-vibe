@@ -34,7 +34,7 @@ export default function EventPoster({
   fit?: "whole" | "card";
 }) {
   return (
-    <div className={`relative w-full h-full overflow-hidden bg-ink-900 ${rounded}`}>
+    <div className={`relative w-full h-full overflow-hidden bg-night-950 ${rounded}`}>
       <Image
         src={src}
         alt=""

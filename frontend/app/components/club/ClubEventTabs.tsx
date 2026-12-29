@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import EventCard from "@/app/components/event/EventCard";
+import EventGrid from "@/app/components/event/EventGrid";
+import EventPhotoCard from "@/app/components/event/EventPhotoCard";
 import ClubEventTabButton, { type EventTab } from "@/app/components/club/ClubEventTabButtons";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
 import type { EventInstance } from "@/app/types";
@@ -18,23 +19,7 @@ import type { EventInstance } from "@/app/types";
  * Both lists arrive whole and already split and sorted by the page, so the
  * counts are plain lengths — there is no loading state to pass `null` for,
  * unlike the manage screen which fetches its own.
- *
- * <strong>This used to render `EventSectionMainPage`</strong>, which is a home
- * page component: it carries its own `max-w-7xl mx-auto px-4 sm:px-6` inside
- * the club page's identical container, so every event sat one gutter to the
- * right of the club's own heading. It also has a fixed four-column grid whose
- * tracks, at that second level of padding, come out 278px wide — narrower than
- * EventCard's 288px — so the right-hand card was sliced by the rail's
- * `overflow-x-auto`. The same component is fine on the home page, where it is
- * the thing that owns the container. Here the grid is local and fluid instead.
  */
-
-// auto-fill rather than a fixed column count, and a floor of the card's own
-// width: EventCard is `w-72 flex-shrink-0` and stays that way, so a track
-// narrower than 288px is what clips it. `min(288px, 100%)` keeps that floor
-// from forcing a horizontal scrollbar on a phone narrower than a card.
-const GRID = "grid gap-6 justify-items-center grid-cols-[repeat(auto-fill,minmax(min(288px,100%),1fr))]";
-
 export default function ClubEventTabs({
   clubName,
   upcomingEvents,
@@ -57,7 +42,7 @@ export default function ClubEventTabs({
     <section className="mt-8">
       {/* No moreHref: "Explore more events" pointed at /events, which is the
           one place a reader of this section has not asked to go. */}
-      <SectionHeading title="Events" />
+      <SectionTitle>Events</SectionTitle>
 
       <div className="mt-4">
         <ClubEventTabButton
@@ -75,7 +60,7 @@ export default function ClubEventTabs({
               title="Nothing on the calendar yet"
               body={`Follow ${clubName} and we'll tell you as soon as they post something.`}
               action={
-                <Button href="/events" variant="secondary">
+                <Button href="/events" tone="ghost">
                   Browse all events
                 </Button>
               }
@@ -83,19 +68,16 @@ export default function ClubEventTabs({
           </div>
         ) : (
           <>
-            {/* A printed label, not a value — see the .ticket-label rule. */}
-            <p className="ticket-label text-ink-600 mt-8">Up next</p>
+            <h3 className="mt-8 text-lg font-semibold text-haze-100">Up next</h3>
             <div className="mt-3">
-              <EventCard event={next} />
+              <EventPhotoCard event={next} headingLevel="h4" size="feature" sizes="(max-width: 1023px) 100vw, 860px" className="min-h-[320px] lg:max-w-[860px] lg:min-h-[400px]" />
             </div>
 
             {later.length > 0 && (
               <>
-                <p className="ticket-label text-ink-600 mt-8">Also coming up</p>
-                <div className={`mt-3 ${GRID}`}>
-                  {later.map((event) => (
-                    <EventCard key={event.eventId} event={event} />
-                  ))}
+                <h3 className="mt-8 text-lg font-semibold text-haze-100">Also coming up</h3>
+                <div className="mt-3">
+                  <EventGrid events={later} headingLevel="h4" />
                 </div>
               </>
             )}
@@ -108,10 +90,8 @@ export default function ClubEventTabs({
       ) : (
         // No "up next" on Past: that label means "this is the one coming", so
         // repeating it over a finished season would be decoration.
-        <div className={`mt-8 ${GRID}`}>
-          {pastEvents.map((event) => (
-            <EventCard key={event.eventId} event={event} />
-          ))}
+        <div className="mt-8">
+          <EventGrid events={pastEvents} />
         </div>
       )}
     </section>

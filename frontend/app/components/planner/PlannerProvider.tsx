@@ -14,6 +14,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ApiError } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
+import { useMyEvents } from "@/app/lib/my-events-context";
 import {
   PlannerReplyError,
   createConversation,
@@ -24,7 +25,12 @@ import {
   sendPlannerMessage,
 } from "@/app/lib/planner-api";
 import { titleFromPrompt } from "@/app/lib/planner";
-import type { PlannerConversationSummary, PlannerMessage, PlannerUsage } from "@/app/types";
+import type {
+  PlannerActionType,
+  PlannerConversationSummary,
+  PlannerMessage,
+  PlannerUsage,
+} from "@/app/types";
 
 /**
  * Planner state that must outlive a route change.
@@ -34,6 +40,9 @@ import type { PlannerConversationSummary, PlannerMessage, PlannerUsage } from "@
  * chat and moves the URL to it while the reply is still streaming, so the
  * thread and the stream cannot live in the page, which remounts on that move.
  */
+
+/** What the agent can do to your events. */
+const EVENT_ACTIONS: PlannerActionType[] = ["rsvp", "cancel_rsvp", "save", "unsave"];
 
 export type PlannerStatus = "loading" | "guest" | "ready" | "unavailable";
 
@@ -95,6 +104,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { refresh: refreshFollows } = useFollowedClubs();
+  const { refresh: refreshMyEvents } = useMyEvents();
 
   const [status, setStatus] = useState<PlannerStatus>("loading");
   const [conversations, setConversations] = useState<PlannerConversationSummary[]>([]);
@@ -196,6 +206,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       abortRef.current = controller;
       setStreamingId(id);
       let changedFollows = false;
+      let changedEvents = false;
       try {
         const reply = await sendPlannerMessage(id, text, {
           signal: controller.signal,
@@ -216,6 +227,9 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         changedFollows = reply.actions.some(
           (a) => (a.type === "follow" || a.type === "unfollow") && a.outcome === "done",
         );
+        changedEvents = reply.actions.some(
+          (a) => EVENT_ACTIONS.includes(a.type) && a.outcome === "done",
+        );
       } catch (err) {
         updateMessage(id, replyId, (m) =>
           isAbort(err)
@@ -232,11 +246,12 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         setStreamingId(null);
       }
       // After the write succeeded and outside its try, so a failing refresh can
-      // never be reported as a failed reply (BUG-045). Every Follow button on
-      // the site then agrees with what the agent did.
+      // never be reported as a failed reply (BUG-045). Every Follow button and
+      // heart on the site then agrees with what the agent did.
       if (changedFollows) refreshFollows();
+      if (changedEvents) refreshMyEvents();
     },
-    [updateThread, updateMessage, refreshFollows],
+    [updateThread, updateMessage, refreshFollows, refreshMyEvents],
   );
 
   const send = useCallback(

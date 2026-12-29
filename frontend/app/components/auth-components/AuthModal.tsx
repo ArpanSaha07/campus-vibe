@@ -1,118 +1,66 @@
 "use client";
 
-import { useCallback, useEffect, useRef } from "react";
-import { X } from "lucide-react";
-import { AUTH_MODAL_TITLE_ID, useAuthModal } from "@/app/lib/auth-modal-context";
+import { useEffect, useRef } from "react";
+import AuthTiles from "@/app/components/auth-components/AuthTiles";
 import SignInFlow from "@/app/components/auth-components/SignInFlow";
+import { useDialog } from "@/app/hooks/useDialog";
+import { useAuth } from "@/app/lib/auth-context";
+import {
+  AUTH_MODAL_TITLE_ID,
+  useAuthModal,
+  type AuthModalState,
+} from "@/app/lib/auth-modal-context";
 
-// The auth card. Mounted once at the root so any trigger — the navbar, a like
-// button, anything added later — can raise it without the user losing the page
-// they were on.
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
+/**
+ * The sign up prompt. Mounted once at the root so any button can raise it
+ * without the person losing the page they were on, and what they pressed runs
+ * once they are in.
+ */
 export default function AuthModal() {
-  const { state, closeAuth } = useAuthModal();
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const { state } = useAuthModal();
+  return state && <AuthDialog state={state} />;
+}
 
-  // Whatever had focus before the modal opened, so it can be handed back on
-  // close — otherwise focus falls to the top of the document and a keyboard
-  // user loses their place entirely.
-  const previouslyFocused = useRef<HTMLElement | null>(null);
+function AuthDialog({ state }: { state: AuthModalState }) {
+  const { closeAuth } = useAuthModal();
+  const ref = useDialog(true, closeAuth);
 
-  const isOpen = state !== null;
+  const { loading, isAuthenticated } = useAuth();
+  const askedEarly = useRef(loading);
+  const finished = useRef(false);
 
+  function finish() {
+    if (finished.current) return;
+    finished.current = true;
+    closeAuth();
+    state.onSignedIn?.();
+  }
+
+  // Opened before the session was known, and they turn out to be signed in.
   useEffect(() => {
-    if (!isOpen) return;
-    previouslyFocused.current = document.activeElement as HTMLElement | null;
-    const { body } = document;
-    const previousOverflow = body.style.overflow;
-    body.style.overflow = "hidden";
-    return () => {
-      body.style.overflow = previousOverflow;
-      previouslyFocused.current?.focus?.();
-    };
-  }, [isOpen]);
-
-  // SignInFlow places focus itself as its steps change. A field carrying
-  // autoFocus has already taken it by the time effects run, and stealing focus back to
-  // the close button would undo the more useful placement.
-  useEffect(() => {
-    if (!isOpen) return;
-    const card = cardRef.current;
-    if (!card || card.contains(document.activeElement)) return;
-    card.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-  }, [isOpen]);
-
-  // Escape is bound to the document, not to the overlay. Clicking any
-  // non-focusable part of the card — a heading, the "or" rule — hands focus to
-  // <body>, and a keydown there never reaches an overlay-level React handler.
-  useEffect(() => {
-    if (!isOpen) return;
-    const onEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeAuth();
-    };
-    document.addEventListener("keydown", onEscape);
-    return () => document.removeEventListener("keydown", onEscape);
-  }, [isOpen, closeAuth]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key !== "Tab") return;
-
-      // Trap: a modal that lets Tab wander onto the page behind it is a modal
-      // in appearance only.
-      const focusable = Array.from(
-        cardRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-
-      if (e.shiftKey && active === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && active === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    },
-    []
-  );
-
-  if (!state) return null;
+    if (askedEarly.current && isAuthenticated) finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-ink-900/30 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto bg-night-950/78 text-white lg:items-center lg:p-6"
       onMouseDown={(e) => {
         // mousedown, not click: a click that starts inside the card and ends on
         // the backdrop (a sloppy drag while selecting text) should not close it.
         if (e.target === e.currentTarget) closeAuth();
       }}
-      onKeyDown={handleKeyDown}
     >
       <div
-        ref={cardRef}
+        ref={ref}
         role="dialog"
         aria-modal="true"
         aria-labelledby={AUTH_MODAL_TITLE_ID}
-        className="auth-modal-card relative my-auto w-full max-w-md rounded-2xl border border-mist-200 bg-white p-8 shadow-lift"
+        className="sheet-in mt-auto flex w-full flex-col gap-4 rounded-t-3xl bg-night-800 px-4 pt-3 pb-8 leading-snug lg:my-auto lg:max-w-[480px] lg:gap-5 lg:rounded-3xl lg:p-8 lg:shadow-panel"
       >
-        <button
-          type="button"
-          onClick={closeAuth}
-          aria-label="Close"
-          className="absolute top-4 right-4 rounded-full p-2 text-ink-600 hover:bg-lavender-50 hover:text-ink-900"
-        >
-          <X className="h-5 w-5" />
-        </button>
-
-        <div className="pt-6">
-          <SignInFlow title={state.title} onSuccess={closeAuth} />
-        </div>
+        <span aria-hidden="true" className="h-[5px] w-11 self-center rounded-full bg-night-400 lg:hidden" />
+        <AuthTiles lit={state.tile} onClose={closeAuth} />
+        <SignInFlow title={state.title} onSuccess={finish} />
       </div>
     </div>
   );

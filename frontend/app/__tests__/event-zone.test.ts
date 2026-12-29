@@ -1,4 +1,8 @@
 import {
+  eventDaysBetween,
+  eventHour,
+  formatEventClock,
+  formatEventDay,
   formatEventDateLong,
   formatEventDateRange,
   formatEventDateShort,
@@ -82,5 +86,20 @@ describe("toEventInputValue / fromEventInputValue", () => {
     expect(fromEventInputValue("")).toBeNull();
     expect(fromEventInputValue("not a date")).toBeNull();
     expect(fromEventInputValue("2026-10-01")).toBeNull();
+  });
+});
+
+describe("the new design's short forms", () => {
+  it("counts calendar days in Montreal, across a clock change", () => {
+    // 11 PM and 1 AM are two hours apart and a day apart.
+    expect(eventDaysBetween(new Date("2026-09-17T03:00:00Z"), new Date("2026-09-17T05:00:00Z"))).toBe(1);
+    expect(eventDaysBetween(new Date("2026-10-31T16:00:00Z"), new Date("2026-11-02T05:00:00Z"))).toBe(2);
+  });
+
+  it("drops the minutes on the hour only", () => {
+    expect(formatEventClock(new Date("2026-09-19T02:00:00Z"))).toBe("10 PM");
+    expect(formatEventClock(new Date("2026-09-18T23:30:00Z"))).toBe("7:30 PM");
+    expect(formatEventDay(new Date("2026-09-19T02:00:00Z"))).toBe("Fri Sep 18");
+    expect(eventHour(new Date("2026-09-19T02:00:00Z"))).toBe(22);
   });
 });

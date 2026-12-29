@@ -1,9 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getMyEvents } from "@/app/lib/event";
 import {
   anchorRangeForTab,
@@ -17,6 +15,9 @@ import ClubEventTabButton, { type EventTab } from "@/app/components/club/ClubEve
 import MyEventsList from "@/app/components/my-events/MyEventsList";
 import EventDateFilter from "@/app/components/my-events/EventDateFilter";
 import EmptyState from "@/app/components/ui/EmptyState";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
+import BackLink from "@/app/components/ui/BackLink";
 import type { MyEvent, MyEventsTab } from "@/app/types";
 
 // Sign-in is already enforced by (protected)/layout.tsx, which also supplies
@@ -102,21 +103,12 @@ function MyEventsContent() {
   const anchorRange = anchorRangeForTab(tab);
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8 fade-up">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition-colors hover:text-lavender-600"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to home
-      </Link>
+    <Page width="site">
+      <BackLink href="/">Back to home</BackLink>
 
-      {/* "Add to calendar" lives on each card, not here: a Google Calendar
-          template link carries exactly one event, and its title has to be that
-          event's own. A single header control would need an .ics feed instead. */}
-      <h1 className="mt-4 font-display text-4xl font-bold text-ink-900">Your events</h1>
+      <PageTitle className="mt-3">Your events</PageTitle>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <ClubEventTabButton
           label="Which of your events"
           value={tab}
@@ -133,26 +125,28 @@ function MyEventsContent() {
         />
       </div>
 
-      <div className="mt-8 mb-5">
+      <div className="mt-8">
         {error ? (
           <EmptyState
             title="Your events didn't load"
             body="Something went wrong on our end. Refresh to try again."
           />
         ) : myEvents === null ? (
-          <p className="font-mono text-sm text-ink-600">Loading your events…</p>
+          <p className="text-sm text-haze-200">Loading your events…</p>
         ) : (
           <MyEventsList groups={groups} tab={tab} />
         )}
       </div>
-    </div>
+    </Page>
   );
 }
 
 export default function MyEventsPage() {
   return (
     <Suspense
-      fallback={<div className="p-10 font-mono text-sm text-ink-600">Loading your events…</div>}
+      fallback={<Page width="site">
+          <p className="text-haze-200">Loading your events…</p>
+        </Page>}
     >
       <MyEventsContent />
     </Suspense>

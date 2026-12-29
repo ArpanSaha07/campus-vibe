@@ -6,6 +6,8 @@ Last updated: **2026-12-29**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-075](#bug-075) | Low | 2026-12-29 | The older pages showed the system font: the font variables sat on `<body>` while the tokens resolve on `<html>` |
+| [BUG-061](#bug-061) | Low | 2026-12-29 | The navbar logo was broken on every page: it named a file that is not in `public/` |
 | [BUG-067](#bug-067) | Medium | 2026-12-28 | A club-admin invitation could be claimed by whoever registered its address first. Every sign-in now proves the address |
 | [BUG-003](#bug-003) | High | 2026-12-28 | Frontend route protection never executed, and the token sat in `localStorage`. The dead guard is deleted and the session is an httpOnly cookie |
 | [BUG-074](#bug-074) | Medium | 2026-12-29 | The first bot check after a start could time out on class loading alone, so a healthy Cloudflare was reported as down and that sign-in skipped the check; it also failed CI at random |
@@ -62,6 +64,54 @@ Last updated: **2026-12-29**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-075
+**The older pages never showed their own fonts** · Low · FIXED 2026-12-29
+
+**Found:** 2026-12-29, while building the design C pages, which had the same
+fault until it was fixed for them.
+
+**Symptom.** Headings and text on every page of the older design print in the
+system font. The three font files are downloaded all the same.
+
+**Cause.** `next/font` puts its variables on `<body>`
+(`frontend/app/layout.tsx`), while the `@theme` tokens `--font-display`,
+`--font-sans` and `--font-mono` in `frontend/app/globals.css` are resolved on
+`<html>`, where those variables do not exist, so each token is empty.
+
+**Fix (2026-12-29).** The variables are set on `<html>`
+(`frontend/app/layout.tsx`), so the tokens resolve. The three old fonts are gone
+with the old design; the two that are left print on every page, checked in a
+browser.
+
+---
+
+### BUG-061
+**The navbar logo file did not exist** · Low · FIXED 2026-12-29
+
+**Found:** 2026-09-16, while verifying the club page redesign in a headless
+browser. Every page load reported one failed request.
+
+**Symptom.** `GET /_next/image?url=%2Fnew-campusvibe-logo.png&w=256&q=75`
+answers **400** with the body `The requested resource isn't a valid image.`
+It reproduces at every width (128, 256, 384, 640) and on every page —
+confirmed on `/`, `/clubs` and `/clubs/coding-club`.
+
+**Cause.** `frontend/app/components/Navbar.tsx:46` sets
+`src="/new-campusvibe-logo.png"`, and `frontend/public/` contains no such file.
+The asset that is there is **`campus-vibe-logo.png`** — the name
+`adapters.ts` already uses for `FALLBACK_EVENT_IMAGE` and `FALLBACK_CLUB_LOGO`.
+So this is a filename mismatch, not an optimizer problem.
+
+**Not caused by the club page work**, which is only where it was noticed: it
+reproduces on pages that unit did not touch, and `git log` shows the reference
+predates it.
+
+**Fix (2026-12-29).** The logo loads since PR #112, and `Navbar.tsx` is replaced
+by `layout/SiteHeader.tsx`. The last component that named the missing file,
+`ClubLogo`, is deleted.
 
 ---
 
