@@ -6,7 +6,7 @@ Reviewed 2026-12-29 against the Infisical implementation on
 `chore/infisical-local-dev`. The [wrap-up spec](../specs/2026-12-29-infisical-local-development.md)
 and accepted [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md)
 record scope and decision status.
-**Authors:** Codex. **State:** existing-volume startup, HTTP health and both Watch reload paths verified locally on 2026-12-29; awaiting review and manual session/integration acceptance.
+**Authors:** Codex. **State:** existing-volume startup, HTTP health and both Watch reload paths verified locally on 2026-12-29; local setup confirmed complete by Arpan.
 
 Local startup retrieves one development snapshot from Infisical and passes it to
 Docker Compose in memory. Database data and uploads stay in their shared volumes;
@@ -211,10 +211,9 @@ Verified locally on 2026-12-29:
   with dummy values. Existing verification passed 54 hook cases and 9 PR-check
   tests; the documentation link checker passed. Full application CI was not run.
 
-Fresh-volume startup is covered by mocks, not a destructive reset of shared
-data. Stable existing sessions, visual upload checks and optional paid/mail
-integrations remain manual acceptance items. Keep the old secret file until
-Arpan completes those checks and approves removal.
+Fresh-volume startup is covered by mocks; shared data was never reset for a
+test. Arpan confirmed local Infisical setup is complete on 2026-12-29, and the
+additional migration-acceptance TODO has been removed.
 
 ### Windows host verification
 

@@ -280,7 +280,7 @@ clubs into every environment it touched.
 
   **Verification:** 13 development-script checks passed, including native CLI JSON against a loopback dummy API and installed-Compose interpolation/guards with dummy values. Existing-volume startup and `--rebuild` succeeded; both HTTP URLs returned 200; frontend sync, backend jar restart, S3Mock bucket access, frontend secret-key isolation and approved Ctrl+C/restart passed. The local PostgreSQL role was aligned with Infisical using safely quoted values in memory; an incorrect password was rejected, the configured password accepted, and user/event row counts stayed unchanged. The loopback-trust trap became [BUG-076](../bugs/fixed_bugs.md#bug-076) and a CI/build rule.
 
-  **Boundary:** manual session/upload/integration acceptance, fresh-machine verification and old-file removal remain in the queue. No volumes were deleted, no shared Infisical values changed, and startup never rotates roles automatically. [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md) was accepted by Arpan; [implementation details](../architecture/dev-script.md).
+  **Completion:** Arpan confirmed the local Infisical setup is done on 2026-12-29; the additional migration-acceptance TODO was removed at his request. No volumes were deleted, no shared Infisical values changed, and startup never rotates roles automatically. [ADR-034](../decisions/ADR-034-local-secrets-through-native-infisical-cli.md) was accepted by Arpan; [implementation details](../architecture/dev-script.md).
 
 - [x] **P2** ~~Move the repository's PostgreSQL pins from 15 to 18~~ — **done 2026-12-28** ([`connecting-rds.md`](../architecture/connecting-rds.md) §6). Compose, `_database.yml` and the three Testcontainers pins now match RDS's major version. 260 unit and 351 integration tests pass on 18.7. Local data gets a new volume, `docker_db_data_pg18`, instead of `down -v`; the 15 volume is kept, and [`dev-script.md`](../architecture/dev-script.md#moving-local-data-from-postgresql-15) has the copy commands. Closes two P3 items with it: PostgreSQL 15's end of life, and Flyway's *not tested against PostgreSQL 18* warning, which Flyway 12.4 no longer logs.
 - [x] **P3** ~~Spring Boot 4 follow-ups~~ — **done 2026-12-28.** Never queued: found reviewing the migration. ADR-029 (option B) and ADR-030 accepted by Arpan. `PAYLOAD_TOO_LARGE` and Spring's `@NonNull` replaced in four files, so the backend compiles with no deprecation warning; `MediaUploadLimitIT` now also checks the 413 body. `dependabot.yml` ignores Boot minor and major bumps, after PR #101 offered 4.2.1 inside a grouped PR.
@@ -422,7 +422,7 @@ clubs into every environment it touched.
 
 Implemented and verified on a feature branch from `main`; the next PR still
 targets `develop`. The [infrastructure entry](#infrastructure--cicd) records the
-scope, checks and remaining manual acceptance. No Infisical queue item existed
+scope, checks and confirmed completion. No Infisical queue item existed
 before the direct request, so none was silently removed. The wrap-up keeps the
 shared database/containers intact and the old secret file under Arpan's control.
 

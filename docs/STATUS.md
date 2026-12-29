@@ -18,16 +18,15 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 ## Now (in order)
 
 1. **P0: finish cleaning up the Instagram import** (†), already on `main`: four review findings that lose or wrongly merge events or accept any https link, events on placeholder clubs, no review screen for held candidates, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
-2. **Finish Infisical migration acceptance:** Arpan checks existing sessions, visual uploads and optional integrations, then approves old `.env` removal. [ADR-034](decisions/ADR-034-local-secrets-through-native-infisical-cli.md) is accepted; [verified startup and remaining checks](architecture/dev-script.md#verification-and-remaining-checks). Implementation is complete on the feature branch.
-3. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
+2. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
    - the homepage redesign: six cards at phone and desktop width, *Personalised for you* signed in with and without interests, and signed out
    - planner retrieval: *suggest tech events happening today* offers the GDG workshop and no bake sale
    - the Instagram admin section, and the planner agent's manual checks on the live site ([spec](specs/2026-11-16-planner-agent.md))
-4. **Sign-in follow-ups** (P1): code-delivery alerting and asking McGill IT to allow the domain (Arpan); queued under *Security*.
-5. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
-6. **Terraform follow-ups** (†): the formatting gate, dead `[campusvibe-admin]` credentials section, PowerShell guard gap (P1), IAM import and `plan` in CI.
-7. **What clubs need next** (P1, [review](reviews/2026-09-10-club-and-event-management.md)): attendance names (CEM-12) and event lifecycle status (CEM-11).
-8. **Smaller** (†): forged `X-Forwarded-For` through CloudFront (P2), first-deploy follow-ups, and whether the deploy role gets `ec2:DeleteLaunchTemplateVersions` (P3; [runbook](architecture/connecting-github-oidc.md) step 3).
+3. **Sign-in follow-ups** (P1): code-delivery alerting and asking McGill IT to allow the domain (Arpan); queued under *Security*.
+4. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
+5. **Terraform follow-ups** (†): the formatting gate, dead `[campusvibe-admin]` credentials section, PowerShell guard gap (P1), IAM import and `plan` in CI.
+6. **What clubs need next** (P1, [review](reviews/2026-09-10-club-and-event-management.md)): attendance names (CEM-12) and event lifecycle status (CEM-11).
+7. **Smaller** (†): forged `X-Forwarded-For` through CloudFront (P2), first-deploy follow-ups, and whether the deploy role gets `ec2:DeleteLaunchTemplateVersions` (P3; [runbook](architecture/connecting-github-oidc.md) step 3).
 
 **Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration is now V48 or later. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) is also still Proposed, though it is what runs.
 

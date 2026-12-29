@@ -4,7 +4,7 @@
 
 Implemented and verified on the `chore/infisical-local-dev` feature branch.
 Shipped here records completion of this unit, not a merge or production
-deployment. Manual migration acceptance remains queued separately.
+deployment. Arpan confirmed the local setup is complete.
 
 ## Goal
 
@@ -37,8 +37,7 @@ migration, automatic login/rotation and deleting existing secret files.
 
 No implementation decisions remain open. CLI login/project initialization,
 real development-secret validation, local password rotation, existing-volume
-startup, both health URLs and both Watch reload paths succeeded. Arpan retains
-manual session/integration acceptance and old-secret-file removal.
+startup, both health URLs and both Watch reload paths succeeded. Arpan confirmed the local Infisical setup is complete on 2026-12-29.
 No credentials were pasted into chat or committed.
 
 ## Files expected to change
@@ -74,8 +73,7 @@ Watch resolved the Maven jar rename failure. Terraform is not installed locally;
 its checks remain enforced by CI. Integration suites were not run. Existing live checks are recorded in
 [`dev-script.md`](../architecture/dev-script.md#verification-and-remaining-checks).
 
-Manual sessions, visual uploads, optional integrations and old-file removal stay
-in the [infrastructure queue](../TODO/todo.md#infrastructure--cicd). Arpan accepted
-ADR-034 on 2026-12-29 and decides when those manual checks permit deleting
-the old secret file. Arpan subsequently authorized committing and pushing the
-feature together with the teammate onboarding instructions on 2026-12-29.
+Arpan accepted ADR-034 and confirmed local Infisical setup is complete on
+2026-12-29. The additional migration-acceptance TODO was removed at his request.
+The implementation and onboarding instructions were committed and pushed as
+`5c9aa84`; no secret file was deleted by this documentation cleanup.
