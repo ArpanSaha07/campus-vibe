@@ -22,7 +22,7 @@ export default function AccountMenu() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label="Your account"
-        className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-neon-yellow text-[15px] font-bold text-night-900"
+        className="relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-neon-yellow text-sm font-bold text-night-900"
       >
         {initialsOf(user.name)}
         {pendingAnswers > 0 && (
@@ -35,7 +35,7 @@ export default function AccountMenu() {
       {open && (
         <section
           aria-label="Your account"
-          className="absolute top-14 right-0 z-50 w-64 rounded-[18px] bg-night-800 p-2 pt-3 shadow-panel"
+          className="absolute top-14 right-0 z-50 w-64 rounded-card bg-night-800 p-2 pt-3 shadow-panel"
         >
           <AccountMenuItems onNavigate={() => setOpen(false)} />
         </section>

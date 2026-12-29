@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation';
 import InterestPicker from '@/app/components/profile/edit/InterestPicker';
 import Button from '@/app/components/ui/Button';
 import FormField, {
+  checkClasses,
   inputClasses,
   selectClasses,
   textareaClasses,
 } from '@/app/components/ui/FormField';
 import Toast from '@/app/components/ui/Toast';
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
 import { useClubCategories } from '@/app/hooks/useClubCategories';
 import { useCreateClubForm } from '@/app/hooks/useCreateClubForm';
 import { useAuth } from '@/app/lib/auth-context';
@@ -106,37 +109,29 @@ export default function CreateClubForm() {
   // used to do, which looked like nothing had happened.
   if (submitted) {
     return (
-      <main className="mx-auto w-full max-w-2xl px-4 py-16 sm:px-6 lg:px-8 fade-up">
-        <p className="ticket-label text-lavender-600">Submitted</p>
-        <h1 className="mt-2 font-display text-4xl font-bold text-ink-900">
-          Your club is with a reviewer
-        </h1>
-        <p className="mt-3 text-ink-600">
+      <Page width="reading">
+        <PageTitle>Your club is with a reviewer</PageTitle>
+        <p className="mt-3 text-haze-200">
           If it is approved the club is created and you become its owner. It will appear
           under Manage, and that is where you add a logo, photos and links. Nothing emails
           you yet, so check back.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button href="/clubs">Browse clubs</Button>
-          <Button variant="secondary" onClick={() => setSubmitted(false)}>
+          <Button tone="ghost" onClick={() => setSubmitted(false)}>
             Propose another
           </Button>
         </div>
-      </main>
+      </Page>
     );
   }
 
   return (
     <ClubFormErrorBoundary>
-      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 fade-up">
+      <Page width="reading">
         <header>
-          <p className="ticket-label text-lavender-600">
-            {admin ? 'New club' : 'Club proposal'}
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-bold text-ink-900">
-            {admin ? 'Create a club' : 'Propose a club'}
-          </h1>
-          <p className="mt-3 text-ink-600">
+          <PageTitle>{admin ? 'Create a club' : 'Propose a club'}</PageTitle>
+          <p className="mt-3 text-haze-200">
             {admin
               ? 'You become its owner, so you can add the rest from its dashboard straight after.'
               : 'Tell us about the club. The platform administrator reviews it, and approving it makes you its owner.'}
@@ -186,12 +181,11 @@ export default function CreateClubForm() {
                 Rendered only once there is one, so an empty form is not
                 fronted by an empty address. */}
             {admin && slug && !errors.name && (
-              <p className="-mt-4 flex flex-wrap items-baseline gap-x-2 text-ink-600">
-                <span className="ticket-label">URL</span>
-                {/* font-mono without .ticket-label: that utility uppercases,
-                    and a slug is a literal value, not a printed label. */}
-                <span className="font-mono text-xs break-all">
-                  /clubs/<span className="text-lavender-600">{slug}</span>
+              <p className="-mt-4 flex flex-wrap items-baseline gap-x-2 text-haze-200">
+                <span className="text-sm font-semibold">URL</span>
+                {/* A slug is a literal value, so it is printed as typed. */}
+                <span className="text-sm break-all">
+                  /clubs/<span className="text-neon-lavender">{slug}</span>
                 </span>
               </p>
             )}
@@ -221,7 +215,7 @@ export default function CreateClubForm() {
           {/* Two vocabularies, and they answer different questions. Both load
               from the server rather than being hardcoded, so neither list can
               drift from the one the foreign key checks against. See ADR-001. */}
-          <div className="space-y-6 border-t border-mist-200 pt-10">
+          <div className="space-y-6 border-t border-night-500 pt-10">
             <FormField
               label="Category"
               htmlFor="category"
@@ -268,7 +262,7 @@ export default function CreateClubForm() {
               The requester adds it from /manage/[clubId] once approval makes
               them the owner. */}
           {admin && (
-            <div className="space-y-6 border-t border-mist-200 pt-10">
+            <div className="space-y-6 border-t border-night-500 pt-10">
               <FormField label="Logo" htmlFor="logo" error={errors.logo}>
                 <LogoPreview
                   logoPreview={logoPreview}
@@ -293,7 +287,7 @@ export default function CreateClubForm() {
               <div>
                 <label
                   htmlFor="featured"
-                  className="flex items-center gap-3 text-sm font-semibold text-ink-900"
+                  className="flex items-center gap-3 text-base font-semibold text-white"
                 >
                   <input
                     type="checkbox"
@@ -303,11 +297,11 @@ export default function CreateClubForm() {
                     onChange={(event) => setFeatured(event.target.checked)}
                     disabled={isSubmitting}
                     aria-describedby="featured-hint"
-                    className="h-4 w-4 rounded accent-lavender-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lavender-300 focus-visible:ring-offset-2"
+                    className={checkClasses}
                   />
                   Promoted
                 </label>
-                <p id="featured-hint" className="mt-1.5 pl-7 text-sm text-ink-600">
+                <p id="featured-hint" className="mt-1.5 pl-7 text-sm text-haze-200">
                   Show this club under Featured clubs on the homepage.
                 </p>
               </div>
@@ -319,7 +313,7 @@ export default function CreateClubForm() {
               the proposal meant a club born by approval arrived with an empty
               contact block and its new owner had to go and add what nobody had
               asked them for. Carried onto the club at approval. */}
-          <div className="space-y-6 border-t border-mist-200 pt-10">
+          <div className="space-y-6 border-t border-night-500 pt-10">
               <div className="space-y-6 pt-2">
                 {/* Required for an admin creating the club outright, optional
                     for a proposal — a student may not have an address for the
@@ -432,7 +426,7 @@ export default function CreateClubForm() {
           </div>
 
           {!admin && (
-            <div className="border-t border-mist-200 pt-10">
+            <div className="border-t border-night-500 pt-10">
               <FormField
                 label="Anything the reviewer should know"
                 htmlFor="message"
@@ -454,7 +448,7 @@ export default function CreateClubForm() {
             </div>
           )}
 
-          <div className="border-t border-mist-200 pt-8">
+          <div className="border-t border-night-500 pt-8">
             <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
               {isSubmitting
                 ? admin
@@ -464,14 +458,14 @@ export default function CreateClubForm() {
                   ? 'Create club'
                   : 'Submit for review'}
             </Button>
-            <p className="mt-3 text-center text-sm text-ink-600">
+            <p className="mt-3 text-center text-sm text-haze-200">
               {admin
                 ? 'You can change any of this from the club dashboard afterwards.'
                 : 'You can propose another club while this one is being reviewed.'}
             </p>
           </div>
         </form>
-      </main>
+      </Page>
 
       {/* Submission failures hover rather than push the form around. An inline
           panel had to be at the top to be found, which is exactly where nobody

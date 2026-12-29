@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import {
-  Bricolage_Grotesque,
-  Figtree,
-  Outfit,
-  Spline_Sans_Mono,
-  Unbounded,
-} from "next/font/google";
+import { Outfit, Unbounded } from "next/font/google";
 import "@/app/globals.css";
 import type { RootLayoutProps } from "@/app/types";
 import { GoogleProvider } from "./components/auth-components/GoogleProvider";
@@ -19,30 +13,14 @@ import { ManagedClubsProvider } from "./lib/managed-clubs-context";
 import { MyEventsProvider } from "./lib/my-events-context";
 import { NotificationsProvider } from "./lib/notifications-context";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-});
-
-const figtree = Figtree({
-  variable: "--font-figtree",
-  subsets: ["latin"],
-});
-
-const splineMono = Spline_Sans_Mono({
-  variable: "--font-spline-mono",
-  subsets: ["latin"],
-});
-
-// The two faces of the new design (docs/frontend/design-guidelines.md). The three
-// above serve the pages that have not been redesigned and leave with the last one.
+// The only two faces on the site: Unbounded for names and headings, Outfit for the rest.
 const unbounded = Unbounded({
   variable: "--font-unbounded",
   subsets: ["latin"],
 });
 
 const outfit = Outfit({
-  variable: "--font-outfit-face",
+  variable: "--font-outfit",
   subsets: ["latin"],
 });
 
@@ -53,12 +31,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${unbounded.variable} ${outfit.variable}`}>
       <head>
         <meta name="keywords" content="campus events, college events, university events, student events, event management, campus activities, student life, event discovery, event planning" />
       </head>
 
-      <body className={`${bricolage.variable} ${figtree.variable} ${splineMono.variable} ${unbounded.variable} ${outfit.variable} antialiased min-h-screen flex flex-col`}>
+      <body className="flex min-h-screen flex-col antialiased">
         <GoogleProvider>
           <AuthProvider>
             {/* Mounted once here, so any trigger anywhere can raise the auth

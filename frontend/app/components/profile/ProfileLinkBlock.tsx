@@ -31,16 +31,16 @@ export default function ProfileLinkBlock({
   return (
     <Link
       href={href}
-      className="lift flex items-center gap-4 rounded-2xl border border-mist-200 bg-white p-5 transition-colors hover:border-lavender-300"
+      className="flex items-center gap-4 rounded-card bg-night-800 p-5 transition-colors hover:bg-night-700"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lavender-100 text-lavender-600">
+      <span className="flex h-12 w-12 flex-none items-center justify-center rounded-control bg-night-600 text-neon-lavender">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-display text-lg font-bold text-ink-900">{title}</span>
-        <span className="block text-sm text-ink-600">{description}</span>
+        <span className="block font-display text-lg font-bold text-white">{title}</span>
+        <span className="block text-sm text-haze-200">{description}</span>
       </span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-ink-600" aria-hidden="true" />
+      <ChevronRight className="h-5 w-5 shrink-0 text-haze-200" aria-hidden="true" />
     </Link>
   );
 }

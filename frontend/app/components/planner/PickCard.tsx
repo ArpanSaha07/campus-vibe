@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import FollowButton from "@/app/components/club/FollowButton";
-import InitialsTile from "@/app/components/night/InitialsTile";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import InitialsTile from "@/app/components/ui/InitialsTile";
+import { buttonClasses } from "@/app/components/ui/Button";
 import Toast from "@/app/components/ui/Toast";
 import { useEventFlag } from "@/app/hooks/useEventFlag";
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
@@ -21,7 +21,7 @@ function SaveButton({ event, tone }: { event: EventInstance; tone: "yellow" | "p
         onClick={toggle}
         aria-pressed={on}
         aria-label={`Save ${event.title}`}
-        className={nightButtonClasses(on ? "ghost" : tone, "sm", "relative z-10 flex-none")}
+        className={buttonClasses(on ? "ghost" : tone, "sm", "relative z-10 flex-none")}
       >
         {on ? "Saved" : "Save"}
       </button>
@@ -37,7 +37,7 @@ export default function PickCard({ pick, index }: { pick: PlannerPick; index: nu
   if (pick.kind === "club") {
     const { club } = pick;
     return (
-      <article className="relative flex items-center gap-3.5 rounded-[18px] bg-night-800 p-3 lg:gap-4 lg:p-5">
+      <article className="relative flex items-center gap-3.5 rounded-card bg-night-800 p-3 lg:gap-4 lg:p-5">
         <InitialsTile name={club.name} image={club.logo} className="h-16 w-16 text-xl" />
         <div className="min-w-0 flex-1">
           <h3 className="text-lg leading-tight font-bold">
@@ -55,7 +55,7 @@ export default function PickCard({ pick, index }: { pick: PlannerPick; index: nu
   const { event } = pick;
   const { place } = placeOf(event);
   return (
-    <article className="relative isolate flex items-center gap-3 overflow-hidden rounded-[18px] bg-night-800 p-3 lg:flex-col lg:items-stretch lg:gap-0 lg:p-0">
+    <article className="relative isolate flex items-center gap-3 overflow-hidden rounded-card bg-night-800 p-3 lg:flex-col lg:items-stretch lg:gap-0 lg:p-0">
       <div className="relative h-[76px] w-[76px] flex-none overflow-hidden rounded-xl lg:h-[216px] lg:w-full lg:rounded-none">
         <Image
           src={event.images[0] || FALLBACK_EVENT_IMAGE}
@@ -76,16 +76,16 @@ export default function PickCard({ pick, index }: { pick: PlannerPick; index: nu
           {eventWhen(event)}
           <span className="lg:hidden">, {event.price}</span>
         </p>
-        <h3 className="font-neon text-[17px] leading-tight font-bold lg:text-2xl lg:font-black">
+        <h3 className="font-display text-[17px] leading-tight font-bold lg:text-2xl lg:font-black">
           <Link href={`/events/${event.eventId}`} className={stretched}>
             <span className="line-clamp-2">{event.title}</span>
           </Link>
         </h3>
-        <p className="truncate text-[15px] text-haze-200 lg:text-[17px] lg:text-white">
+        <p className="truncate text-sm text-haze-200 lg:text-[17px] lg:text-white">
           {place}
           <span className="hidden lg:inline">, {event.price}</span>
         </p>
-        <p className="mt-1 text-[15px] text-haze-100 lg:hidden">{pick.reason}</p>
+        <p className="mt-1 text-sm text-haze-100 lg:hidden">{pick.reason}</p>
       </div>
       <div className="flex flex-none items-center justify-between gap-4 lg:flex-1 lg:py-3.5 lg:pr-3.5 lg:pl-5">
         <p className="hidden text-[17px] leading-snug text-haze-100 lg:block">{pick.reason}</p>

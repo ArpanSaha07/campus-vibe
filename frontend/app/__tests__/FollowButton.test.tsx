@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import ClubFollowButton from "@/app/components/club/ClubFollowButton";
+import FollowButton from "@/app/components/club/FollowButton";
 import AuthModal from "@/app/components/auth-components/AuthModal";
 import { AuthModalProvider } from "@/app/lib/auth-modal-context";
 import { FollowedClubsProvider } from "@/app/lib/followed-clubs-context";
@@ -43,7 +43,7 @@ function renderButton(clubId = "chess-club") {
   return render(
     <AuthModalProvider>
       <FollowedClubsProvider>
-        <ClubFollowButton clubId={clubId} />
+        <FollowButton clubId={clubId} name="Chess Club" />
         <AuthModal />
       </FollowedClubsProvider>
     </AuthModalProvider>,
@@ -52,12 +52,12 @@ function renderButton(clubId = "chess-club") {
 
 /** The button once the followed list has settled and it is clickable again. */
 async function readyButton() {
-  const button = await screen.findByRole("button", { name: /^Follow(ing)?$/ });
+  const button = await screen.findByRole("button", { name: /^Follow(ing)? Chess Club$/ });
   await waitFor(() => expect(button).toBeEnabled());
   return button;
 }
 
-describe("ClubFollowButton", () => {
+describe("FollowButton", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     authenticated = false;
@@ -73,7 +73,7 @@ describe("ClubFollowButton", () => {
       await userEvent.click(await readyButton());
 
       const dialog = await screen.findByRole("dialog");
-      expect(dialog).toHaveAccessibleName("Sign in to follow this club");
+      expect(dialog).toHaveAccessibleName("Sign up to follow Chess Club");
     });
 
     it("does not write anything, and does not even ask who is following", async () => {
@@ -130,7 +130,7 @@ describe("ClubFollowButton", () => {
       await userEvent.click(await readyButton());
 
       expect(mockFollowClub).toHaveBeenCalledWith("chess-club");
-      expect(await screen.findByRole("button", { name: "Following" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Following Chess Club" })).toBeInTheDocument();
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
@@ -142,7 +142,7 @@ describe("ClubFollowButton", () => {
 
       expect(mockUnfollowClub).toHaveBeenCalledWith("chess-club");
       expect(mockFollowClub).not.toHaveBeenCalled();
-      expect(await screen.findByRole("button", { name: "Follow" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Follow Chess Club" })).toBeInTheDocument();
     });
 
     it("puts the label back when the follow request fails", async () => {
@@ -153,7 +153,7 @@ describe("ClubFollowButton", () => {
 
       // Optimistic while in flight, reverted once the server refuses — the
       // button must not claim a follow the database never recorded.
-      expect(await screen.findByRole("button", { name: "Follow" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Follow Chess Club" })).toBeInTheDocument();
     });
 
     it("puts the label back when the unfollow request fails", async () => {
@@ -163,7 +163,7 @@ describe("ClubFollowButton", () => {
       renderButton();
       await userEvent.click(await readyButton());
 
-      expect(await screen.findByRole("button", { name: "Following" })).toBeInTheDocument();
+      expect(await screen.findByRole("button", { name: "Following Chess Club" })).toBeInTheDocument();
     });
 
     it("treats an unreadable follow list as following nothing", async () => {

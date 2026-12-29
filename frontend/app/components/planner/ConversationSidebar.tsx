@@ -5,7 +5,7 @@ import Link from "next/link";
 import ConversationRow from "@/app/components/planner/ConversationRow";
 import MessageMeter from "@/app/components/planner/MessageMeter";
 import type { ThreadState } from "@/app/components/planner/PlannerProvider";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import { buttonClasses } from "@/app/components/ui/Button";
 import { groupConversations, MAX_CONVERSATIONS } from "@/app/lib/planner";
 import type { PlannerConversationSummary, PlannerUsage } from "@/app/types";
 
@@ -51,7 +51,7 @@ export default function ConversationSidebar({
     <Link
       href="/planner"
       onClick={onNavigate}
-      className={nightButtonClasses("pink", "md", "mx-3 h-[52px] flex-none rounded-xl text-[17px]")}
+      className={buttonClasses("pink", "md", "mx-3 h-[52px] flex-none rounded-xl text-[17px]")}
     >
       <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
       New chat
@@ -61,7 +61,7 @@ export default function ConversationSidebar({
   return (
     <nav aria-label="Your chats" className="flex h-full flex-col gap-3 px-2 pt-4 pb-5 lg:px-2">
       <div className="flex flex-none items-center justify-between pr-1 pl-3">
-        <h2 className="font-neon text-[22px] leading-tight font-bold">Your chats</h2>
+        <h2 className="font-display text-[22px] leading-tight font-bold">Your chats</h2>
         <button
           type="button"
           onClick={onClose}
@@ -84,7 +84,7 @@ export default function ConversationSidebar({
         )}
         {groups.map((group) => (
           <section key={group.label} aria-label={group.label} className="mb-4">
-            <h3 className="mb-1.5 px-3 text-[15px] font-semibold text-haze-200">{group.label}</h3>
+            <h3 className="mb-1.5 px-3 text-sm font-semibold text-haze-200">{group.label}</h3>
             <ul>
               {group.conversations.map((conversation) => (
                 <ConversationRow
@@ -106,7 +106,7 @@ export default function ConversationSidebar({
       {usage && (
         <div className="flex flex-none flex-col gap-2 px-3">
           <MessageMeter usage={usage} />
-          <p className="flex justify-between text-[15px] text-haze-200">
+          <p className="flex justify-between text-sm text-haze-200">
             <span>Resets at midnight</span>
             <span>
               {conversations.length} of {MAX_CONVERSATIONS} chats

@@ -9,7 +9,7 @@ import { eventWhen, placeOf, titleSize } from "@/app/lib/event-text";
 import { normaliseWebLink } from "@/app/lib/links";
 import type { EventInstance } from "@/app/types";
 
-const pill = "flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-3 text-[15px]";
+const pill = "flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-3 text-sm";
 
 /**
  * An event as a photo with its title over it. The whole card opens the event:
@@ -27,7 +27,7 @@ export default function EventPhotoCard({
   event: EventInstance;
   /** `mini` is the narrow card of a sideways row: one line of facts, no buttons. */
   size?: "feature" | "standard" | "mini";
-  headingLevel?: "h2" | "h3";
+  headingLevel?: "h2" | "h3" | "h4";
   sizes?: string;
   /** For a card on the first screen. The others load as they come near. */
   eager?: boolean;
@@ -48,7 +48,7 @@ export default function EventPhotoCard({
 
   return (
     <article
-      className={`relative isolate flex flex-col justify-end overflow-hidden rounded-[18px] bg-night-800 text-white ${className}`}
+      className={`relative isolate flex flex-col justify-end overflow-hidden rounded-card bg-night-800 text-white ${className}`}
     >
       <Image
         src={event.images[0] || FALLBACK_EVENT_IMAGE}
@@ -73,7 +73,7 @@ export default function EventPhotoCard({
         <p className="text-base font-semibold text-neon-yellow">
           {isOngoing(event) ? "Happening now" : eventWhen(event)}
         </p>
-        <Heading className={`font-neon leading-[1.12] font-black break-words ${titleClass}`}>
+        <Heading className={`font-display leading-[1.12] font-black break-words ${titleClass}`}>
           <Link
             href={`/events/${event.eventId}`}
             className="after:absolute after:inset-0 after:content-['']"

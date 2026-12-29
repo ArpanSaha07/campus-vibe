@@ -1,5 +1,5 @@
 import EventPhotoCard from "@/app/components/event/EventPhotoCard";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import { listUpcomingEvents } from "@/app/lib/event";
 import { eventDaysBetween } from "@/app/lib/event-zone";
 import type { EventInstance } from "@/app/types";

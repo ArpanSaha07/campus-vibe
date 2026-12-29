@@ -1,5 +1,5 @@
 import Link from "next/link";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 
 /** What kind of event this is, and what it is about. Each one searches for more. */
 export default function EventTags({ tags }: { tags: string[] }) {
@@ -12,7 +12,7 @@ export default function EventTags({ tags }: { tags: string[] }) {
           <li key={tag}>
             <Link
               href={`/events?q=${encodeURIComponent(tag)}`}
-              className="flex h-11 items-center rounded-[10px] bg-night-700 px-4 text-base font-semibold hover:bg-night-600 lg:px-5"
+              className="flex h-11 items-center rounded-control bg-night-700 px-4 text-base font-semibold hover:bg-night-600 lg:px-5"
             >
               {tag}
             </Link>

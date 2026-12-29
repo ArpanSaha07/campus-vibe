@@ -1,28 +1,31 @@
 import type { ReactNode } from "react";
 
+/** An empty, missing or failed state: what happened, then one way on. */
 export default function EmptyState({
   title,
   body,
   action,
   icon,
+  headingLevel: Heading = "h2",
 }: {
   title: string;
   body?: string;
   action?: ReactNode;
   icon?: ReactNode;
+  headingLevel?: "h1" | "h2" | "h3";
 }) {
   return (
-    <div className="rounded-2xl border border-dashed border-mist-200 bg-mist-100/60 px-8 py-14 text-center">
+    <div className="flex flex-col items-center gap-3 rounded-card bg-night-800 px-6 py-12 text-center">
       {icon && (
-        <div className="mb-5 flex justify-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-lavender-100 text-lavender-600">
-            {icon}
-          </span>
-        </div>
+        <span className="mb-1 flex h-16 w-16 items-center justify-center rounded-card bg-night-600 text-neon-lavender">
+          {icon}
+        </span>
       )}
-      <h3 className="font-display text-xl font-bold text-ink-900">{title}</h3>
-      {body && <p className="text-sm text-ink-600 mt-2 max-w-md mx-auto">{body}</p>}
-      {action && <div className="mt-5 flex justify-center">{action}</div>}
+      <Heading className="font-display text-xl leading-tight font-bold text-balance lg:text-2xl">
+        {title}
+      </Heading>
+      {body && <p className="max-w-md text-[17px] text-haze-100">{body}</p>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }

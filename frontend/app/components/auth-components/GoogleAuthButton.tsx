@@ -21,7 +21,7 @@ import { googleSignIn } from "@/app/lib/user";
 // the whole of our control, so the border-only hover of the `outline` Button
 // variant is impossible here. `theme: "outline"` with `shape: "pill"` is the
 // closest the API comes to the design's white, full-radius, mist-bordered
-// button (design-guidelines.md:64,75).
+// button.
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 

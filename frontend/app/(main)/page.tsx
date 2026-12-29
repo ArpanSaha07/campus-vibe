@@ -2,13 +2,14 @@ import { Suspense } from "react";
 import HomeClubs from "@/app/components/home/HomeClubs";
 import HomeEvents, { HomeEventsSkeleton } from "@/app/components/home/HomeEvents";
 import PlannerBanner from "@/app/components/home/PlannerBanner";
-import NightPage from "@/app/components/night/NightPage";
+import Page from "@/app/components/ui/Page";
+import PageTitle from "@/app/components/ui/PageTitle";
 
 export default function Home() {
   return (
-    <NightPage>
+    <Page>
       <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pb-16">
-        <h1 className="sr-only">Find your vibe</h1>
+        <PageTitle>Find your vibe</PageTitle>
         <Suspense fallback={<HomeEventsSkeleton />}>
           <HomeEvents />
         </Suspense>
@@ -17,6 +18,6 @@ export default function Home() {
           <HomeClubs />
         </Suspense>
       </div>
-    </NightPage>
+    </Page>
   );
 }

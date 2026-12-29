@@ -60,7 +60,7 @@ export default function InvitePanel({ event }: { event: EventInstance }) {
         />
         <div className="min-w-0">
           <p className="line-clamp-2 text-[17px] leading-snug font-bold">{invitation}</p>
-          <p className="text-[15px] text-haze-200">{where}</p>
+          <p className="text-sm text-haze-200">{where}</p>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2">
@@ -86,7 +86,7 @@ export default function InvitePanel({ event }: { event: EventInstance }) {
           {copied === "link" ? "Copied" : "Copy link"}
         </button>
       </div>
-      <p role="status" className="text-[15px] text-haze-200 empty:hidden">
+      <p role="status" className="text-sm text-haze-200 empty:hidden">
         {copied && NOTES[copied]}
       </p>
     </>

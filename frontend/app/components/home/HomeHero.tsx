@@ -44,7 +44,7 @@ export default function HomeHero({ events }: { events: EventInstance[] }) {
             {eventWhen(event)}, {placeOf(event).place}
           </p>
           <h2
-            className={`font-neon leading-[1.05] font-black text-balance ${titleSize(event.title, "text-[68px]", "text-5xl", "text-4xl")}`}
+            className={`font-display leading-[1.05] font-black text-balance ${titleSize(event.title, "text-[68px]", "text-5xl", "text-4xl")}`}
           >
             <Link href={`/events/${event.eventId}`} className="line-clamp-3 pb-1 hover:underline">
               {event.title}
@@ -71,14 +71,14 @@ export default function HomeHero({ events }: { events: EventInstance[] }) {
                 type="button"
                 onClick={() => setSelected(index)}
                 aria-pressed={on}
-                className={`flex min-w-0 cursor-pointer flex-col justify-center gap-0.5 rounded-[10px] px-[22px] text-left ${
+                className={`flex min-w-0 cursor-pointer flex-col justify-center gap-0.5 rounded-control px-[22px] text-left ${
                   on
                     ? `${LIT[HUES[(index + 3) % HUES.length]]} text-night-900`
                     : "bg-night-700 text-white hover:bg-night-600"
                 }`}
               >
-                <span className="text-[15px] font-semibold">{eventWhen(item)}</span>
-                <span className="w-full truncate font-neon text-[19px] leading-tight font-bold">
+                <span className="text-sm font-semibold">{eventWhen(item)}</span>
+                <span className="w-full truncate font-display text-[19px] leading-tight font-bold">
                   {item.title}
                 </span>
               </button>

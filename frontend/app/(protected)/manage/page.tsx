@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail } from "lucide-react";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
-import ClubLogo from "@/app/components/club/ClubLogo";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 import ClubRoleBadge from "@/app/components/manage/ClubRoleBadge";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Picks which club to manage.
@@ -40,43 +42,40 @@ export default function ManageIndexPage() {
 
   if (!ready || onlyClub) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
-        <p className="font-mono text-sm text-ink-600">Loading your clubs…</p>
-      </main>
+      <Page width="site">
+        <p className="text-sm text-haze-200">Loading your clubs…</p>
+      </Page>
     );
   }
 
   const waiting = pendingAnswers;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8 fade-up">
-      <p className="ticket-label text-lavender-600">Club dashboard</p>
-      <h1 className="mt-1 font-display text-4xl font-bold text-ink-900">
-        Clubs you manage
-      </h1>
-      <p className="mt-2 max-w-xl text-ink-600">
+    <Page width="site">
+      <PageTitle>Clubs you manage</PageTitle>
+      <p className="mt-2 max-w-xl text-haze-200">
         Pick a club to manage its page, its events and its team.
       </p>
 
       {waiting > 0 && (
         <Link
           href="/invitations"
-          className="mt-6 flex items-center gap-4 rounded-2xl border border-lavender-600/30 bg-lavender-50 p-5 lift"
+          className="mt-6 flex items-center gap-4 rounded-card bg-night-800 p-5 ring-2 ring-neon-yellow transition-colors ring-inset hover:bg-night-700"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lavender-100 text-lavender-600">
+          <span className="flex h-12 w-12 flex-none items-center justify-center rounded-control bg-neon-yellow text-night-900">
             <Mail className="h-5 w-5" aria-hidden="true" />
           </span>
           <span className="min-w-0">
-            <span className="block font-semibold text-ink-900">
+            <span className="block font-semibold text-white">
               {waiting === 1
                 ? "You have something waiting"
                 : `You have ${waiting} things waiting`}
             </span>
-            <span className="block text-sm text-ink-600">
+            <span className="block text-sm text-haze-200">
               {waiting === 1 && invitations.length === 1
                 ? `${invitations[0].clubName} asked you to help run the club.`
                 : "An invitation or a club being handed to you."}{" "}
-              Review and answer →
+              Review and answer.
             </span>
           </span>
         </Link>
@@ -95,19 +94,19 @@ export default function ManageIndexPage() {
             action={<Button href="/clubs">Find your club</Button>}
           />
         ) : (
-          <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {clubs.map((club) => (
               <li key={club.clubId}>
                 <Link
                   href={`/manage/${club.clubId}`}
-                  className="flex h-full items-center gap-4 rounded-2xl border border-mist-200 bg-white p-5 lift"
+                  className="flex h-full items-center gap-4 rounded-card bg-night-800 p-5 transition-colors hover:bg-night-700"
                 >
-                  <ClubLogo name={club.clubName} logo={club.logo} size="md" />
+                  <InitialsTile name={club.clubName} image={club.logo} className="h-16 w-16 text-xl" />
                   <div className="min-w-0">
-                    <p className="truncate font-display text-lg font-bold text-ink-900">
+                    <p className="truncate font-display text-lg font-bold text-white">
                       {club.clubName}
                     </p>
-                    <p className="mt-0.5 font-mono text-xs text-ink-600">
+                    <p className="mt-0.5 text-sm text-haze-200">
                       {club.followers} {club.followers === 1 ? "follower" : "followers"}
                     </p>
                     <ClubRoleBadge role={club.role} className="mt-2" />
@@ -118,6 +117,6 @@ export default function ManageIndexPage() {
           </ul>
         )}
       </div>
-    </main>
+    </Page>
   );
 }

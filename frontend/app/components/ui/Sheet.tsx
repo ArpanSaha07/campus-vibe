@@ -24,7 +24,7 @@ export default function Sheet({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-night-950/78 font-outfit text-white lg:items-center lg:p-6"
+      className="fixed inset-0 z-[90] flex items-end justify-center bg-night-950/78 text-white lg:items-center lg:p-6"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -34,11 +34,11 @@ export default function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="sheet-in flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl bg-night-800 px-4 pt-3 pb-7 lg:max-w-[440px] lg:rounded-[18px] lg:p-6 lg:shadow-panel"
+        className="sheet-in flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-3xl bg-night-800 px-4 pt-3 pb-7 lg:max-w-[440px] lg:rounded-card lg:p-6 lg:shadow-panel"
       >
         <span aria-hidden="true" className="h-[5px] w-11 flex-none self-center rounded-full bg-night-400 lg:hidden" />
         <div className="flex items-center justify-between gap-4">
-          <h2 id={titleId} className="font-neon text-xl leading-tight font-bold">
+          <h2 id={titleId} className="font-display text-xl leading-tight font-bold">
             {title}
           </h2>
           <button

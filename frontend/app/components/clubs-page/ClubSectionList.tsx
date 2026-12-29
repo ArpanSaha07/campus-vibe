@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import ClubManageLink from "@/app/components/clubs-page/ClubManageLink";
+import ClubManageLink from "@/app/components/club/ClubManageLink";
 import ClubTile from "@/app/components/club/ClubTile";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { ClubSection } from "@/app/lib/club-directory";
 
 /** One row on desktop. A phone shows three of them. */

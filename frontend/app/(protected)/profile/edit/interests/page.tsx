@@ -7,6 +7,7 @@ import { emptyProfile } from "@/app/lib/profile";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 
 /**
  * Its own section, not a field on Edit profile.
@@ -26,8 +27,8 @@ export default function InterestsPage() {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold text-ink-900">Interests</h2>
-      <p className="mt-1 text-ink-600">
+      <SectionTitle size="md">Interests</SectionTitle>
+      <p className="mt-1 text-haze-200">
         Pick what you are into and share it on your profile.
       </p>
 

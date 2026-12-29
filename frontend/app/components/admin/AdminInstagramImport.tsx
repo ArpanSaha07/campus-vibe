@@ -9,7 +9,7 @@ import {
 } from "@/app/lib/admin-instagram";
 import { parseApiError } from "@/app/lib/auth-errors";
 import type { AdminInstagram, InstagramImportRun } from "@/app/types";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import FormField, { inputClasses } from "@/app/components/ui/FormField";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
@@ -104,10 +104,12 @@ export default function AdminInstagramImport() {
 
   return (
     <section className="mt-12" aria-labelledby="admin-instagram">
-      <SectionHeading
-        title="Instagram import"
+      <SectionTitle
+        size="md"
         subtitle="Events are read from club Instagram accounts twice a day, at 9:00 and 21:00. Choose how many accounts each run checks, or run one now."
-      />
+      >
+        Instagram import
+      </SectionTitle>
 
       {loadFailed && !state && (
         <div className="mt-6">
@@ -115,16 +117,16 @@ export default function AdminInstagramImport() {
         </div>
       )}
 
-      {!state && !loadFailed && <p className="mt-6 font-mono text-sm text-ink-600">Loading…</p>}
+      {!state && !loadFailed && <p className="mt-6 text-sm text-haze-200">Loading…</p>}
 
       {state && (
-        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-5">
           {/* Accounts checked */}
-          <div className="rounded-2xl border border-mist-200 bg-white p-5 sm:p-6">
-            <h3 id="admin-instagram" className="font-display text-lg font-bold text-ink-900">
+          <div className="rounded-card bg-night-800 p-5 sm:p-6">
+            <h3 id="admin-instagram" className="font-display text-lg font-bold text-white">
               Accounts checked
             </h3>
-            <p className="mt-2 text-sm text-ink-600">
+            <p className="mt-2 text-sm text-haze-200">
               Each run checks the first N accounts of the ranked list of {state.totalAccounts}, in order.
               {state.clubOptIns > 0 && (
                 <>
@@ -149,11 +151,11 @@ export default function AdminInstagramImport() {
                     max={state.totalAccounts}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    className={`${inputClasses} max-w-40 font-mono`}
+                    className={`${inputClasses} max-w-40`}
                   />
                   <Button
                     type="submit"
-                    variant="secondary"
+                    tone="ghost"
                     disabled={busy !== null || draft === String(state.accountCount)}
                   >
                     {busy === "save" ? "Saving…" : "Save"}
@@ -164,9 +166,9 @@ export default function AdminInstagramImport() {
           </div>
 
           {/* Import now */}
-          <div className="flex flex-col rounded-2xl border border-mist-200 bg-white p-5 sm:p-6">
-            <h3 className="font-display text-lg font-bold text-ink-900">Import now</h3>
-            <p className="mt-2 text-sm text-ink-600">
+          <div className="flex flex-col rounded-card bg-night-800 p-5 sm:p-6">
+            <h3 className="font-display text-lg font-bold text-white">Import now</h3>
+            <p className="mt-2 text-sm text-haze-200">
               Check the first {state.accountCount} accounts now instead of waiting for the next run.
               Every event found gets its own event page.
             </p>
@@ -179,7 +181,7 @@ export default function AdminInstagramImport() {
                 {state.running || busy === "import" ? "Importing…" : "Import now"}
               </Button>
             </div>
-            <p role="status" className="mt-3 font-mono text-xs text-ink-600">
+            <p role="status" className="mt-3 text-sm text-haze-200">
               {!state.importAvailable
                 ? "Importing isn't switched on for this server: the fetcher URL or the Claude key is missing."
                 : state.running
@@ -191,19 +193,19 @@ export default function AdminInstagramImport() {
       )}
 
       {state && state.recentRuns.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-2xl border border-mist-200 bg-white">
+        <div className="mt-6 overflow-x-auto rounded-card bg-night-800">
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">Recent import runs</caption>
             <thead>
-              <tr className="border-b border-mist-200">
+              <tr className="border-b border-night-500">
                 {["Started", "Run", "Accounts", "Fetched", "Events found", "Published", "Status"].map((h) => (
-                  <th key={h} scope="col" className="ticket-label px-4 py-3 font-normal text-ink-600">
+                  <th key={h} scope="col" className="px-4 py-3 text-sm font-semibold text-haze-200">
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="font-mono text-xs text-ink-900">
+            <tbody className="text-sm text-white">
               {state.recentRuns.map((run) => (
                 <RunRow key={run.id} run={run} />
               ))}
@@ -232,7 +234,7 @@ function RunRow({ run }: { run: InstagramImportRun }) {
       ? "Admin, now"
       : "Scheduled";
   return (
-    <tr className="border-b border-mist-200 last:border-0">
+    <tr className="border-b border-night-500 last:border-0">
       <td className="px-4 py-3 whitespace-nowrap">{timeFormat.format(new Date(run.startedAt))}</td>
       <td className="px-4 py-3 whitespace-nowrap">{kind}</td>
       <td className="px-4 py-3">{run.accountsRequested}</td>
@@ -242,7 +244,7 @@ function RunRow({ run }: { run: InstagramImportRun }) {
       <td className="px-4 py-3">{run.status === "RUNNING" ? "…" : run.eventsFound}</td>
       <td className="px-4 py-3">{run.status === "RUNNING" ? "…" : run.eventsPublished}</td>
       <td
-        className={`px-4 py-3 whitespace-nowrap ${run.status === "FAILED" ? "text-alert-600" : ""}`}
+        className={`px-4 py-3 whitespace-nowrap ${run.status === "FAILED" ? "text-neon-red" : ""}`}
         title={run.error ?? undefined}
       >
         {STATUS_LABEL[run.status]}

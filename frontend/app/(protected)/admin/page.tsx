@@ -19,11 +19,13 @@ import { revalidateClubs } from "@/app/lib/actions/revalidate";
 import { parseSocialLinks } from "@/app/lib/adapters";
 import { normaliseWebLink } from "@/app/lib/links";
 import type { ClubAdminRequest, ClubCreationRequest } from "@/app/types";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import StatTile from "@/app/components/ui/StatTile";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
 import AdminInstagramImport from "@/app/components/admin/AdminInstagramImport";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
 import Link from "next/link";
 
 /**
@@ -128,25 +130,20 @@ export default function AdminDashboardPage() {
 
   if (!loading && user && !isAdmin(user)) {
     return (
-      <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-16">
+      <Page width="site">
         <EmptyState
           title="Admins only"
           body="This dashboard manages the whole platform. If you should have access, contact the CampusVibe team."
-          action={<Button href="/" variant="secondary">Back to home</Button>}
+          action={<Button href="/" tone="ghost">Back to home</Button>}
         />
-      </main>
+      </Page>
     );
   }
 
   return (
-    <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 fade-up">
+    <Page width="site">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div>
-          <p className="ticket-label text-lavender-600">Admin dashboard</p>
-          <h1 className="font-display text-3xl font-bold text-ink-900 mt-1">
-            Platform overview
-          </h1>
-        </div>
+        <PageTitle>Platform overview</PageTitle>
         {/* The only place a club can be created from. POST /api/v1/clubs is
             admin-only, and the form branches on the same isAdmin check, so an
             admin arriving here gets the logo field as well -- and it saves,
@@ -156,11 +153,11 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-8">
-        <Link href={"/clubs"}>
+      <div className="grid grid-cols-1 sm:grid-cols-3 mt-8 gap-3 lg:gap-5">
+        <Link href="/clubs" className="rounded-card transition-colors hover:bg-night-700">
           <StatTile label="Clubs" value={clubCount ?? "—"} hint="Active club pages" />
         </Link>
-        <Link href={"/events"}>
+        <Link href="/events" className="rounded-card transition-colors hover:bg-night-700">
           <StatTile label="Events" value={eventCount ?? "—"} hint="All events on the platform" />
         </Link>
         <StatTile
@@ -171,16 +168,18 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Pending requests -- both kinds, one list */}
-      <section className="mt-12">
-        <SectionHeading
-          title="Pending requests"
+      <section className="mt-12 flex flex-col gap-5 lg:mt-16">
+        <SectionTitle
+          size="md"
           subtitle="Approving a proposal creates the club and makes the requester its owner. Approving a claim hands them an existing club that has none."
-        />
+        >
+          Pending requests
+        </SectionTitle>
 
-        {actionError && <p className="text-sm text-alert-600 mb-4">{actionError}</p>}
+        {actionError && <p className="text-neon-red">{actionError}</p>}
 
         {rows === null && !requestsError && (
-          <p className="font-mono text-sm text-ink-600">Loading requests…</p>
+          <p className="text-sm text-haze-200">Loading requests…</p>
         )}
 
         {requestsError && (
@@ -202,31 +201,31 @@ export default function AdminDashboardPage() {
             {rows.map((row) => (
               <li
                 key={`${row.kind}-${row.id}`}
-                className="rounded-2xl border border-mist-200 bg-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="rounded-card bg-night-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <span className="ticket-label text-lavender-600">
+                  <span className="text-sm font-semibold text-neon-lavender">
                     {row.kind === "proposal" ? "New club" : "Ownership claim"}
                   </span>
-                  <p className="font-semibold text-ink-900 mt-1">
+                  <p className="font-semibold text-white mt-1">
                     {row.request.userName}
                     {row.kind === "proposal" ? (
                       <>
-                        <span className="text-ink-600 font-normal"> wants to start </span>
+                        <span className="text-haze-200 font-normal"> wants to start </span>
                         {row.request.name}
-                        <span className="text-ink-600 font-normal">
+                        <span className="text-haze-200 font-normal">
                           {" "}
                           ({row.request.proposedSlug})
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="text-ink-600 font-normal"> wants to manage </span>
+                        <span className="text-haze-200 font-normal"> wants to manage </span>
                         {row.request.clubName}
                       </>
                     )}
                   </p>
-                  <p className="font-mono text-xs text-ink-600 mt-1">
+                  <p className="text-sm text-haze-200 mt-1">
                     {row.request.userEmail} ·{" "}
                     {new Date(row.at).toLocaleDateString(undefined, {
                       month: "short",
@@ -234,12 +233,12 @@ export default function AdminDashboardPage() {
                     })}
                   </p>
                   {row.kind === "proposal" && row.request.description && (
-                    <p className="text-sm text-ink-600 mt-2 line-clamp-2">
+                    <p className="text-sm text-haze-200 mt-2 line-clamp-2">
                       {row.request.description}
                     </p>
                   )}
                   {row.request.message && (
-                    <p className="text-sm text-ink-600 mt-2 line-clamp-2">
+                    <p className="text-sm text-haze-200 mt-2 line-clamp-2">
                       &ldquo;{row.request.message}&rdquo;
                     </p>
                   )}
@@ -249,7 +248,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <Button onClick={() => review(row, "approve")}>Approve</Button>
-                  <Button onClick={() => review(row, "reject")} variant="secondary">
+                  <Button onClick={() => review(row, "reject")} tone="ghost">
                     Reject
                   </Button>
                 </div>
@@ -262,7 +261,7 @@ export default function AdminDashboardPage() {
       {/* Mounted only once the user is known to be an admin: it calls admin
           endpoints on mount, and the page itself renders while auth loads. */}
       {user && isAdmin(user) && <AdminInstagramImport />}
-    </main>
+    </Page>
   );
 }
 
@@ -296,7 +295,7 @@ function ProposalContactLinks({ socialLinks }: { socialLinks: string | null }) {
   if (!links.email && shown.length === 0) return null;
 
   return (
-    <p className="font-mono text-xs text-ink-600 mt-2 flex flex-wrap gap-x-3 gap-y-1">
+    <p className="text-sm text-haze-200 mt-2 flex flex-wrap gap-x-3 gap-y-1">
       {links.email && <span>{links.email}</span>}
       {shown.map(([label, href]) => (
         <a
@@ -304,7 +303,7 @@ function ProposalContactLinks({ socialLinks }: { socialLinks: string | null }) {
           href={href as string}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-lavender-600 font-semibold hover:text-lavender-800"
+          className="text-neon-lavender font-semibold hover:text-white"
         >
           {label}
         </a>

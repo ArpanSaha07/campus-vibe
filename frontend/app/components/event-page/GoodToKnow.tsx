@@ -1,5 +1,5 @@
 import { Info } from "lucide-react";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { EventNote } from "@/app/types";
 
 /**
@@ -15,10 +15,10 @@ export default function GoodToKnow({ notes }: { notes: EventNote[] }) {
         {notes.slice(0, 4).map((note, index) => (
           <li
             key={note.title}
-            className="flex items-center gap-4 rounded-[14px] bg-night-800 p-3.5 lg:px-[22px] lg:py-5"
+            className="flex items-center gap-4 rounded-row bg-night-800 p-3.5 lg:px-[22px] lg:py-5"
           >
             <span
-              className={`flex h-11 w-11 flex-none items-center justify-center rounded-[10px] text-night-900 lg:h-[52px] lg:w-[52px] ${
+              className={`flex h-11 w-11 flex-none items-center justify-center rounded-control text-night-900 lg:h-[52px] lg:w-[52px] ${
                 index % 4 === 0 || index % 4 === 3 ? "lit-cyan" : "lit-lavender"
               }`}
             >

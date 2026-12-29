@@ -30,12 +30,12 @@ export default function ToggleRow({
   return (
     <div className="flex items-start justify-between gap-6 py-5">
       <div className="min-w-0">
-        <h3 className="font-semibold text-ink-900">{title}</h3>
-        <p className="mt-1 text-sm text-ink-600">{description}</p>
+        <h3 className="text-base font-semibold text-white">{title}</h3>
+        <p className="mt-1 text-sm text-haze-200">{description}</p>
         {linkHref && linkLabel && (
           <Link
             href={linkHref}
-            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-lavender-600 transition-colors hover:text-lavender-800"
+            className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-haze-100 underline underline-offset-4 hover:text-white"
           >
             {linkLabel}
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

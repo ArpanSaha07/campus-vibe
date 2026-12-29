@@ -94,7 +94,7 @@ export default function SearchBox({
   const headingClasses = "px-3 pt-2 pb-1 text-sm font-semibold text-haze-200";
 
   return (
-    <div ref={containerRef} className={`relative font-outfit text-white ${className}`}>
+    <div ref={containerRef} className={`relative text-white ${className}`}>
       <form onSubmit={goToResults} role="search">
         <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-night-700 px-5 text-haze-200 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-neon-lavender">
           <Search className="h-5 w-5 flex-none" aria-hidden="true" />
@@ -113,7 +113,7 @@ export default function SearchBox({
       </form>
 
       {open && (
-        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-[18px] bg-night-800 shadow-panel">
+        <div className="absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-card bg-night-800 shadow-panel">
           <div className="max-h-96 overflow-y-auto p-2">
             {loading && <p className="px-3 py-2 text-haze-200">Searching…</p>}
 
@@ -171,7 +171,7 @@ export default function SearchBox({
             <button
               type="button"
               onClick={() => goToResults()}
-              className="min-h-12 w-full cursor-pointer bg-night-600 px-5 text-left text-[15px] font-semibold hover:bg-night-500"
+              className="min-h-12 w-full cursor-pointer bg-night-600 px-5 text-left text-sm font-semibold hover:bg-night-500"
             >
               See all results for &ldquo;{query.trim()}&rdquo;
             </button>

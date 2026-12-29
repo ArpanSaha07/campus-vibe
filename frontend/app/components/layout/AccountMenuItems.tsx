@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useAuthModal } from "@/app/lib/auth-modal-context";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import { buttonClasses } from "@/app/components/ui/Button";
 import { FOOTER_LINKS } from "@/app/components/layout/footer-links";
 import { useAccountLinks } from "@/app/components/layout/useAccountLinks";
 
@@ -37,7 +37,7 @@ export default function AccountMenuItems({ onNavigate }: { onNavigate: () => voi
     <div className="flex flex-col gap-1">
       {isAuthenticated ? (
         <>
-          <p className="truncate px-3 pb-1 text-[15px] text-haze-200">{user?.name}</p>
+          <p className="truncate px-3 pb-1 text-sm text-haze-200">{user?.name}</p>
           {links.map((link) => (
             <Link key={link.href} href={link.href} onClick={onNavigate} className={itemClasses}>
               {link.label}
@@ -52,7 +52,7 @@ export default function AccountMenuItems({ onNavigate }: { onNavigate: () => voi
             Sign out
           </button>
           {error && (
-            <p role="alert" className="px-3 text-[15px] text-neon-red">
+            <p role="alert" className="px-3 text-sm text-neon-red">
               {error}
             </p>
           )}
@@ -64,7 +64,7 @@ export default function AccountMenuItems({ onNavigate }: { onNavigate: () => voi
             onNavigate();
             openAuth();
           }}
-          className={nightButtonClasses("pink", "lg")}
+          className={buttonClasses("pink", "lg")}
         >
           Sign in or sign up
         </button>
@@ -73,7 +73,7 @@ export default function AccountMenuItems({ onNavigate }: { onNavigate: () => voi
       {/* The footer is desktop only, so on a phone these live here. */}
       <nav
         aria-label="About CampusVibe"
-        className="mt-2 flex gap-5 border-t border-night-500 px-3 pt-2 text-[15px] text-haze-200 lg:hidden"
+        className="mt-2 flex gap-5 border-t border-night-500 px-3 pt-2 text-sm text-haze-200 lg:hidden"
       >
         {FOOTER_LINKS.map((link) => (
           <Link

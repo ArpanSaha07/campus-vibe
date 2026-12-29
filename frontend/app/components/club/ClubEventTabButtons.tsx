@@ -1,5 +1,7 @@
 "use client";
 
+import { chipClasses } from "@/app/components/ui/FilterChip";
+
 export type EventTab = "upcoming" | "going" | "saved" | "past";
 
 const LABELS: Record<EventTab, string> = {
@@ -58,23 +60,19 @@ export default function ClubEventTabButton({
   };
 
   return (
-    <div role="tablist" aria-label={label} className="flex gap-2">
+    <div role="tablist" aria-label={label} className="flex flex-wrap gap-2">
       {ORDER.filter((tab) => counts[tab] !== undefined).map((tab) => (
         <button
           key={tab}
           role="tab"
           aria-selected={value === tab}
           onClick={() => onChange(tab)}
-          className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-150 ${
-            value === tab
-              ? "bg-lavender-600 text-white"
-              : "border border-mist-200 text-ink-900 hover:bg-lavender-50"
-          }`}
+          className={chipClasses(value === tab)}
         >
           {LABELS[tab]}
           {/* Only null reaches the fallback — undefined counts were filtered
               out above, so a missing tab is absent rather than showing "…". */}
-          <span className="ml-2 font-mono text-xs opacity-70">{counts[tab] ?? "…"}</span>
+          <span className="ml-2 opacity-80">{counts[tab] ?? "…"}</span>
         </button>
       ))}
     </div>

@@ -9,6 +9,7 @@ import {
 import { parseApiError } from "@/app/lib/auth-errors";
 import type { ClubAdmin, OutgoingOwner, OwnershipTransfer } from "@/app/types";
 import Button from "@/app/components/ui/Button";
+import { checkClasses, selectClasses } from "@/app/components/ui/FormField";
 
 /**
  * Handing the club to somebody else.
@@ -78,54 +79,54 @@ export default function TransferOwnershipPanel({
 
   if (pending) {
     return (
-      <div className="mt-6 rounded-2xl border border-berry-600/30 bg-[#F7E6EE] p-5">
+      <div className="mt-6 rounded-card bg-night-800 p-5 ring-2 ring-neon-yellow ring-inset">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="font-semibold text-ink-900">
+            <p className="font-semibold text-white">
               Waiting for {pending.toUserName} to accept the club
             </p>
-            <p className="mt-1 text-sm text-ink-600">
+            <p className="mt-1 text-sm text-haze-200">
               You are still the owner until they do. When they accept, you will{" "}
               {pending.outgoingBecomes === "CLUB_ADMIN"
                 ? "stay on as a club admin."
                 : "no longer be an administrator of this club."}
             </p>
           </div>
-          <Button variant="secondary" onClick={withdraw} disabled={busy}>
+          <Button tone="ghost" onClick={withdraw} disabled={busy}>
             Withdraw
           </Button>
         </div>
-        {error && <p className="mt-3 text-sm text-berry-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
       </div>
     );
   }
 
   return (
-    <div className="mt-6 rounded-2xl border border-mist-200 bg-white p-5">
+    <div className="mt-6 rounded-card bg-night-800 p-5">
       <div className="flex items-start gap-3">
         <ArrowRightLeft
-          className="mt-0.5 h-5 w-5 shrink-0 text-ink-600"
+          className="mt-0.5 h-5 w-5 shrink-0 text-haze-200"
           aria-hidden="true"
         />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold text-ink-900">Hand over the club</p>
-          <p className="mt-1 text-sm text-ink-600">
+          <p className="font-semibold text-white">Hand over the club</p>
+          <p className="mt-1 text-sm text-haze-200">
             Every club has exactly one owner. Handing it over makes someone else
             responsible for the club and its team — you can&apos;t take it back on
             your own.
           </p>
 
           {!open && (
-            <button
-              type="button"
+            <Button
+              tone="ghost"
               onClick={() => setOpen(true)}
               disabled={candidates.length === 0}
-              className="mt-3 text-sm font-semibold text-berry-600 hover:text-berry-700 disabled:opacity-50 disabled:hover:text-berry-600"
+              className="mt-4"
             >
               {candidates.length === 0
                 ? "Invite an admin first — ownership can only pass to one of them"
-                : "Transfer ownership →"}
-            </button>
+                : "Transfer ownership"}
+            </Button>
           )}
 
           {open && (
@@ -133,7 +134,7 @@ export default function TransferOwnershipPanel({
               <div>
                 <label
                   htmlFor="transfer-to"
-                  className="block text-sm font-semibold text-ink-900"
+                  className="block text-base font-semibold text-white"
                 >
                   Hand the club to
                 </label>
@@ -141,7 +142,7 @@ export default function TransferOwnershipPanel({
                   id="transfer-to"
                   value={toUserId}
                   onChange={(e) => setToUserId(e.target.value)}
-                  className="mt-1.5 h-10 w-full rounded-full border border-mist-200 bg-white px-4 text-sm text-ink-900 outline-none focus:border-lavender-600 sm:max-w-sm"
+                  className={`${selectClasses} mt-2 sm:max-w-sm`}
                 >
                   <option value="">Choose an admin…</option>
                   {candidates.map((admin) => (
@@ -153,29 +154,29 @@ export default function TransferOwnershipPanel({
               </div>
 
               <fieldset>
-                <legend className="text-sm font-semibold text-ink-900">
+                <legend className="text-base font-semibold text-white">
                   Afterwards, you
                 </legend>
-                <div className="mt-1.5 space-y-2">
-                  <label className="flex items-center gap-2.5 text-sm text-ink-600">
+                <div className="mt-1">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-haze-100">
                     <input
                       type="radio"
                       name="outgoing"
                       value="CLUB_ADMIN"
                       checked={outgoing === "CLUB_ADMIN"}
                       onChange={() => setOutgoing("CLUB_ADMIN")}
-                      className="accent-lavender-600"
+                      className={checkClasses}
                     />
                     Stay on as a club admin
                   </label>
-                  <label className="flex items-center gap-2.5 text-sm text-ink-600">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base text-haze-100">
                     <input
                       type="radio"
                       name="outgoing"
                       value="REVOKED"
                       checked={outgoing === "REVOKED"}
                       onChange={() => setOutgoing("REVOKED")}
-                      className="accent-lavender-600"
+                      className={checkClasses}
                     />
                     Leave the club entirely
                   </label>
@@ -183,11 +184,11 @@ export default function TransferOwnershipPanel({
               </fieldset>
 
               <div className="flex flex-wrap gap-3">
-                <Button variant="berry" onClick={offer} disabled={busy || !toUserId}>
+                <Button tone="pink" onClick={offer} disabled={busy || !toUserId}>
                   {busy ? "Sending…" : "Send the offer"}
                 </Button>
                 <Button
-                  variant="secondary"
+                  tone="ghost"
                   onClick={() => {
                     setOpen(false);
                     setError(null);
@@ -198,14 +199,14 @@ export default function TransferOwnershipPanel({
                 </Button>
               </div>
 
-              <p className="text-sm text-ink-600">
+              <p className="text-sm text-haze-200">
                 Nothing changes until they accept. You can withdraw the offer up
                 to that point.
               </p>
             </div>
           )}
 
-          {error && <p className="mt-3 text-sm text-berry-600">{error}</p>}
+          {error && <p className="mt-3 text-sm text-neon-red">{error}</p>}
         </div>
       </div>
     </div>

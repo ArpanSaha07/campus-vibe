@@ -3,8 +3,8 @@ import { connection } from "next/server";
 import ClubDirectory from "@/app/components/clubs-page/ClubDirectory";
 import ClubsHero from "@/app/components/clubs-page/ClubsHero";
 import StartClubCard from "@/app/components/clubs-page/StartClubCard";
-import NightMessage from "@/app/components/night/NightMessage";
-import NightPage from "@/app/components/night/NightPage";
+import EmptyState from "@/app/components/ui/EmptyState";
+import Page from "@/app/components/ui/Page";
 import { getAllClubs } from "@/app/lib/club";
 import { groupClubs } from "@/app/lib/club-directory";
 import { getClubCategories } from "@/app/lib/taxonomy";
@@ -37,18 +37,18 @@ export default async function ClubsPage() {
   ]);
 
   return (
-    <NightPage>
+    <Page>
       <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pb-20">
         <ClubsHero />
         {clubs.length > 0 ? (
           <ClubDirectory sections={groupClubs(clubs, categories)} />
         ) : (
           <div className="px-4 pt-8 lg:px-0">
-            <NightMessage title="No clubs yet" body="Yours could be the first one here." />
+            <EmptyState title="No clubs yet" body="Yours could be the first one here." />
           </div>
         )}
         <StartClubCard />
       </div>
-    </NightPage>
+    </Page>
   );
 }

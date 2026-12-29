@@ -15,7 +15,7 @@ export default function PlannerTitle() {
         unoptimized
         className="h-14 w-14 flex-none lg:h-[76px] lg:w-[76px]"
       />
-      <h1 className="font-neon text-[25px] leading-[1.08] font-black lg:text-[28px] xl:text-4xl">
+      <h1 className="font-display text-[25px] leading-[1.08] font-black lg:text-[28px] xl:text-4xl">
         Not sure what to do?
       </h1>
     </div>

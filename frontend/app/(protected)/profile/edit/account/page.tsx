@@ -7,6 +7,7 @@ import { useEditableForm } from "@/app/hooks/useEditableForm";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import FormField, { inputClasses } from "@/app/components/ui/FormField";
 import Button from "@/app/components/ui/Button";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 
 /**
  * Email, signing out, and the way out for good.
@@ -41,8 +42,8 @@ export default function AccountPage() {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold text-ink-900">Account</h2>
-      <p className="mt-1 text-ink-600">How you sign in, and how to leave.</p>
+      <SectionTitle size="md">Account</SectionTitle>
+      <p className="mt-1 text-haze-200">How you sign in, and how to leave.</p>
 
       <div className="mt-8">
         <FormField
@@ -67,34 +68,34 @@ export default function AccountPage() {
         />
       </div>
 
-      <section className="mt-10 border-t border-mist-200 pt-8">
-        <h3 className="font-display text-xl font-bold text-ink-900">Signing in and out</h3>
-        <p className="mt-1 max-w-lg text-sm text-ink-600">
+      <section className="mt-10 border-t border-night-500 pt-8">
+        <h3 className="font-display text-lg leading-tight font-bold">Signing in and out</h3>
+        <p className="mt-1 max-w-lg text-sm text-haze-200">
           CampusVibe has no passwords. You sign in with Google, or with a code we email to{" "}
           {user.email}.
         </p>
-        <p className="mt-3 max-w-lg text-sm text-ink-600">
+        <p className="mt-3 max-w-lg text-sm text-haze-200">
           After you sign out, this browser can sign back in without a code. On a shared
           computer, forget the device instead.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button variant="secondary" onClick={() => handleSignOut(false)} disabled={signingOut}>
+          <Button tone="ghost" onClick={() => handleSignOut(false)} disabled={signingOut}>
             Sign out
           </Button>
-          <Button variant="secondary" onClick={() => handleSignOut(true)} disabled={signingOut}>
+          <Button tone="ghost" onClick={() => handleSignOut(true)} disabled={signingOut}>
             Sign out and forget this device
           </Button>
         </div>
         {signOutError && (
-          <p role="alert" className="mt-3 text-sm font-semibold text-alert-600">
+          <p role="alert" className="mt-3 text-sm font-semibold text-neon-red">
             {signOutError}
           </p>
         )}
       </section>
 
-      <section className="mt-10 border-t border-mist-200 pt-8">
-        <h3 className="font-display text-xl font-bold text-ink-900">Close your account</h3>
-        <p className="mt-1 max-w-lg text-sm text-ink-600">
+      <section className="mt-10 border-t border-night-500 pt-8">
+        <h3 className="font-display text-lg leading-tight font-bold">Close your account</h3>
+        <p className="mt-1 max-w-lg text-sm text-haze-200">
           Your bookmarks, RSVPs and club follows go with it. If you run a club, hand it to
           someone else first — an owner cannot leave a club without one.
         </p>
@@ -102,11 +103,11 @@ export default function AccountPage() {
         {/* Two steps rather than a browser confirm(): a native dialog cannot say
             what is about to be lost, and it looks identical to every other one. */}
         {confirmingClose ? (
-          <div className="mt-4 rounded-2xl border border-alert-600/30 bg-alert-600/5 p-5">
-            <p className="font-semibold text-ink-900">
+          <div className="mt-4 rounded-card bg-night-800 p-5 ring-1 ring-neon-red ring-inset">
+            <p className="font-semibold text-white">
               Close this account for good?
             </p>
-            <p className="mt-1 text-sm text-ink-600">
+            <p className="mt-1 text-sm text-haze-200">
               This cannot be undone, and {user.email} would have to start over.
             </p>
             {/* Disabled, and saying so. There is no endpoint that closes an
@@ -115,20 +116,20 @@ export default function AccountPage() {
                 is still there. A button that lies is worse than one that is
                 off. */}
             <div className="mt-4 flex flex-wrap items-center gap-3">
-              <Button variant="berry" disabled>
+              <Button tone="danger" disabled>
                 Yes, close my account
               </Button>
-              <Button variant="secondary" onClick={() => setConfirmingClose(false)}>
+              <Button tone="ghost" onClick={() => setConfirmingClose(false)}>
                 Keep it
               </Button>
             </div>
-            <p className="mt-3 text-sm font-semibold text-ink-600">
+            <p className="mt-3 text-sm font-semibold text-haze-200">
               Closing an account isn&apos;t wired up yet. Email us and we will do it by
               hand in the meantime.
             </p>
           </div>
         ) : (
-          <Button variant="secondary" className="mt-4" onClick={() => setConfirmingClose(true)}>
+          <Button tone="ghost" className="mt-4" onClick={() => setConfirmingClose(true)}>
             Close account
           </Button>
         )}

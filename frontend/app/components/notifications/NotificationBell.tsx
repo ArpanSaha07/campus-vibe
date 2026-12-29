@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { usePopover } from "@/app/hooks/usePopover";
 import MarkAllRead from "@/app/components/notifications/MarkAllRead";
 import NotificationList from "@/app/components/notifications/NotificationList";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import { buttonClasses } from "@/app/components/ui/Button";
 import { useNotifications } from "@/app/lib/notifications-context";
 
 export const NOTIFICATION_SETTINGS = "/profile/edit/notifications";
@@ -56,10 +56,10 @@ export default function NotificationBell() {
         {open && (
           <section
             aria-label="Notifications"
-            className="absolute top-14 -right-[52px] z-50 flex max-h-[calc(100vh-120px)] w-[420px] flex-col rounded-[18px] bg-night-800 px-2 pt-3 pb-2 shadow-panel"
+            className="absolute top-14 -right-[52px] z-50 flex max-h-[calc(100vh-120px)] w-[420px] flex-col rounded-card bg-night-800 px-2 pt-3 pb-2 shadow-panel"
           >
             <div className="flex min-h-11 items-center justify-between pl-3">
-              <h2 className="font-neon text-xl leading-tight font-bold">Notifications</h2>
+              <h2 className="font-display text-xl leading-tight font-bold">Notifications</h2>
               <MarkAllRead />
             </div>
             <div className="min-h-0 overflow-y-auto">
@@ -68,7 +68,7 @@ export default function NotificationBell() {
             <Link
               href={NOTIFICATION_SETTINGS}
               onClick={() => setOpen(false)}
-              className={nightButtonClasses("ghost", "sm", "mx-1 mt-2 mb-1")}
+              className={buttonClasses("ghost", "sm", "mx-1 mt-2 mb-1")}
             >
               <Settings className="h-[17px] w-[17px]" aria-hidden="true" />
               Choose what you hear about

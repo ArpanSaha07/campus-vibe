@@ -24,7 +24,7 @@ export default function NotificationList({ onOpen }: { onOpen?: () => void }) {
 
   return groups.map((group) => (
     <section key={group.label} aria-label={group.label}>
-      <h3 className="mx-3 mt-3.5 mb-1 text-[15px] font-semibold text-haze-200">{group.label}</h3>
+      <h3 className="mx-3 mt-3.5 mb-1 text-sm font-semibold text-haze-200">{group.label}</h3>
       {group.items.map((notification) => (
         <NotificationItem
           key={notification.id}

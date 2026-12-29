@@ -52,7 +52,7 @@ export default function SaveChangesBar({
   }
 
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-mist-200 pt-6">
+    <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-night-500 pt-6">
       <Button onClick={save} disabled={!dirty || state === "saving"}>
         {state === "saving" ? "Saving…" : "Save changes"}
       </Button>
@@ -60,9 +60,9 @@ export default function SaveChangesBar({
       {/* aria-live so the outcome is announced — the only other signal is the
           button going quiet again, which a screen reader user will not notice. */}
       <p aria-live="polite" className="text-sm">
-        {state === "saved" && <span className="font-semibold text-go-600">Changes saved.</span>}
+        {state === "saved" && <span className="font-semibold text-neon-green">Changes saved.</span>}
         {state === "failed" && (
-          <span className="font-semibold text-alert-600">{error}</span>
+          <span className="font-semibold text-neon-red">{error}</span>
         )}
       </p>
     </div>

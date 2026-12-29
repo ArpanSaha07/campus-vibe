@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import ClubLogo from "@/app/components/club/ClubLogo";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 
 /**
  * The crash this pins down: `ClubController.uploadLogo` stores a raw S3 object
@@ -20,16 +20,16 @@ import ClubLogo from "@/app/components/club/ClubLogo";
 // assertions would pass trivially in every case.
 const imageIn = (container: HTMLElement) => container.querySelector("img");
 
-describe("ClubLogo", () => {
-  it("renders the initial rather than throwing on a raw S3 object key", () => {
+describe("InitialsTile", () => {
+  it("renders the initials rather than throwing on a raw S3 object key", () => {
     let container!: HTMLElement;
     expect(() => {
       ({ container } = render(
-        <ClubLogo name="Quantum Society" logo="clubs/quantum/logo-logo.png" />,
+        <InitialsTile name="Quantum Society" image="clubs/quantum/logo-logo.png" />,
       ));
     }).not.toThrow();
 
-    expect(screen.getByText("Q")).toBeInTheDocument();
+    expect(screen.getByText("QS")).toBeInTheDocument();
     expect(imageIn(container)).toBeNull();
   });
 
@@ -38,24 +38,24 @@ describe("ClubLogo", () => {
     ["undefined", undefined],
     ["empty", ""],
     ["whitespace only", "   "],
-  ])("renders the initial when the logo is %s", (_label, logo) => {
-    const { container } = render(<ClubLogo name="chess club" logo={logo} />);
+  ])("renders the initials when the logo is %s", (_label, logo) => {
+    const { container } = render(<InitialsTile name="chess club" image={logo} />);
 
-    expect(screen.getByText("C")).toBeInTheDocument();
+    expect(screen.getByText("CC")).toBeInTheDocument();
     expect(imageIn(container)).toBeNull();
   });
 
   it("renders an image for an absolute https URL", () => {
     const { container } = render(
-      <ClubLogo name="Coding Club" logo="https://images.unsplash.com/photo-1517694712202.jpg" />,
+      <InitialsTile name="Coding Club" image="https://images.unsplash.com/photo-1517694712202.jpg" />,
     );
 
     expect(imageIn(container)).not.toBeNull();
-    expect(screen.queryByText("C")).not.toBeInTheDocument();
+    expect(screen.queryByText("CC")).not.toBeInTheDocument();
   });
 
   it("renders an image for a root-relative path served by the frontend", () => {
-    const { container } = render(<ClubLogo name="Coding Club" logo="/new-campusvibe-logo.png" />);
+    const { container } = render(<InitialsTile name="Coding Club" image="/new-campusvibe-logo.png" />);
 
     expect(imageIn(container)).not.toBeNull();
   });
@@ -63,9 +63,9 @@ describe("ClubLogo", () => {
   it("rejects a non-http protocol", () => {
     // javascript: and data: parse as valid URLs, so the protocol check is what
     // keeps them out of an img src rather than the try/catch.
-    const { container } = render(<ClubLogo name="Sneaky" logo="javascript:alert(1)" />);
+    const { container } = render(<InitialsTile name="Sneaky" image="javascript:alert(1)" />);
 
-    expect(screen.getByText("S")).toBeInTheDocument();
+    expect(screen.getByText("SN")).toBeInTheDocument();
     expect(imageIn(container)).toBeNull();
   });
 });

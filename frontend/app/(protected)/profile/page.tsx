@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { CalendarDays, Ticket, Users } from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useProfile } from "@/app/lib/profile-context";
@@ -8,6 +7,9 @@ import ProfileAvatar from "@/app/components/profile/ProfileAvatar";
 import ProfileAboutCard from "@/app/components/profile/ProfileAboutCard";
 import ProfileLinkBlock from "@/app/components/profile/ProfileLinkBlock";
 import ProfileSocialLinks from "@/app/components/profile/ProfileSocialLinks";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
+import Button from "@/app/components/ui/Button";
 
 // Sign-in is already enforced by (protected)/layout.tsx, which also supplies
 // the navbar and footer — this page renders the panel only. It moved here from
@@ -36,33 +38,28 @@ export default function ProfilePage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8 fade-up">
+    <Page width="site">
       <div className="flex flex-col gap-8 lg:flex-row lg:gap-10">
         {/* Identity. Sticky on wide screens only: on a phone this is simply the
             first thing in the column, and pinning it there would eat the screen
             the content needs. */}
         <aside className="lg:w-80 lg:shrink-0">
-          <div className="rounded-2xl border border-mist-200 bg-white p-6 lg:sticky lg:top-6">
+          <div className="rounded-card bg-night-800 p-6 lg:sticky lg:top-6">
             <ProfileAvatar name={user.name} />
 
             {/* The <h1> — the person is what this page is about, so the page
                 carries no separate title above it. */}
-            <h1 className="mt-5 break-words font-display text-3xl font-bold text-ink-900">
-              {user.name}
-            </h1>
+            <PageTitle className="mt-5 [&>h1]:text-2xl lg:[&>h1]:text-2xl">{user.name}</PageTitle>
             {/* break-all, not break-words: a long address has no spaces to
                 break at and would otherwise push the card wider than its
                 column. */}
-            <p className="mt-1 break-all text-sm text-ink-600">{user.email}</p>
+            <p className="mt-1 break-all text-sm text-haze-200">{user.email}</p>
 
-            <Link
-              href="/profile/edit"
-              className="mt-3 inline-block text-sm font-semibold text-lavender-600 transition-colors hover:text-lavender-800"
-            >
+            <Button tone="ghost" href="/profile/edit" className="mt-5 w-full">
               Edit profile
-            </Link>
+            </Button>
 
-            <p className="mt-5 flex items-center gap-2 border-t border-mist-200 pt-5 font-mono text-xs text-ink-600">
+            <p className="mt-5 flex items-center gap-2 border-t border-night-500 pt-5 text-sm text-haze-200">
               <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
               Joined {joined}
             </p>
@@ -76,7 +73,7 @@ export default function ProfilePage() {
 
         {/* min-w-0 so a long unbroken bio shrinks this column rather than
             stretching the flex row past the viewport. */}
-        <div className="min-w-0 flex-1 space-y-6">
+        <div className="min-w-0 flex-1 space-y-3 lg:space-y-5">
           <ProfileAboutCard profile={profile} />
 
           <ProfileLinkBlock
@@ -93,6 +90,6 @@ export default function ProfilePage() {
           />
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

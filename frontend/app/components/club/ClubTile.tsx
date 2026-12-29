@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import FollowButton from "@/app/components/club/FollowButton";
-import InitialsTile from "@/app/components/night/InitialsTile";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 import { hueFor, type Hue } from "@/app/lib/hues";
 import type { Club } from "@/app/types";
 
@@ -23,7 +23,7 @@ export default function ClubTile({
 }) {
   return (
     <article
-      className={`relative flex items-center gap-3.5 rounded-[14px] bg-night-800 p-3 text-white transition-colors hover:bg-night-700 lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-[18px] lg:p-5 ${className}`}
+      className={`relative flex items-center gap-3.5 rounded-row bg-night-800 p-3 text-white transition-colors hover:bg-night-700 lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-card lg:p-5 ${className}`}
     >
       <InitialsTile
         name={club.name}

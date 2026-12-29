@@ -12,7 +12,7 @@ import type { Club } from "@/app/types";
  * also has a website, a contact email and, since 2026-09-16, a Linktree — so one
  * component serving both would take a union and branch on it to render six
  * networks for one caller and three for the other. The visual treatment is
- * shared instead — same 36px circles, same hover, same rule about rendering
+ * shared instead — same 44px squares, same hover, same rule about rendering
  * nothing rather than greying out what is absent.
  *
  * Ordered here rather than at the call site, so two clubs never list the same
@@ -118,9 +118,9 @@ export default function ClubSocialLinks({
                 ? `${name} ${label}`
                 : `${name} on ${label}`
             }
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-mist-200 text-ink-600 transition-colors hover:border-lavender-300 hover:text-lavender-600"
+            className="flex h-11 w-11 items-center justify-center rounded-control bg-night-600 text-white transition-colors hover:bg-night-500"
           >
-            <Icon className="h-4 w-4" aria-hidden="true" />
+            <Icon className="h-5 w-5" aria-hidden="true" />
           </a>
         </li>
       ))}

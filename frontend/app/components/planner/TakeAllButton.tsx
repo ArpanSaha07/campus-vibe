@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import { useState } from "react";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import { buttonClasses } from "@/app/components/ui/Button";
 import Toast from "@/app/components/ui/Toast";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
 import { useMyEvents } from "@/app/lib/my-events-context";
@@ -58,7 +58,7 @@ export default function TakeAllButton({ picks }: { picks: PlannerPick[] }) {
         type="button"
         onClick={takeAll}
         disabled={busy || done}
-        className={nightButtonClasses(done ? "ghost" : "pink", "md", "rounded-xl max-lg:h-[52px]")}
+        className={buttonClasses(done ? "ghost" : "pink", "md", "rounded-xl max-lg:h-[52px]")}
       >
         {done && <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />}
         {label}

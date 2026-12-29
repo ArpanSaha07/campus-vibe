@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import { buttonClasses } from "@/app/components/ui/Button";
 import ActionLine from "@/app/components/planner/ActionLine";
 import PickCard from "@/app/components/planner/PickCard";
 import TakeAllButton from "@/app/components/planner/TakeAllButton";
@@ -66,7 +66,7 @@ export default function AssistantMessage({
         <div role="alert" className="flex flex-wrap items-center gap-4">
           <p className="text-[17px] text-neon-red">{message.error}</p>
           {onRetry && (
-            <button type="button" onClick={onRetry} className={nightButtonClasses("ghost", "sm")}>
+            <button type="button" onClick={onRetry} className={buttonClasses("ghost", "sm")}>
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Try again
             </button>

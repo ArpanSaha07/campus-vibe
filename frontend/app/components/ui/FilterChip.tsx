@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
 
+/** The look of one choice in a row, shared with tabs, which need another role. */
+export function chipClasses(selected: boolean) {
+  return `h-11 flex-none cursor-pointer rounded-control px-5 text-base font-semibold whitespace-nowrap transition-colors ${
+    selected ? "bg-neon-yellow text-night-900" : "bg-night-700 text-white hover:bg-night-600"
+  }`;
+}
+
 /** One choice in a row of filters. The chosen one is yellow. */
 export default function FilterChip({
   selected = false,
@@ -15,9 +22,7 @@ export default function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`h-11 flex-none cursor-pointer rounded-[10px] px-5 text-[15px] font-semibold whitespace-nowrap transition-colors ${
-        selected ? "bg-neon-yellow text-night-900" : "bg-night-700 text-white hover:bg-night-600"
-      }`}
+      className={chipClasses(selected)}
     >
       {children}
     </button>

@@ -10,8 +10,9 @@ import FormField, {
   textareaClasses,
 } from '@/app/components/ui/FormField';
 import Toast from '@/app/components/ui/Toast';
-import ClubLogo from '@/app/components/club/ClubLogo';
+import InitialsTile from '@/app/components/ui/InitialsTile';
 import { ImageGallery, LogoPreview } from '@/app/components/PhotoFileUploadPreview';
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import { useClubCategories } from '@/app/hooks/useClubCategories';
 import { useManageClub } from '@/app/lib/manage-club-context';
 import { useManagedClubs } from '@/app/lib/managed-clubs-context';
@@ -229,14 +230,14 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
 
   if (loadFailed) {
     return (
-      <p className="text-sm text-alert-600">
+      <p className="text-sm text-neon-red">
         This club didn&apos;t load, so there is nothing to edit yet. Refresh to try again.
       </p>
     );
   }
 
   if (!club || !fields) {
-    return <p className="font-mono text-sm text-ink-600">Loading the club…</p>;
+    return <p className="text-sm text-haze-200">Loading the club…</p>;
   }
 
   const current = toClub(club);
@@ -244,14 +245,14 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
   return (
     <div>
       <header>
-        <h2 className="font-display text-2xl font-bold text-ink-900">Club page</h2>
-        <p className="mt-1 text-ink-600">
+        <SectionTitle size="md">Club page</SectionTitle>
+        <p className="mt-1 text-haze-200">
           Everything students see on your club&apos;s page. Changes go live when you save.
         </p>
-        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-ink-600">
-          <span className="ticket-label">URL</span>
-          <span className="font-mono text-xs break-all">
-            /clubs/<span className="text-lavender-600">{clubId}</span>
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-2 text-haze-200">
+          <span className="text-sm font-semibold">URL</span>
+          <span className="text-sm break-all">
+            /clubs/<span className="text-neon-lavender">{clubId}</span>
           </span>
         </p>
       </header>
@@ -291,7 +292,7 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
           </FormField>
         </div>
 
-        <div className="space-y-6 border-t border-mist-200 pt-10">
+        <div className="space-y-6 border-t border-night-500 pt-10">
           <FormField
             label="Category"
             htmlFor="category"
@@ -329,7 +330,7 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
           />
         </div>
 
-        <div className="space-y-6 border-t border-mist-200 pt-10">
+        <div className="space-y-6 border-t border-night-500 pt-10">
           <FormField
             label="Logo"
             htmlFor="logo"
@@ -337,7 +338,7 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
             hint={logo ? 'Replaces the current logo when you save.' : undefined}
           >
             <div className="flex flex-wrap items-center gap-6">
-              {!logo && <ClubLogo name={fields.name} logo={current.logo} size="lg" />}
+              {!logo && <InitialsTile name={fields.name} image={current.logo} className="h-20 w-20 text-2xl" />}
               {logo ? (
                 <LogoPreview
                   logoPreview={logoPreview}
@@ -348,7 +349,7 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
               ) : (
                 <Button
                   type="button"
-                  variant="secondary"
+                  tone="ghost"
                   onClick={() => logoInputRef.current?.click()}
                   disabled={saving}
                 >
@@ -378,7 +379,7 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
                 {current.images.map((src, index) => (
                   <div
                     key={src}
-                    className="relative h-24 w-full overflow-hidden rounded-xl border border-mist-200 bg-mist-100"
+                    className="relative h-24 w-full overflow-hidden rounded-xl bg-night-700"
                   >
                     <Image
                       src={src}
@@ -412,7 +413,7 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
           </FormField>
         </div>
 
-        <div className="space-y-6 border-t border-mist-200 pt-10">
+        <div className="space-y-6 border-t border-night-500 pt-10">
           <FormField
             label="Contact email"
             htmlFor="social_email"
@@ -491,7 +492,7 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
           </FormField>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 border-t border-mist-200 pt-8">
+        <div className="flex flex-wrap items-center gap-4 border-t border-night-500 pt-8">
           <Button type="submit" size="lg" disabled={saving}>
             {saving ? 'Saving…' : 'Save changes'}
           </Button>

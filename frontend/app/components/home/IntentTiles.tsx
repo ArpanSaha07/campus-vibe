@@ -40,13 +40,13 @@ export default function IntentTiles({
             type="button"
             onClick={() => onSelect(on ? "week" : key)}
             aria-pressed={on}
-            className={`flex cursor-pointer flex-col items-start justify-center gap-0.5 rounded-[10px] px-[18px] text-left text-night-900 transition-[filter] ${LIT[hue]} ${
+            className={`flex cursor-pointer flex-col items-start justify-center gap-0.5 rounded-control px-[18px] text-left text-night-900 transition-[filter] ${LIT[hue]} ${
               picking && !on ? "brightness-[0.55]" : ""
             }`}
           >
             <Icon className="mb-1.5 h-[30px] w-[30px]" strokeWidth={2.4} aria-hidden="true" />
-            <span className="font-neon text-[19px] leading-tight font-bold">{title}</span>
-            <span className="text-[15px] font-medium">{sub}</span>
+            <span className="font-display text-[19px] leading-tight font-bold">{title}</span>
+            <span className="text-sm font-medium">{sub}</span>
           </button>
         );
       })}

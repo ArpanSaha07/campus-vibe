@@ -8,7 +8,7 @@ import { LOW_MESSAGES, MAX_PROMPT_LENGTH } from "@/app/lib/planner";
 const MAX_HEIGHT_PX = 200;
 
 const sendClasses =
-  "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-[10px] bg-night-900 text-white hover:bg-night-600 disabled:cursor-not-allowed";
+  "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-control bg-night-900 text-white hover:bg-night-600 disabled:cursor-not-allowed";
 
 /**
  * The message box. Enter sends and Shift+Enter starts a new line. While a
@@ -88,7 +88,7 @@ export default function PlannerComposer({
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={outOfMessages ? "No messages left today. More at midnight." : placeholder}
-          className="focus-ring-inherit min-w-0 flex-1 resize-none self-center bg-transparent text-[17px] leading-normal placeholder-[#5a4a86] disabled:cursor-not-allowed lg:text-lg"
+          className="focus-ring-inherit min-w-0 flex-1 resize-none self-center bg-transparent text-[17px] leading-normal placeholder-night-500 disabled:cursor-not-allowed lg:text-lg"
         />
         {streaming ? (
           <button type="button" onClick={onStop} aria-label="Stop the reply" className={sendClasses}>
@@ -101,7 +101,7 @@ export default function PlannerComposer({
         )}
       </div>
       {messagesLeft !== null && messagesLeft <= LOW_MESSAGES && limit !== undefined && (
-        <p className="text-center text-[15px] text-haze-200">
+        <p className="text-center text-sm text-haze-200">
           {messagesLeft} of {limit} messages left today
         </p>
       )}

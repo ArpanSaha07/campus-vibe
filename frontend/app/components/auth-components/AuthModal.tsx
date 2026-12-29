@@ -30,7 +30,7 @@ function AuthDialog({ state }: { state: AuthModalState }) {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto bg-night-950/78 font-outfit text-white lg:items-center lg:p-6"
+      className="fixed inset-0 z-[100] flex items-end justify-center overflow-y-auto bg-night-950/78 text-white lg:items-center lg:p-6"
       onMouseDown={(e) => {
         // mousedown, not click: a click that starts inside the card and ends on
         // the backdrop (a sloppy drag while selecting text) should not close it.

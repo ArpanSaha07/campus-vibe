@@ -37,7 +37,7 @@ export default function PlannerEmptyState({
           className="h-36 w-36 lg:h-[190px] lg:w-[190px]"
         />
         <div className="flex flex-col items-center gap-3 text-center">
-          <h1 className="font-neon text-[32px] leading-[1.08] font-black text-balance lg:text-[50px] lg:whitespace-nowrap">
+          <h1 className="font-display text-[32px] leading-[1.08] font-black text-balance lg:text-[50px] lg:whitespace-nowrap">
             Not sure what to do?
           </h1>
           <p className="text-lg text-balance text-haze-100 lg:text-[21px]">

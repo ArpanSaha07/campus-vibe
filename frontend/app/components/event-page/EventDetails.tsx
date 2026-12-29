@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 
 /** Past this a phone shows the start and Read more. */
 const LONG = 220;

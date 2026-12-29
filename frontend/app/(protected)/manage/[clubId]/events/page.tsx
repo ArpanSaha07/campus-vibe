@@ -5,10 +5,10 @@ import { deleteEvent, listEventsByClub } from "@/app/lib/event";
 import { parseApiError } from "@/app/lib/auth-errors";
 import { revalidateEvents } from "@/app/lib/actions/revalidate";
 import type { EventInstance } from "@/app/types";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
-import EventCard from "@/app/components/event/EventCard";
+import EventPhotoCard from "@/app/components/event/EventPhotoCard";
 import ClubEventTabButton, { type EventTab } from "@/app/components/club/ClubEventTabButtons";
 import { hasEnded } from "@/app/lib/event-time";
 
@@ -97,12 +97,14 @@ export default function ClubEventsPage({
 
   return (
     <div>
-      <SectionHeading
-        title="Events"
+      <SectionTitle
+        size="md"
         subtitle="Everything this club has put on, and everything still to come."
-      />
+      >
+        Events
+      </SectionTitle>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="my-6 flex flex-wrap items-center justify-between gap-4">
         <ClubEventTabButton
           value={tab}
           onChange={setTab}
@@ -116,7 +118,7 @@ export default function ClubEventsPage({
       </div>
 
       {events === null && (
-        <p className="font-mono text-sm text-ink-600">Loading events…</p>
+        <p className="text-sm text-haze-200">Loading events…</p>
       )}
 
       {failed && (
@@ -144,32 +146,27 @@ export default function ClubEventsPage({
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((event) => (
             <div key={event.eventId} className="flex flex-col gap-3">
-              <EventCard event={event} />
+              <EventPhotoCard event={event} className="min-h-[280px] flex-1" />
 
               {confirming === event.eventId ? (
                 <div
                   role="group"
                   aria-label={`Confirm deleting ${event.title}`}
-                  className="rounded-2xl border border-alert-600/30 bg-white p-4"
+                  className="rounded-card bg-night-800 p-5 ring-1 ring-neon-red ring-inset"
                 >
-                  <p className="text-sm font-semibold text-ink-900">Delete this event?</p>
-                  <p className="mt-1 text-sm text-ink-600">
+                  <p className="text-sm font-semibold text-white">Delete this event?</p>
+                  <p className="mt-1 text-sm text-haze-200">
                     It can&apos;t be undone. Everyone&apos;s RSVP and bookmark goes with it.
                   </p>
                   {deleteError && (
-                    <p className="mt-2 text-sm text-alert-600">{deleteError}</p>
+                    <p className="mt-2 text-sm text-neon-red">{deleteError}</p>
                   )}
                   <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => confirmDelete(event.eventId)}
-                      disabled={deleting}
-                      className="rounded-full bg-alert-600 px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                    >
+                    <Button tone="danger" onClick={() => confirmDelete(event.eventId)} disabled={deleting}>
                       {deleting ? "Deleting…" : "Delete event"}
-                    </button>
+                    </Button>
                     <Button
-                      variant="secondary"
+                      tone="ghost"
                       onClick={() => {
                         setConfirming(null);
                         setDeleteError("");
@@ -184,20 +181,16 @@ export default function ClubEventsPage({
                 <div className="flex gap-2">
                   <Button
                     href={`/manage/${clubId}/events/${event.eventId}/edit`}
-                    variant="secondary"
+                    tone="ghost"
                   >
                     Edit
                   </Button>
-                  <button
-                    type="button"
-                    onClick={() => {
+                  <Button tone="danger" onClick={() => {
                       setConfirming(event.eventId);
                       setDeleteError("");
-                    }}
-                    className="rounded-full px-4 py-2 text-sm font-semibold text-alert-600 transition-colors hover:bg-alert-600/10"
-                  >
+                    }}>
                     Delete
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

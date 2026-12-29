@@ -10,7 +10,7 @@ import {
 } from "@/app/lib/club-instagram";
 import { parseApiError } from "@/app/lib/auth-errors";
 import type { ClubInstagram } from "@/app/types";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import FormField, { inputClasses } from "@/app/components/ui/FormField";
 import Button from "@/app/components/ui/Button";
 import Toggle from "@/app/components/ui/Toggle";
@@ -91,7 +91,7 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
     return (
       <div>
         <Heading />
-        <p className="mt-6 font-mono text-sm text-ink-600">Loading…</p>
+        <p className="mt-6 text-sm text-haze-200">Loading…</p>
       </div>
     );
   }
@@ -160,7 +160,7 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
         {/* 1. The account */}
         <section
           aria-labelledby="ig-account"
-          className="rounded-2xl border border-mist-200 bg-white p-5 sm:p-6"
+          className="rounded-card bg-night-800 p-5 sm:p-6"
         >
           <StepLabel n={1} id="ig-account" title="Your club's account" />
 
@@ -170,12 +170,12 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
                 href={`https://instagram.com/${state.handle}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 rounded-full bg-lavender-50 px-4 py-2 font-semibold text-lavender-800 transition-colors hover:bg-lavender-100"
+                className="inline-flex min-h-12 items-center gap-2.5 rounded-control bg-night-700 px-4 font-semibold text-haze-100 transition-colors hover:bg-night-600"
               >
                 <Instagram className="h-4 w-4" aria-hidden="true" />@{state.handle}
               </a>
               <Button
-                variant="secondary"
+                tone="ghost"
                 onClick={() => {
                   setDraft(state.handle ?? "");
                   setEditing(true);
@@ -196,7 +196,7 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
                   <div className="relative flex-1">
                     <span
                       aria-hidden="true"
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-ink-600"
+                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-haze-200"
                     >
                       @
                     </span>
@@ -217,7 +217,7 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
                       {busy === "save" ? "Saving…" : connected ? "Save" : "Connect"}
                     </Button>
                     {connected && (
-                      <Button variant="secondary" onClick={() => setEditing(false)}>
+                      <Button tone="ghost" onClick={() => setEditing(false)}>
                         Cancel
                       </Button>
                     )}
@@ -231,12 +231,12 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
         {/* 2. Auto-import */}
         <section
           aria-labelledby="ig-auto"
-          className={`rounded-2xl border border-mist-200 bg-white p-5 sm:p-6 ${connected ? "" : "opacity-60"}`}
+          className={`rounded-card bg-night-800 p-5 sm:p-6 ${connected ? "" : "opacity-60"}`}
         >
           <div className="flex items-start justify-between gap-4">
             <div>
               <StepLabel n={2} id="ig-auto" title="Auto-import" />
-              <p className="mt-2 text-sm text-ink-600">
+              <p className="mt-2 text-sm text-haze-200">
                 Twice a day, CampusVibe reads your new posts and stories and publishes the ones
                 that announce an event. Each event links back to the post on Instagram.
               </p>
@@ -249,19 +249,19 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
             />
           </div>
           {!connected && (
-            <p className="mt-3 text-sm text-ink-600">Connect an account first.</p>
+            <p className="mt-3 text-sm text-haze-200">Connect an account first.</p>
           )}
         </section>
 
         {/* 3. Import now */}
         <section
           aria-labelledby="ig-now"
-          className={`rounded-2xl border border-mist-200 bg-white p-5 sm:p-6 ${connected ? "" : "opacity-60"}`}
+          className={`rounded-card bg-night-800 p-5 sm:p-6 ${connected ? "" : "opacity-60"}`}
         >
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <StepLabel n={3} id="ig-now" title="Import now" />
-              <p className="mt-2 text-sm text-ink-600">
+              <p className="mt-2 text-sm text-haze-200">
                 Just posted something? Pull it in now instead of waiting for the next run.
                 {connected && <> Only @{state.handle} is checked.</>}
               </p>
@@ -284,18 +284,20 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
 
 function Heading() {
   return (
-    <SectionHeading
-      title="Connect Instagram"
+    <SectionTitle
+      size="md"
       subtitle="Link your club's Instagram and the events you announce there show up on CampusVibe."
-    />
+    >
+      Connect Instagram
+    </SectionTitle>
   );
 }
 
 function StepLabel({ n, id, title }: { n: number; id: string; title: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="ticket-label text-lavender-600">Step {n}</span>
-      <h3 id={id} className="font-display text-lg font-bold text-ink-900">
+      <span className="text-sm font-semibold text-neon-lavender">Step {n}</span>
+      <h3 id={id} className="font-display text-lg font-bold text-white">
         {title}
       </h3>
     </div>
@@ -329,7 +331,7 @@ function ImportStatus({
       : null;
 
   return (
-    <div role="status" className="mt-4 space-y-1 border-t border-mist-200 pt-4 font-mono text-xs text-ink-600">
+    <div role="status" className="mt-4 space-y-1 border-t border-night-500 pt-4 text-sm text-haze-200">
       {line && <p>{line}</p>}
       {lastRun && <p>{lastRun}</p>}
       {state.handle !== null && (

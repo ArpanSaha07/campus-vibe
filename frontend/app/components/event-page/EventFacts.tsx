@@ -56,16 +56,16 @@ function Fact({
 }) {
   return (
     <div
-      className={`flex min-w-0 flex-col justify-center gap-1.5 rounded-[10px] px-4 py-3 text-night-900 lg:flex-row lg:items-center lg:justify-start lg:gap-4 lg:px-[22px] ${LIT[hue]}`}
+      className={`flex min-w-0 flex-col justify-center gap-1.5 rounded-control px-4 py-3 text-night-900 lg:flex-row lg:items-center lg:justify-start lg:gap-4 lg:px-[22px] ${LIT[hue]}`}
     >
       <Icon className="h-6 w-6 flex-none lg:h-[30px] lg:w-[30px]" strokeWidth={2.2} aria-hidden="true" />
       <div className="min-w-0">
         <dt className="sr-only">{name}</dt>
         <dd>
-          <span className="line-clamp-2 font-neon text-lg max-[359px]:text-base leading-tight font-bold break-words lg:text-xl">
+          <span className="line-clamp-2 font-display text-lg max-[359px]:text-base leading-tight font-bold break-words lg:text-xl">
             {children}
           </span>
-          {note && <span className="line-clamp-2 text-[15px] font-medium lg:text-base">{note}</span>}
+          {note && <span className="line-clamp-2 text-sm font-medium lg:text-base">{note}</span>}
         </dd>
       </div>
     </div>

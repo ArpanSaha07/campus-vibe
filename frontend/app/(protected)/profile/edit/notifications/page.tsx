@@ -8,6 +8,7 @@ import {
 } from "@/app/lib/profile";
 import ToggleRow from "@/app/components/profile/edit/ToggleRow";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { NotificationPreferences } from "@/app/types";
 
 /**
@@ -90,26 +91,26 @@ export default function NotificationsPage() {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold text-ink-900">Email updates</h2>
-      <p className="mt-1 text-ink-600">
+      <SectionTitle size="md">Email updates</SectionTitle>
+      <p className="mt-1 text-haze-200">
         Choose what lands in your inbox. Sign-in codes are not
         listed here — those only ever arrive because you asked for them.
       </p>
 
       {failed && (
-        <p className="mt-6 font-semibold text-alert-600">
+        <p className="mt-6 font-semibold text-neon-red">
           Your preferences didn&apos;t load, so there is nothing safe to change here.
           Refresh to try again.
         </p>
       )}
 
       {!failed && !loaded && (
-        <p className="mt-6 font-mono text-sm text-ink-600">Loading your preferences…</p>
+        <p className="mt-6 text-sm text-haze-200">Loading your preferences…</p>
       )}
 
       {loaded && (
         <>
-          <div className="mt-6 divide-y divide-mist-200">
+          <div className="mt-6 divide-y divide-night-500">
             {ROWS.map(({ key, title, description }) => (
               <ToggleRow
                 key={key}

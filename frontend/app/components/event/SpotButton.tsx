@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import { buttonClasses } from "@/app/components/ui/Button";
 import Toast from "@/app/components/ui/Toast";
 import { useEventFlag } from "@/app/hooks/useEventFlag";
 import { hasEnded } from "@/app/lib/event-time";
@@ -40,7 +40,7 @@ export default function SpotButton({
         onClick={toggle}
         disabled={closed}
         aria-pressed={on}
-        className={nightButtonClasses(closed ? "ghost" : on ? "yellow" : "pink", "lg", className)}
+        className={buttonClasses(closed ? "ghost" : on ? "yellow" : "pink", "lg", className)}
       >
         {on && !ended && <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />}
         <span className="flex flex-col">

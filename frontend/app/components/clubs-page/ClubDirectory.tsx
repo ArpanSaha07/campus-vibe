@@ -3,9 +3,9 @@
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import ClubSectionList from "@/app/components/clubs-page/ClubSectionList";
-import FilterChip, { ChipRow } from "@/app/components/night/FilterChip";
-import NightButton from "@/app/components/night/NightButton";
-import NightMessage from "@/app/components/night/NightMessage";
+import FilterChip, { ChipRow } from "@/app/components/ui/FilterChip";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
 import { filterSections, type ClubSection } from "@/app/lib/club-directory";
 
 /** Every club by category, narrowed by name and by category in the browser. */
@@ -62,10 +62,10 @@ export default function ClubDirectory({ sections }: { sections: ClubSection[] })
           <ClubSectionList key={section.slug} section={section} expanded={narrowed} />
         ))}
         {shown.length === 0 && (
-          <NightMessage
+          <EmptyState
             title={query.trim() ? `No club called "${query.trim()}"` : "No clubs here yet"}
             body="Check the spelling, or start its page below."
-            action={<NightButton onClick={reset}>Show all clubs</NightButton>}
+            action={<Button onClick={reset}>Show all clubs</Button>}
           />
         )}
       </div>

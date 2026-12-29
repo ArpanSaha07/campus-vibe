@@ -32,7 +32,7 @@ export default function InitialsTile({
   return (
     <span
       aria-hidden="true"
-      className={`relative flex flex-none items-center justify-center overflow-hidden rounded-[10px] font-neon leading-none font-black text-night-900 ${LIT[hue ?? hueFor(name)]} ${className}`}
+      className={`relative flex flex-none items-center justify-center overflow-hidden rounded-control font-display leading-none font-black text-night-900 ${LIT[hue ?? hueFor(name)]} ${className}`}
     >
       {src && isRenderableSrc(src) && !failed ? (
         <Image

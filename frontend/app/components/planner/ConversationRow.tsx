@@ -3,8 +3,8 @@
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import InitialsTile from "@/app/components/night/InitialsTile";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import InitialsTile from "@/app/components/ui/InitialsTile";
+import { buttonClasses } from "@/app/components/ui/Button";
 import type { PlannerConversationSummary } from "@/app/types";
 
 /** One saved chat. Deleting asks first, in the row's own place. */
@@ -44,7 +44,7 @@ export default function ConversationRow({
             type="button"
             onClick={remove}
             disabled={step === "deleting"}
-            className={nightButtonClasses("pink", "sm")}
+            className={buttonClasses("pink", "sm")}
           >
             {step === "deleting" ? "Deleting" : "Delete"}
           </button>
@@ -53,13 +53,13 @@ export default function ConversationRow({
             autoFocus
             onClick={() => setStep("row")}
             disabled={step === "deleting"}
-            className={nightButtonClasses("midnight", "sm")}
+            className={buttonClasses("midnight", "sm")}
           >
             Keep it
           </button>
         </div>
         {step === "failed" && (
-          <p role="alert" className="text-[15px] text-neon-red">
+          <p role="alert" className="text-sm text-neon-red">
             That chat could not be deleted. Try again.
           </p>
         )}

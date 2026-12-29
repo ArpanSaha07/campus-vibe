@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import { History } from "lucide-react";
 import { listClubAuditLogs } from "@/app/lib/club-admin-requests";
 import type { ClubAuditLog } from "@/app/types";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
 
@@ -71,13 +71,15 @@ export default function ClubActivityPage({
 
   return (
     <div>
-      <SectionHeading
-        title="Activity"
+      <SectionTitle
+        size="md"
         subtitle="Every change to this club's team and ownership, with who made it. This record can't be edited or deleted by anyone."
-      />
+      >
+        Activity
+      </SectionTitle>
 
       {entries === null && (
-        <p className="mt-6 font-mono text-sm text-ink-600">Loading the log…</p>
+        <p className="mt-6 text-sm text-haze-200">Loading the log…</p>
       )}
 
       {failed && (
@@ -101,7 +103,7 @@ export default function ClubActivityPage({
 
       {entries !== null && !failed && entries.length > 0 && (
         <>
-          <ol className="mt-6 space-y-1">
+          <ol className="mt-6 space-y-2">
             {entries.map((entry) => (
               <ActivityRow key={entry.id} entry={entry} />
             ))}
@@ -109,7 +111,7 @@ export default function ClubActivityPage({
 
           {hasMore && (
             <div className="mt-6 flex justify-center">
-              <Button variant="secondary" onClick={loadMore} disabled={loadingMore}>
+              <Button tone="ghost" onClick={loadMore} disabled={loadingMore}>
                 {loadingMore ? "Loading…" : "Load more"}
               </Button>
             </div>
@@ -122,14 +124,14 @@ export default function ClubActivityPage({
 
 function ActivityRow({ entry }: { entry: ClubAuditLog }) {
   return (
-    <li className="flex gap-4 rounded-2xl border border-transparent px-4 py-3 transition-colors hover:border-mist-200 hover:bg-white">
+    <li className="flex gap-4 rounded-row bg-night-800 px-4 py-3.5">
       <span
-        className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-lavender-600"
+        className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-neon-lavender"
         aria-hidden="true"
       />
       <div className="min-w-0">
-        <p className="text-sm text-ink-900">{describe(entry)}</p>
-        <p className="mt-0.5 font-mono text-xs text-ink-600">
+        <p className="text-base text-white">{describe(entry)}</p>
+        <p className="mt-0.5 text-sm text-haze-200">
           <time dateTime={entry.createdAt}>{formatWhen(entry.createdAt)}</time>
         </p>
       </div>

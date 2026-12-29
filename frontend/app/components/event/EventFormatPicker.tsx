@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { chipClasses } from "@/app/components/ui/FilterChip";
 import { useEventFormats } from "@/app/hooks/useEventFormats";
 
 /**
@@ -51,21 +52,21 @@ export default function EventFormatPicker({
 
   if (failed) {
     return (
-      <p className="text-sm font-semibold text-alert-600">
+      <p className="text-sm font-semibold text-neon-red">
         The format list didn&apos;t load. Refresh to try again.
       </p>
     );
   }
 
   if (formats === null) {
-    return <p className="font-mono text-sm text-ink-600">Loading formats…</p>;
+    return <p className="text-sm text-haze-200">Loading formats…</p>;
   }
 
   return (
     <div>
       {groups.map(([groupLabel, entries]) => (
         <div key={groupLabel} className="mt-4 first:mt-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-600">
+          <p className="text-base font-semibold text-haze-200">
             {groupLabel}
           </p>
           <ul className="mt-2 flex flex-wrap gap-2">
@@ -81,11 +82,7 @@ export default function EventFormatPicker({
                     // out without starting over.
                     disabled={!isChosen && atLimit}
                     onClick={() => toggle(format.slug)}
-                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
-                      isChosen
-                        ? "bg-lavender-600 text-white hover:bg-lavender-800"
-                        : "border border-mist-200 text-ink-900 hover:border-lavender-300 hover:bg-lavender-50 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-mist-200 disabled:hover:bg-transparent"
-                    }`}
+                    className={`${chipClasses(isChosen)} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-night-700`}
                   >
                     {format.label}
                   </button>
@@ -97,7 +94,7 @@ export default function EventFormatPicker({
       ))}
 
       {atLimit && (
-        <p className="mt-3 text-sm font-semibold text-ink-600">
+        <p className="mt-3 text-sm font-semibold text-haze-200">
           That&apos;s {max} — the most you can pick.
         </p>
       )}

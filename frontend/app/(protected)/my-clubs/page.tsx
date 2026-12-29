@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
-import MyClubsGrid from "@/app/components/my-clubs/MyClubsGrid";
+import ClubGrid from "@/app/components/club/ClubGrid";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
+import BackLink from "@/app/components/ui/BackLink";
 
 // Sign-in is already enforced by (protected)/layout.tsx, which also supplies
 // the navbar and footer — this page renders the panel only.
@@ -18,23 +19,16 @@ export default function MyClubsPage() {
   const { ready, clubs, failed } = useFollowedClubs();
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8 fade-up">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-ink-600 transition-colors hover:text-lavender-600"
-      >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to home
-      </Link>
+    <Page width="site">
+      <BackLink href="/">Back to home</BackLink>
 
-      <h1 className="mt-4 font-display text-4xl font-bold text-ink-900">Your clubs</h1>
-      <p className="mt-2 max-w-xl text-ink-600">
-        The clubs you follow. Open one to see what it has coming up.
-      </p>
+      <PageTitle className="mt-3" intro="The clubs you follow. Open one to see what it has coming up.">
+        Your clubs
+      </PageTitle>
 
       <div className="mt-8">
         {!ready ? (
-          <p className="font-mono text-sm text-ink-600">Loading your clubs…</p>
+          <p className="text-sm text-haze-200">Loading your clubs…</p>
         ) : failed ? (
           <EmptyState
             title="Your clubs didn't load"
@@ -47,9 +41,9 @@ export default function MyClubsPage() {
             action={<Button href="/clubs">Explore clubs</Button>}
           />
         ) : (
-          <MyClubsGrid clubs={clubs} />
+          <ClubGrid clubs={clubs} />
         )}
       </div>
-    </div>
+    </Page>
   );
 }

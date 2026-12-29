@@ -20,7 +20,7 @@ export default function ProfileSectionState({
 }) {
   if (failed) {
     return (
-      <p className="mt-8 font-semibold text-alert-600">
+      <p className="mt-8 font-semibold text-neon-red">
         Your profile didn&apos;t load, so there is nothing safe to edit here. Refresh to try
         again.
       </p>
@@ -28,7 +28,7 @@ export default function ProfileSectionState({
   }
 
   if (!profile) {
-    return <p className="mt-8 font-mono text-sm text-ink-600">Loading your profile…</p>;
+    return <p className="mt-8 text-sm text-haze-200">Loading your profile…</p>;
   }
 
   return null;

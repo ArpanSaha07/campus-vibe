@@ -7,18 +7,16 @@ import { LogoPreviewProps, ImageGalleryProps } from '@/app/types';
 /**
  * The file-picker surfaces shared by the club forms.
  *
- * Styled from `docs/design-guidelines.md` rather than the slate/blue palette
- * these carried from an earlier iteration: mist hairlines, lavender on hover,
- * `alert-600` for the destructive control. The empty state is a `button` rather
- * than a `div` with an onClick so it can be reached by keyboard at all.
+ * The empty state is a `button` rather than a `div` with an onClick so it can
+ * be reached by keyboard at all.
  *
  * `ImageGallery` is not rendered by the create form — banner photos moved to
  * the club editor. It stays here because that editor is the next thing to want
  * it (BUG-043) and `POST /clubs/{id}/images` has always been reachable.
  */
 
-const dropzoneClasses =
-  'w-full rounded-2xl border-2 border-dashed border-mist-200 bg-mist-100 p-8 text-center transition-colors hover:border-lavender-300 hover:bg-lavender-50 disabled:cursor-not-allowed disabled:opacity-50';
+export const dropzoneClasses =
+  'w-full cursor-pointer rounded-card border-2 border-dashed border-night-500 bg-night-700 p-8 text-center transition-colors hover:border-neon-lavender hover:bg-night-600 disabled:cursor-not-allowed disabled:opacity-50';
 
 /** The corner control that clears a chosen file. */
 function RemoveButton({
@@ -38,9 +36,9 @@ function RemoveButton({
       onClick={onRemove}
       disabled={isDisabled}
       aria-label={label}
-      className="absolute right-1.5 top-1.5 rounded-full bg-ink-900/70 p-1 text-white transition-colors hover:bg-alert-600 disabled:opacity-50"
+      className="absolute top-1.5 right-1.5 flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg bg-night-900 text-white transition-colors after:absolute after:-inset-1.5 after:content-[''] hover:bg-neon-red hover:text-night-900 disabled:opacity-50"
     >
-      <X className={size === 'sm' ? 'h-3 w-3' : 'h-4 w-4'} aria-hidden="true" />
+      <X className={size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
     </button>
   );
 }
@@ -59,15 +57,15 @@ export function LogoPreview({
         disabled={isDisabled}
         className={dropzoneClasses}
       >
-        <Upload className="mx-auto mb-2 h-8 w-8 text-lavender-600" aria-hidden="true" />
-        <p className="text-sm font-semibold text-ink-900">Add a logo</p>
-        <p className="ticket-label mt-1 text-ink-600">PNG OR JPG · UP TO 5MB</p>
+        <Upload className="mx-auto mb-2 h-8 w-8 text-neon-lavender" aria-hidden="true" />
+        <p className="text-base font-semibold text-white">Add a logo</p>
+        <p className="mt-1 text-sm text-haze-200">PNG or JPG, up to 5 MB</p>
       </button>
     );
   }
 
   return (
-    <div className="relative h-32 w-32 overflow-hidden rounded-2xl border border-mist-200 bg-mist-100">
+    <div className="relative h-32 w-32 overflow-hidden rounded-card bg-night-700">
       <Image src={logoPreview} alt="Logo preview" fill className="object-cover" />
       <RemoveButton onRemove={onRemove} isDisabled={isDisabled} label="Remove logo" />
     </div>
@@ -90,9 +88,9 @@ export function ImageGallery({
         disabled={isDisabled}
         className={dropzoneClasses}
       >
-        <Upload className="mx-auto mb-2 h-8 w-8 text-lavender-600" aria-hidden="true" />
-        <p className="text-sm font-semibold text-ink-900">Add photos</p>
-        <p className="ticket-label mt-1 text-ink-600">PNG OR JPG · UP TO 5MB EACH</p>
+        <Upload className="mx-auto mb-2 h-8 w-8 text-neon-lavender" aria-hidden="true" />
+        <p className="text-base font-semibold text-white">Add photos</p>
+        <p className="mt-1 text-sm text-haze-200">PNG or JPG, up to 5 MB each</p>
       </button>
     );
   }
@@ -102,7 +100,7 @@ export function ImageGallery({
       {imagePreviews.map((preview, index) => (
         <div
           key={index}
-          className="relative h-24 w-24 overflow-hidden rounded-xl border border-mist-200 bg-mist-100"
+          className="relative h-24 w-24 overflow-hidden rounded-xl bg-night-700"
         >
           <Image src={preview} alt={`Photo ${index + 1}`} fill className="object-cover" />
           <RemoveButton
@@ -119,9 +117,9 @@ export function ImageGallery({
           onClick={onUploadClick}
           disabled={isDisabled}
           aria-label="Add another photo"
-          className="flex h-24 w-24 items-center justify-center rounded-xl border-2 border-dashed border-mist-200 bg-mist-100 transition-colors hover:border-lavender-300 hover:bg-lavender-50 disabled:opacity-50"
+          className="flex h-24 w-24 items-center justify-center rounded-xl border-2 border-dashed border-night-500 bg-night-700 transition-colors hover:border-neon-lavender hover:bg-night-600 disabled:opacity-50"
         >
-          <Upload className="h-5 w-5 text-lavender-600" aria-hidden="true" />
+          <Upload className="h-5 w-5 text-neon-lavender" aria-hidden="true" />
         </button>
       )}
     </div>

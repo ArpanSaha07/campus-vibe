@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
+import { chipClasses } from "@/app/components/ui/FilterChip";
 import { inputClasses } from "@/app/components/ui/FormField";
+import Button from "@/app/components/ui/Button";
 
 const MAX_SUBJECTS = 12;
 
@@ -41,7 +43,7 @@ export default function SubjectPicker({
 
   return (
     <div>
-      <label htmlFor="subject-input" className="block text-sm font-semibold text-ink-900">
+      <label htmlFor="subject-input" className="block text-base font-semibold text-white">
         Subjects
       </label>
 
@@ -61,18 +63,13 @@ export default function SubjectPicker({
           placeholder={full ? "That is plenty of subjects" : "e.g. Organic Chemistry"}
           className={inputClasses}
         />
-        <button
-          type="button"
-          onClick={add}
-          disabled={!canAdd}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-lavender-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-lavender-800 disabled:pointer-events-none disabled:opacity-50"
-        >
+        <Button tone="ghost" onClick={add} disabled={!canAdd}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add
-        </button>
+        </Button>
       </div>
 
-      <p className="mt-1.5 text-sm text-ink-600">
+      <p className="mt-1.5 text-sm text-haze-200">
         {duplicate
           ? "You have already added that one."
           : full
@@ -88,10 +85,10 @@ export default function SubjectPicker({
                 type="button"
                 onClick={() => onChange(subjects.filter((value) => value !== subject))}
                 aria-label={`Remove ${subject}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-berry-500 px-4 py-2 text-xs font-semibold text-berry-500 transition-colors hover:bg-berry-100"
+                className={`${chipClasses(true)} inline-flex items-center gap-1.5`}
               >
                 {subject}
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </li>
           ))}

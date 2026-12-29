@@ -3,7 +3,7 @@ import Link from "next/link";
 import EventPoster from "@/app/components/event/EventPoster";
 import InviteButton from "@/app/components/event/InviteButton";
 import SaveHeart from "@/app/components/event/SaveHeart";
-import BackButton from "@/app/components/night/BackButton";
+import BackButton from "@/app/components/ui/BackButton";
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { isOngoing } from "@/app/lib/event-time";
 import { titleSize } from "@/app/lib/event-text";
@@ -48,7 +48,7 @@ export default function EventHero({
           </span>
         )}
         <h1
-          className={`max-w-[1100px] font-neon font-black tracking-[-0.02em] break-words hyphens-auto ${titleSize(
+          className={`max-w-[1100px] font-display font-black tracking-[-0.02em] break-words hyphens-auto ${titleSize(
             event.title,
             "text-[50px] leading-none lg:-ml-1 lg:text-[104px]",
             "text-4xl leading-[1.05] lg:text-[68px]",

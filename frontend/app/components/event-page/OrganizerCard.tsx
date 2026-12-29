@@ -1,6 +1,6 @@
 import Link from "next/link";
 import FollowButton from "@/app/components/club/FollowButton";
-import InitialsTile from "@/app/components/night/InitialsTile";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 
 export default function OrganizerCard({
   clubId,
@@ -15,7 +15,7 @@ export default function OrganizerCard({
   return (
     <section
       aria-label="Organized by"
-      className="flex items-center gap-4 rounded-[18px] bg-night-800 p-4 lg:p-6"
+      className="flex items-center gap-4 rounded-card bg-night-800 p-4 lg:p-6"
     >
       <InitialsTile name={name} image={logo} className="h-[52px] w-[52px] text-lg lg:h-16 lg:w-16 lg:text-xl" />
       <div className="min-w-0 flex-1">

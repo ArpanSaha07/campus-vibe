@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { nightButtonClasses } from "@/app/components/night/NightButton";
+import { buttonClasses } from "@/app/components/ui/Button";
 import { useSignedInAction } from "@/app/hooks/useSignedInAction";
 import { useAuth } from "@/app/lib/auth-context";
 import { BANNER_STARTERS, MAX_PROMPT_LENGTH, PLANNER_PROMPT_KEY } from "@/app/lib/planner";
@@ -54,7 +54,7 @@ export default function PlannerBanner() {
         className="flex-none"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-[22px]">
-        <h2 id="planner-title" className="font-neon text-[40px] leading-[1.08] font-black">
+        <h2 id="planner-title" className="font-display text-[40px] leading-[1.08] font-black">
           Not sure what to do?
           <br />
           Give the planner a spin.
@@ -70,9 +70,9 @@ export default function PlannerBanner() {
             maxLength={MAX_PROMPT_LENGTH}
             aria-label="Tell the planner what you are up for"
             placeholder="Free Friday after 6, under $15, with my roommate"
-            className="focus-ring-inherit h-[52px] min-w-0 flex-1 bg-transparent text-lg placeholder-[#5a4a86]"
+            className="focus-ring-inherit h-[52px] min-w-0 flex-1 bg-transparent text-lg placeholder-night-500"
           />
-          <button type="submit" className={nightButtonClasses("midnight", "md", "h-[52px] px-7")}>
+          <button type="submit" className={buttonClasses("midnight", "md", "h-[52px] px-7")}>
             Plan my night
           </button>
         </form>
@@ -82,7 +82,7 @@ export default function PlannerBanner() {
               <button
                 type="button"
                 onClick={() => plan(question)}
-                className={nightButtonClasses("midnight", "sm", "font-semibold")}
+                className={buttonClasses("midnight", "sm", "font-semibold")}
               >
                 {label}
               </button>

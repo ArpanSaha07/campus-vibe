@@ -10,7 +10,7 @@ import PlannerShell from "@/app/components/planner/PlannerShell";
 // because a layout survives the move from /planner to /planner/{id}.
 export default function PlannerLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="night flex h-dvh flex-col overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <SiteHeader />
       <PlannerProvider>
         <PlannerShell>{children}</PlannerShell>

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import NightButton from "@/app/components/night/NightButton";
-import NightMessage from "@/app/components/night/NightMessage";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
 import AssistantMessage from "@/app/components/planner/AssistantMessage";
 import PlannerComposer from "@/app/components/planner/PlannerComposer";
 import PlannerEmptyState from "@/app/components/planner/PlannerEmptyState";
@@ -109,11 +109,11 @@ export default function PlannerChat({
   if (status === "unavailable") {
     return (
       <CenteredPane>
-        <NightMessage
+        <EmptyState
           headingLevel="h1"
           title="The planner is unavailable"
           body="It could not be reached just now. Your chats are safe; try again in a few minutes."
-          action={<NightButton onClick={reload}>Try again</NightButton>}
+          action={<Button onClick={reload}>Try again</Button>}
         />
       </CenteredPane>
     );
@@ -122,11 +122,11 @@ export default function PlannerChat({
   if (conversationId && status === "guest") {
     return (
       <CenteredPane>
-        <NightMessage
+        <EmptyState
           headingLevel="h1"
           title="Sign in to see this chat"
           body="Planner chats are saved to your account."
-          action={<NightButton onClick={() => openAuth("Sign in to see your planner chats")}>Sign in</NightButton>}
+          action={<Button onClick={() => openAuth("Sign in to see your planner chats")}>Sign in</Button>}
         />
       </CenteredPane>
     );
@@ -163,7 +163,7 @@ export default function PlannerChat({
               className="flex w-full flex-col items-center gap-3 rounded-2xl bg-night-800 p-4 sm:flex-row sm:justify-between sm:pl-6"
             >
               <p className="text-[17px]">Sign up to get your plan. Your message is kept.</p>
-              <NightButton onClick={() => askToSignUp(draft)}>Sign up</NightButton>
+              <Button onClick={() => askToSignUp(draft)}>Sign up</Button>
             </div>
           ) : planner.newChatError ? (
             <p role="alert" className="text-[17px] text-neon-red">
@@ -182,11 +182,11 @@ export default function PlannerChat({
   if (thread.status === "missing") {
     return (
       <CenteredPane>
-        <NightMessage
+        <EmptyState
           headingLevel="h1"
           title="This chat is gone"
           body="It was deleted, or it was your oldest chat and made room for a new one."
-          action={<NightButton onClick={() => router.replace("/planner")}>Start a new chat</NightButton>}
+          action={<Button onClick={() => router.replace("/planner")}>Start a new chat</Button>}
         />
       </CenteredPane>
     );
@@ -195,11 +195,11 @@ export default function PlannerChat({
   if (thread.status === "error") {
     return (
       <CenteredPane>
-        <NightMessage
+        <EmptyState
           headingLevel="h1"
           title="This chat didn't load"
           body="Something went wrong on our side."
-          action={<NightButton onClick={() => loadThread(conversationId)}>Try again</NightButton>}
+          action={<Button onClick={() => loadThread(conversationId)}>Try again</Button>}
         />
       </CenteredPane>
     );

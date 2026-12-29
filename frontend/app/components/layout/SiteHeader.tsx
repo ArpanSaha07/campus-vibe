@@ -9,7 +9,7 @@ import AccountMenu from "@/app/components/layout/AccountMenu";
 import SearchBox from "@/app/components/layout/SearchBox";
 import { hidesPhoneHeader, isUnder } from "@/app/components/layout/routes";
 import NotificationBell from "@/app/components/notifications/NotificationBell";
-import NightButton from "@/app/components/night/NightButton";
+import Button from "@/app/components/ui/Button";
 import { useAuth } from "@/app/lib/auth-context";
 import { useAuthModal } from "@/app/lib/auth-modal-context";
 
@@ -37,7 +37,7 @@ export default function SiteHeader() {
 
   return (
     <header
-      className={`night relative z-40 w-full ${hidesPhoneHeader(pathname) ? "hidden lg:block" : ""}`}
+      className={`relative z-40 w-full ${hidesPhoneHeader(pathname) ? "hidden lg:block" : ""}`}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center pr-2 pl-4 lg:h-[88px] lg:gap-2 lg:px-12">
         <Link href="/" className="flex-none">
@@ -107,14 +107,14 @@ export default function SiteHeader() {
           ) : (
             // Kept in place but unseen until the session is known, so the
             // header neither jumps nor flashes Sign in at someone signed in.
-            <NightButton
+            <Button
               tone="white"
               size="sm"
               onClick={() => openAuth()}
               className={`mr-2 ml-1 lg:mr-0 lg:ml-3 ${loading ? "invisible" : ""}`}
             >
               Sign in
-            </NightButton>
+            </Button>
           )}
         </div>
       </div>

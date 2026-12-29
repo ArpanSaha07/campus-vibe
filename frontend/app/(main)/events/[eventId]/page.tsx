@@ -11,8 +11,8 @@ import EventTags from "@/app/components/event-page/EventTags";
 import GoodToKnow from "@/app/components/event-page/GoodToKnow";
 import MoreThatWeek from "@/app/components/event-page/MoreThatWeek";
 import OrganizerCard from "@/app/components/event-page/OrganizerCard";
-import NightButton from "@/app/components/night/NightButton";
-import NightPage from "@/app/components/night/NightPage";
+import Button from "@/app/components/ui/Button";
+import Page from "@/app/components/ui/Page";
 import { getClubById } from "@/app/lib/club";
 import { getEvent } from "@/app/lib/event";
 import { formatEventDateLong } from "@/app/lib/event-zone";
@@ -62,7 +62,7 @@ export default async function EventPage({ params }: EventPageProps) {
   const instagramUrl = normaliseWebLink(event.sourceUrl);
 
   return (
-    <NightPage>
+    <Page>
       <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pb-24">
         <EventHero event={event} imported={instagramUrl !== null} />
         <EventFacts event={event} />
@@ -73,9 +73,9 @@ export default async function EventPage({ params }: EventPageProps) {
               <EventDetails text={event.details} />
               <EventManageLink eventId={event.eventId} clubId={event.organizer} />
               {instagramUrl && (
-                <NightButton tone="ghost" href={instagramUrl} external className="lg:hidden">
+                <Button tone="ghost" href={instagramUrl} external className="lg:hidden">
                   View on Instagram
-                </NightButton>
+                </Button>
               )}
             </div>
             <GoodToKnow notes={event.goodToKnow ?? []} />
@@ -97,6 +97,6 @@ export default async function EventPage({ params }: EventPageProps) {
         </Suspense>
       </div>
       <EventActionsBar event={event} />
-    </NightPage>
+    </Page>
   );
 }

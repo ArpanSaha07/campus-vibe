@@ -42,7 +42,7 @@ const title = (number: number) => SECTION_TITLES[number - 1];
 export default function TermsOfServicePage() {
   return (
     <LegalPage title="Terms of service" lastUpdated={LAST_UPDATED}>
-      <div className="mt-6 space-y-4 text-ink-600 leading-relaxed">
+      <div className="mt-6 space-y-4 text-[17px] leading-relaxed text-haze-100">
         <p>
           Welcome to CampusVibe. These Terms of Service (“Terms”) govern your use of the CampusVibe website and
           related services.
@@ -227,7 +227,7 @@ export default function TermsOfServicePage() {
             Your use of CampusVibe is also subject to the{" "}
             <Link
               href="/privacy-policy"
-              className="text-lavender-600 hover:text-lavender-800 underline underline-offset-4"
+              className="text-neon-lavender hover:text-white underline underline-offset-4"
             >
               CampusVibe Privacy Policy
             </Link>

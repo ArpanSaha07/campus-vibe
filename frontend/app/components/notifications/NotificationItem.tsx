@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { CalendarPlus, Clock, Megaphone } from "lucide-react";
-import InitialsTile from "@/app/components/night/InitialsTile";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 import { timeAgo, type AppNotification, type NotificationKind } from "@/app/lib/notifications";
 
 const BADGES: Record<NotificationKind, { Icon: typeof Clock; colour: string }> = {
@@ -28,7 +28,7 @@ export default function NotificationItem({
     <Link
       href={href}
       onClick={onOpen}
-      className="flex items-center gap-[18px] rounded-[14px] p-3 text-white hover:bg-night-600"
+      className="flex items-center gap-[18px] rounded-row p-3 text-white hover:bg-night-600"
     >
       <span className="relative flex-none">
         {image ? (
@@ -37,7 +37,7 @@ export default function NotificationItem({
             alt=""
             width={56}
             height={56}
-            className="h-14 w-14 rounded-[10px] object-cover"
+            className="h-14 w-14 rounded-control object-cover"
           />
         ) : (
           <InitialsTile name={tileName} className="h-14 w-14 text-[17px]" />

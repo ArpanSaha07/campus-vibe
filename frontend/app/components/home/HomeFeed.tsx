@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import EventMosaic from "@/app/components/home/EventMosaic";
 import IntentTiles from "@/app/components/home/IntentTiles";
-import FilterChip, { ChipRow } from "@/app/components/night/FilterChip";
-import NightButton from "@/app/components/night/NightButton";
-import NightMessage from "@/app/components/night/NightMessage";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import FilterChip, { ChipRow } from "@/app/components/ui/FilterChip";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import { useAuth } from "@/app/lib/auth-context";
 import { filterEmpty, filterEvents, filterTitle, type FilterKey } from "@/app/lib/event-filters";
 import { getProfile } from "@/app/lib/profile";
@@ -97,15 +97,15 @@ export default function HomeFeed({
         {shown.length > 0 ? (
           <EventMosaic events={shown} />
         ) : (
-          <NightMessage
+          <EmptyState
             headingLevel="h3"
             title={events.length === 0 ? "No events yet" : filterEmpty(filter)}
             body="New events are added every day. Clubs are a good place to look meanwhile."
             action={
               filter === "week" ? (
-                <NightButton href="/clubs">Find clubs to follow</NightButton>
+                <Button href="/clubs">Find clubs to follow</Button>
               ) : (
-                <NightButton onClick={() => setFilter("week")}>Show this week</NightButton>
+                <Button onClick={() => setFilter("week")}>Show this week</Button>
               )
             }
           />

@@ -12,7 +12,7 @@ import { suggestEmail, validateEmail } from "@/app/lib/validators/emailValidator
 import AuthDivider from "@/app/components/auth-components/AuthDivider";
 import AuthTextField from "@/app/components/auth-components/AuthTextField";
 import GoogleAuthButton from "@/app/components/auth-components/GoogleAuthButton";
-import NightButton from "@/app/components/night/NightButton";
+import Button from "@/app/components/ui/Button";
 
 // One path for signing in and signing up: email, then the code, then a name for
 // new people. Nobody has to know whether they already have an account, and no
@@ -129,7 +129,7 @@ function Heading({ children }: { children: ReactNode }) {
   return (
     <h2
       id={AUTH_MODAL_TITLE_ID}
-      className="font-neon text-[25px] leading-[1.12] font-bold text-balance break-words lg:text-3xl"
+      className="font-display text-[25px] leading-[1.12] font-bold text-balance break-words lg:text-3xl"
     >
       {children}
     </h2>
@@ -187,11 +187,11 @@ function RememberedStep({
     <div className="flex flex-col gap-4">
       <Heading>Welcome back</Heading>
       <FormError>{error}</FormError>
-      <NightButton size="lg" className="w-full" onClick={resume} disabled={busy}>
+      <Button size="lg" className="w-full" onClick={resume} disabled={busy}>
         <span className="truncate">Continue as {remembered.name}</span>
-      </NightButton>
+      </Button>
       <p className="text-center break-all text-haze-200">{remembered.email}</p>
-      <NightButton
+      <Button
         tone="ghost"
         size="lg"
         className="w-full"
@@ -199,7 +199,7 @@ function RememberedStep({
         disabled={busy}
       >
         Use another account
-      </NightButton>
+      </Button>
       <p className="text-center">
         <button type="button" onClick={forget} disabled={busy} className={linkClasses}>
           Forget this account on this device
@@ -285,9 +285,9 @@ function EmailStep({
           }
         />
         <FormError>{formError}</FormError>
-        <NightButton type="submit" size="lg" className="w-full" disabled={sending}>
+        <Button type="submit" size="lg" className="w-full" disabled={sending}>
           {sending ? "Sending your code..." : "Email me a code"}
-        </NightButton>
+        </Button>
       </form>
 
       <p className="text-center">
@@ -419,9 +419,9 @@ function CodeStep({
           className="text-center text-2xl tracking-[0.4em]"
           autoFocus
         />
-        <NightButton type="submit" size="lg" className="w-full" disabled={busy !== null}>
+        <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
           {busy === "checking" ? "Checking..." : "Continue"}
-        </NightButton>
+        </Button>
       </form>
 
       <p className="text-center text-haze-200">
@@ -496,9 +496,9 @@ function NameStep({
           disabled={saving}
           autoFocus
         />
-        <NightButton type="submit" size="lg" className="w-full" disabled={saving}>
+        <Button type="submit" size="lg" className="w-full" disabled={saving}>
           {saving ? "Creating your account..." : "Create account"}
-        </NightButton>
+        </Button>
       </form>
     </div>
   );

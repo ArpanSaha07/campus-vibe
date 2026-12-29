@@ -26,8 +26,8 @@ export default function FollowButton({
         disabled={busy}
         aria-pressed={following}
         aria-label={`${following ? "Following" : "Follow"} ${name}`}
-        className={`relative z-10 h-11 flex-none cursor-pointer rounded-[10px] px-4 text-base font-bold text-night-900 transition-colors ${
-          following ? "bg-neon-lavender hover:bg-[#c3a8ff]" : "bg-white hover:bg-haze-100"
+        className={`relative z-10 h-11 flex-none cursor-pointer rounded-control px-4 text-base font-bold text-night-900 transition-colors ${
+          following ? "bg-neon-lavender hover:bg-neon-lavender-bright" : "bg-white hover:bg-haze-100"
         } ${className}`}
       >
         {following ? "Following" : "Follow"}

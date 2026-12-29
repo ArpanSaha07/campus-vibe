@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import Image from "next/image";
 import { LIT, type Hue } from "@/app/lib/hues";
 
-const tile = "flex flex-1 items-center justify-center rounded-[10px]";
+const tile = "flex flex-1 items-center justify-center rounded-control";
 
 /** A strip of dance floor with one tile lit: what the person was reaching for. */
 export default function AuthTiles({
@@ -15,11 +15,11 @@ export default function AuthTiles({
 }) {
   return (
     <div className="flex h-16 flex-none gap-1.5 lg:h-[84px]">
-      <span className={`${tile} bg-[#2f1a62]`} />
+      <span className={`${tile} bg-night-700`} />
       <span className={`${tile} bg-night-600`} />
       <span
         aria-hidden="true"
-        className={`${tile} font-neon text-2xl font-black text-night-900 lg:text-[28px] ${
+        className={`${tile} font-display text-2xl font-black text-night-900 lg:text-[28px] ${
           lit ? `${LIT[lit.hue]} shadow-[0_0_28px_rgb(255_255_255/0.28)]` : "bg-night-600"
         }`}
       >

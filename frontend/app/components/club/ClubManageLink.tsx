@@ -11,7 +11,7 @@ export default function ClubManageLink({ clubId, name }: { clubId: string; name:
     <Link
       href={`/manage/${clubId}`}
       aria-label={`Manage ${name}`}
-      className="absolute top-5 right-5 z-10 hidden h-11 items-center gap-2 rounded-[10px] bg-night-600 px-3.5 text-[15px] font-semibold hover:bg-night-500 lg:flex"
+      className="absolute top-5 right-5 z-10 hidden h-11 items-center gap-2 rounded-control bg-night-600 px-3.5 text-sm font-semibold hover:bg-night-500 lg:flex"
     >
       <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
       Manage

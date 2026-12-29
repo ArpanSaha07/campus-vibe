@@ -5,11 +5,13 @@ import { useAuth } from "@/app/lib/auth-context";
 import { listEvents } from "@/app/lib/event";
 import { hasEnded } from "@/app/lib/event-time";
 import type { EventInstance } from "@/app/types";
-import EventCard from "@/app/components/event/EventCard";
-import SectionHeading from "@/app/components/ui/SectionHeading";
+import EventGrid from "@/app/components/event/EventGrid";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import StatTile from "@/app/components/ui/StatTile";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import PageTitle from "@/app/components/ui/PageTitle";
+import Page from "@/app/components/ui/Page";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -39,14 +41,11 @@ export default function DashboardPage() {
   const firstName = user?.name?.split(" ")[0] ?? "there";
 
   return (
-    <main className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 fade-up">
-      <p className="ticket-label text-lavender-600">Your dashboard</p>
-      <h1 className="font-display text-3xl font-bold text-ink-900 mt-1">
-        Hey {firstName} — what are you going to this week?
-      </h1>
+    <Page width="site">
+      <PageTitle>Hey {firstName}, what are you going to this week?</PageTitle>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-8">
+      <div className="grid grid-cols-1 sm:grid-cols-3 mt-8 gap-3 lg:gap-5">
         <StatTile
           label="Upcoming events"
           value={upcoming === null ? "…" : upcoming.length}
@@ -57,46 +56,42 @@ export default function DashboardPage() {
       </div>
 
       {/* Upcoming events */}
-      <section className="mt-12">
-        <SectionHeading title="Upcoming events" moreHref="/events" moreLabel="Explore all" />
+      <section className="mt-12 flex flex-col gap-5 lg:mt-16">
+        <SectionTitle size="md" moreHref="/events" moreLabel="Explore all">Upcoming events</SectionTitle>
         {upcoming === null && (
-          <p className="font-mono text-sm text-ink-600">Loading events…</p>
+          <p className="text-sm text-haze-200">Loading events…</p>
         )}
         {upcoming && upcoming.length === 0 && (
           <EmptyState
             title="Nothing on the calendar yet"
             body="When clubs publish events, the soonest ones show up here."
-            action={<Button href="/events" variant="secondary">Browse events</Button>}
+            action={<Button href="/events" tone="ghost">Browse events</Button>}
           />
         )}
         {upcoming && upcoming.length > 0 && (
-          <div className="flex space-x-6 overflow-x-auto pb-4">
-            {upcoming.map((event) => (
-              <EventCard key={event.eventId} event={event} />
-            ))}
-          </div>
+          <EventGrid events={upcoming} />
         )}
       </section>
 
       {/* Saved events */}
-      <section className="mt-12">
-        <SectionHeading title="Saved events" />
+      <section className="mt-12 flex flex-col gap-5 lg:mt-16">
+        <SectionTitle size="md">Saved events</SectionTitle>
         <EmptyState
           title="No saved events"
           body="Tap the heart on any event to keep it here for later."
-          action={<Button href="/events" variant="secondary">Find something to save</Button>}
+          action={<Button href="/events" tone="ghost">Find something to save</Button>}
         />
       </section>
 
       {/* Followed clubs */}
-      <section className="mt-12">
-        <SectionHeading title="Followed clubs" />
+      <section className="mt-12 flex flex-col gap-5 lg:mt-16">
+        <SectionTitle size="md">Followed clubs</SectionTitle>
         <EmptyState
           title="You're not following any clubs"
           body="Follow a club and you'll never miss what they host next."
-          action={<Button href="/clubs" variant="secondary">Discover clubs</Button>}
+          action={<Button href="/clubs" tone="ghost">Discover clubs</Button>}
         />
       </section>
-    </main>
+    </Page>
   );
 }

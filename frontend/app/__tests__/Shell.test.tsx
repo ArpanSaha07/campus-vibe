@@ -4,7 +4,7 @@ import { useState } from "react";
 import AccountMenu from "@/app/components/layout/AccountMenu";
 import SiteHeader from "@/app/components/layout/SiteHeader";
 import TabBar from "@/app/components/layout/TabBar";
-import Sheet from "@/app/components/night/Sheet";
+import Sheet from "@/app/components/ui/Sheet";
 import { NotificationsProvider } from "@/app/lib/notifications-context";
 import { makeEvent } from "@/app/test-utils/fixtures";
 

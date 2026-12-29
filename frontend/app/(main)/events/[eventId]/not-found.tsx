@@ -1,7 +1,7 @@
-import BackButton from "@/app/components/night/BackButton";
-import NightButton from "@/app/components/night/NightButton";
-import NightMessage from "@/app/components/night/NightMessage";
-import NightPage from "@/app/components/night/NightPage";
+import BackButton from "@/app/components/ui/BackButton";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Shown when page.tsx calls notFound() for an id no event has — including an id
@@ -13,16 +13,16 @@ import NightPage from "@/app/components/night/NightPage";
  */
 export default function EventNotFound() {
   return (
-    <NightPage className="px-4 pt-4 pb-10 lg:px-12 lg:py-20">
+    <Page className="px-4 pt-4 pb-10 lg:px-12 lg:py-20">
       <BackButton className="mb-4 h-11 w-11 bg-night-600 lg:hidden" />
-      <NightMessage
+      <EmptyState
         headingLevel="h1"
         title="Event not found"
         body="It may have been cancelled or removed."
         action={
-          <NightButton href="/events">See all events</NightButton>
+          <Button href="/events">See all events</Button>
         }
       />
-    </NightPage>
+    </Page>
   );
 }

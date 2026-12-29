@@ -3,7 +3,7 @@
 import { Send } from "lucide-react";
 import { useState } from "react";
 import InvitePanel from "@/app/components/event/InvitePanel";
-import Sheet from "@/app/components/night/Sheet";
+import Sheet from "@/app/components/ui/Sheet";
 import { usePopover } from "@/app/hooks/usePopover";
 import type { EventInstance } from "@/app/types";
 
@@ -66,9 +66,9 @@ export default function InviteButton({
       {open === "panel" && (
         <section
           aria-label="Invite friends"
-          className="absolute top-[58px] right-0 z-10 flex w-[400px] flex-col gap-3.5 rounded-[18px] bg-night-800 p-5 shadow-panel"
+          className="absolute top-[58px] right-0 z-10 flex w-[400px] flex-col gap-3.5 rounded-card bg-night-800 p-5 shadow-panel"
         >
-          <h2 className="font-neon text-xl leading-tight font-bold">{TITLE}</h2>
+          <h2 className="font-display text-xl leading-tight font-bold">{TITLE}</h2>
           <InvitePanel event={event} />
         </section>
       )}

@@ -20,9 +20,9 @@ export default function AddToCalendarLink({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Add ${event.title} to Google Calendar`}
-      className={`inline-flex items-center gap-1.5 text-xs font-semibold text-lavender-600 transition-colors hover:text-lavender-800 ${className}`}
+      className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-neon-lavender transition-colors hover:text-white ${className}`}
     >
-      <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
+      <CalendarPlus className="h-4 w-4" aria-hidden="true" />
       Add to calendar
     </a>
   );

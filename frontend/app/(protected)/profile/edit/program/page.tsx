@@ -9,6 +9,7 @@ import SubjectPicker from "@/app/components/profile/edit/SubjectPicker";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
 import FormField, { selectClasses } from "@/app/components/ui/FormField";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 
 /**
  * Degree, faculty and subjects.
@@ -37,8 +38,8 @@ export default function ProgramInfoPage() {
 
   return (
     <div>
-      <h2 className="font-display text-2xl font-bold text-ink-900">Program info</h2>
-      <p className="mt-1 text-ink-600">
+      <SectionTitle size="md">Program info</SectionTitle>
+      <p className="mt-1 text-haze-200">
         What you study, so clubs in your field are easier to find.
       </p>
 

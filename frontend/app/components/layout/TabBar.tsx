@@ -7,7 +7,7 @@ import { Calendar, House, User, Users } from "lucide-react";
 import { useState } from "react";
 import AccountMenuItems from "@/app/components/layout/AccountMenuItems";
 import { hidesTabBar, isUnder } from "@/app/components/layout/routes";
-import Sheet from "@/app/components/night/Sheet";
+import Sheet from "@/app/components/ui/Sheet";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 
 const tabClasses = (active: boolean) =>
@@ -48,7 +48,7 @@ export default function TabBar() {
       <div aria-hidden="true" className="h-[84px] flex-none bg-night-950 lg:hidden" />
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-[84px] items-center justify-around bg-night-950 px-1.5 font-outfit lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[84px] items-center justify-around bg-night-950 px-1.5 lg:hidden"
       >
         {link("/", "Home", House, pathname === "/")}
         {link("/events", "Events", Calendar, isUnder(pathname, "/events"))}

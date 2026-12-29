@@ -30,14 +30,14 @@ export default function Toggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 disabled:opacity-50 ${
-        checked ? "bg-lavender-600" : "bg-mist-200"
+      className={`relative inline-flex after:absolute after:-inset-2 after:content-[''] h-8 w-[60px] flex-none cursor-pointer items-center rounded-full transition-colors duration-150 disabled:opacity-50 ${
+        checked ? "bg-neon-yellow" : "bg-night-500"
       }`}
     >
       <span
         aria-hidden="true"
-        className={`inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-150 ${
-          checked ? "translate-x-[22px]" : "translate-x-0.5"
+        className={`inline-block h-6 w-6 transform rounded-full transition-transform duration-150 ${
+          checked ? "translate-x-[30px] bg-night-900" : "translate-x-1 bg-white"
         }`}
       />
     </button>

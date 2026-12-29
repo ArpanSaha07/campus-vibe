@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import NightButton from "@/app/components/night/NightButton";
-import NightMessage from "@/app/components/night/NightMessage";
-import NightPage from "@/app/components/night/NightPage";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import Page from "@/app/components/ui/Page";
 
 /**
  * Failure boundary for the clubs listing.
@@ -27,13 +27,13 @@ export default function ClubsError({
   }, [error]);
 
   return (
-    <NightPage className="px-4 py-10 lg:px-12 lg:py-20">
-      <NightMessage
+    <Page className="px-4 py-10 lg:px-12 lg:py-20">
+      <EmptyState
         headingLevel="h1"
         title="Clubs didn't load"
         body="Something went wrong on our side. Try again in a moment."
-        action={<NightButton onClick={retry}>Try again</NightButton>}
+        action={<Button onClick={retry}>Try again</Button>}
       />
-    </NightPage>
+    </Page>
   );
 }

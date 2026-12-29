@@ -1,86 +1,71 @@
 import Image from "next/image";
 import Link from "next/link";
-import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
-import { formatEventDateTime, isPastEvent, myEventStatus } from "@/app/lib/my-events";
-import { isOngoing } from "@/app/lib/event-time";
-import EventLikeButton from "@/app/components/event/EventLikeButton";
 import AddToCalendarLink from "@/app/components/event/AddToCalendarLink";
+import SaveHeart from "@/app/components/event/SaveHeart";
+import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
+import { isOngoing } from "@/app/lib/event-time";
+import { formatEventDateTime, isPastEvent, myEventStatus } from "@/app/lib/my-events";
 import type { MyEvent } from "@/app/types";
 
-// The agenda-row version of an event card: same ticket-stub anatomy as
-// EventCard, but it carries the user's own status instead of promo badges, and
-// the heart stays visible rather than appearing on hover — on this page it is
-// the control you came for.
-
-const STATUS_STYLES = {
-  going: { label: "Going", dot: "bg-go-600", text: "text-go-600" },
-  saved: { label: "Saved", dot: "bg-berry-600", text: "text-berry-600" },
+const STATUS = {
+  going: { label: "Going", classes: "bg-neon-yellow" },
+  saved: { label: "Saved", classes: "bg-neon-pink" },
 } as const;
 
+const badge = "rounded-lg px-2.5 py-1 text-sm font-bold text-night-900";
+
+/**
+ * One of your events. Not `EventPhotoCard`, because here the question is what
+ * you said about it and how to get it into your calendar, so the facts have a
+ * panel of their own under the photo.
+ */
 export default function MyEventCard({ myEvent }: { myEvent: MyEvent }) {
   const { event } = myEvent;
-  const badge = STATUS_STYLES[myEventStatus(myEvent)];
+  const status = STATUS[myEventStatus(myEvent)];
   const isPast = isPastEvent(event);
-  const ongoing = isOngoing(event);
 
   return (
-    <div
+    <article
       aria-label="my-event-card"
-      className="group w-full sm:w-72 overflow-hidden rounded-2xl border border-mist-200 bg-white lift"
+      className="relative flex flex-col overflow-hidden rounded-card bg-night-800 transition-colors hover:bg-night-700"
     >
-      <div className="relative h-40">
+      <div className="relative h-44">
         <Image
           src={event.images[0] || FALLBACK_EVENT_IMAGE}
-          alt={event.title}
+          alt=""
           fill
-          sizes="(max-width: 640px) 100vw, 288px"
+          sizes="(max-width: 640px) 100vw, 440px"
           className={`object-cover ${isPast ? "opacity-75" : ""}`}
         />
-
-        <span
-          className={`absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 ticket-label ${badge.text}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${badge.dot}`} aria-hidden="true" />
-          {badge.label}
-        </span>
-
-        {ongoing && (
-          <span className="absolute bottom-2 left-2 rounded-full bg-sun-300 px-2.5 py-1 text-ink-900 ticket-label">
-            Happening now
-          </span>
-        )}
-
-        <div className="absolute right-2 top-2">
-          <EventLikeButton event={event} initiallySaved={myEvent.saved} />
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          <span className={`${badge} ${status.classes}`}>{status.label}</span>
+          {isOngoing(event) && <span className={`${badge} bg-neon-green`}>Happening now</span>}
         </div>
+        <SaveHeart event={event} className="absolute top-3 right-3 z-10 h-11 w-11 rounded-xl" />
       </div>
 
-      <div className="px-4 pb-4 pt-3">
-        <Link href={`/events/${event.eventId}`}>
-          <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink-900 group-hover:text-lavender-800">
-            {event.title}
-          </h3>
+      <div className="flex flex-1 flex-col gap-1 p-4 lg:p-5">
+        <p className="font-semibold text-neon-yellow">{formatEventDateTime(event.dateTime)}</p>
+        <h3 className="text-lg leading-tight font-bold break-words">
+          {/* Covers the card; the heart and the calendar link sit above it. */}
+          <Link
+            href={`/events/${event.eventId}`}
+            className="after:absolute after:inset-0 after:content-['']"
+          >
+            <span className="line-clamp-2">{event.title}</span>
+          </Link>
+        </h3>
+        <p className="line-clamp-1 text-haze-200">{event.location.name}</p>
+        <p className="line-clamp-1 text-haze-200">by {event.organizerName}</p>
 
-          <p className="mt-2 font-mono text-xs text-ink-600">
-            {formatEventDateTime(event.dateTime)}
-          </p>
-
-          <p className="mt-1 line-clamp-1 text-xs text-ink-600">{event.location.name}</p>
-
-          <p className="mt-2 text-sm font-semibold text-lavender-600">
-            by {event.organizerName}
-          </p>
-        </Link>
-
-        {/* Outside the <Link> above: nesting an <a> inside one is invalid HTML.
-            Past events get no calendar link — there is nothing left to attend. */}
-        <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="ticket-label text-ink-900">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-2">
+          <p className="text-sm font-semibold">
             {event.registered} {isPast ? "attended" : "attending"}
           </p>
-          {!isPast && <AddToCalendarLink event={event} />}
+          {/* Nothing to put in a calendar once it is over. */}
+          {!isPast && <AddToCalendarLink event={event} className="relative z-10" />}
         </div>
       </div>
-    </div>
+    </article>
   );
 }

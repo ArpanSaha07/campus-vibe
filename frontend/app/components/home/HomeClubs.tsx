@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import ClubTile from "@/app/components/club/ClubTile";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import { getAllClubs } from "@/app/lib/club";
 import { HUES } from "@/app/lib/hues";
 import type { Club } from "@/app/types";

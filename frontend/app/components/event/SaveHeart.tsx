@@ -21,7 +21,7 @@ export default function SaveHeart({
         onClick={toggle}
         aria-pressed={on}
         aria-label={`Save ${event.title}`}
-        className={`flex cursor-pointer items-center justify-center bg-neon-pink text-night-900 hover:bg-[#ff6cab] ${className}`}
+        className={`flex cursor-pointer items-center justify-center bg-neon-pink text-night-900 hover:bg-neon-pink-bright ${className}`}
       >
         <Heart className={`h-5 w-5 ${on ? "fill-current" : ""}`} aria-hidden="true" />
       </button>

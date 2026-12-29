@@ -2,8 +2,8 @@
 
 import { Copy, Map, MapPin } from "lucide-react";
 import { useState } from "react";
-import NightButton from "@/app/components/night/NightButton";
-import SectionTitle from "@/app/components/night/SectionTitle";
+import Button from "@/app/components/ui/Button";
+import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { EventInstance } from "@/app/types";
 
 /**
@@ -27,9 +27,9 @@ export default function EventLocation({ location }: { location: EventInstance["l
   return (
     <section className="flex flex-col gap-3 lg:gap-5">
       <SectionTitle>Location</SectionTitle>
-      <div className="flex flex-col gap-3 rounded-[18px] bg-night-800 p-4 lg:p-7">
+      <div className="flex flex-col gap-3 rounded-card bg-night-800 p-4 lg:p-7">
         <div className="flex items-center gap-4">
-          <span className="lit-lavender flex h-11 w-11 flex-none items-center justify-center rounded-[10px] text-night-900 lg:h-[52px] lg:w-[52px]">
+          <span className="lit-lavender flex h-11 w-11 flex-none items-center justify-center rounded-control text-night-900 lg:h-[52px] lg:w-[52px]">
             <MapPin className="h-6 w-6" aria-hidden="true" />
           </span>
           <div>
@@ -39,20 +39,20 @@ export default function EventLocation({ location }: { location: EventInstance["l
         </div>
         {locationDetails && <p className="text-[17px] text-haze-200 lg:ml-[68px]">{locationDetails}</p>}
         <div className="flex flex-wrap gap-2.5 lg:ml-[68px]">
-          <NightButton
+          <Button
             tone="outline"
             href={`https://www.google.com/maps/search/?api=1&query=${query}`}
             external
           >
             <Map className="h-5 w-5" aria-hidden="true" />
             Open in Google Maps
-          </NightButton>
-          <NightButton tone="ghost" onClick={copy}>
+          </Button>
+          <Button tone="ghost" onClick={copy}>
             <Copy className="h-5 w-5" aria-hidden="true" />
             {copied === "yes" ? "Copied" : "Copy address"}
-          </NightButton>
+          </Button>
         </div>
-        <p role="status" className="text-[15px] text-haze-200 empty:hidden">
+        <p role="status" className="text-sm text-haze-200 empty:hidden">
           {copied === "failed" && "We could not copy it. Select the address above instead."}
         </p>
       </div>
