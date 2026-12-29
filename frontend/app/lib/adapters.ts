@@ -17,8 +17,8 @@ import type {
   PlannerUsage,
 } from "@/app/types";
 
-export const FALLBACK_EVENT_IMAGE = "/campus-vibe-logo.png";
-export const FALLBACK_CLUB_LOGO = "/campus-vibe-logo.png";
+export const FALLBACK_EVENT_IMAGE = "/event-placeholder.webp";
+export const FALLBACK_CLUB_LOGO = "/campus-vibe-logo-lavender-pop.webp";
 
 /**
  * Whether a stored image value is already something the browser can fetch.
