@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PlannerChat from "@/app/components/planner/PlannerChat";
 import { PlannerProvider } from "@/app/components/planner/PlannerProvider";
@@ -33,7 +33,7 @@ jest.mock("@/app/lib/auth-context", () => ({
 
 const mockRefreshFollows = jest.fn();
 jest.mock("@/app/lib/followed-clubs-context", () => ({
-  useFollowedClubs: () => ({ refresh: mockRefreshFollows }),
+  useFollowedClubs: () => ({ refresh: mockRefreshFollows, isFollowing: () => false }),
 }));
 
 const mockOpenAuth = jest.fn();
@@ -41,9 +41,13 @@ jest.mock("@/app/lib/auth-modal-context", () => ({
   useAuthModal: () => ({ openAuth: mockOpenAuth }),
 }));
 
-jest.mock("@/app/components/event/EventCard", () => ({
-  __esModule: true,
-  default: ({ event }: { event: { title: string } }) => <div data-testid="event-card">{event.title}</div>,
+const mockRefreshMyEvents = jest.fn();
+jest.mock("@/app/lib/my-events-context", () => ({
+  useMyEvents: () => ({
+    flagsOf: () => ({ saved: false, going: false }),
+    setFlag: jest.fn(),
+    refresh: mockRefreshMyEvents,
+  }),
 }));
 
 const api = plannerApi as jest.Mocked<typeof plannerApi>;
@@ -121,8 +125,7 @@ describe("PlannerChat", () => {
     );
     expect(await screen.findByText("Here's a weekend for you.")).toBeInTheDocument();
     expect(screen.getByText("Plan my weekend")).toBeInTheDocument();
-    expect(screen.getByTestId("event-card")).toHaveTextContent("AI Hack Night");
-    expect(screen.getByText("12 of 15 messages left today", { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "AI Hack Night" })).toHaveAttribute("href", "/events/7");
     expect(api.getConversation).not.toHaveBeenCalled();
   });
 
@@ -155,6 +158,21 @@ describe("PlannerChat", () => {
 
     await userEvent.type(await screen.findByRole("textbox"), "Follow the chess club{Enter}");
     await waitFor(() => expect(mockRefreshFollows).toHaveBeenCalledTimes(1));
+  });
+
+  it("refreshes the hearts once the agent has saved an event", async () => {
+    api.sendPlannerMessage.mockResolvedValueOnce({
+      messageId: "m-2",
+      picks: [],
+      actions: [{ type: "save", targetKind: "event", id: "7", name: "AI Hack Night", outcome: "done" }],
+      usage: usage(3),
+      conversation: summary,
+    });
+    renderNewChat();
+
+    await userEvent.type(await screen.findByRole("textbox"), "Save the hack night{Enter}");
+    await waitFor(() => expect(mockRefreshMyEvents).toHaveBeenCalledTimes(1));
+    expect(mockRefreshFollows).not.toHaveBeenCalled();
   });
 
   it("does not refresh follows when the agent changed none", async () => {
@@ -200,6 +218,50 @@ describe("PlannerChat", () => {
     expect(await screen.findByText(/Your message is kept/)).toBeInTheDocument();
     expect(sessionStorage.getItem(PLANNER_PROMPT_KEY)).toBe("Plan my weekend");
     expect(api.createConversation).not.toHaveBeenCalled();
+  });
+
+  it("sends a guest's message by itself once they have signed up", async () => {
+    authenticated = false;
+    api.sendPlannerMessage.mockResolvedValue({
+      messageId: "m-2",
+      picks: [],
+      actions: [],
+      usage: usage(3),
+      conversation: summary,
+    });
+    const { rerender } = renderNewChat();
+    await userEvent.type(await screen.findByRole("textbox"), "Plan my weekend{Enter}");
+
+    const [title, { onSignedIn }] = mockOpenAuth.mock.calls[0];
+    expect(title).toBe("Sign up to plan your night");
+    authenticated = true;
+    act(() => onSignedIn());
+    rerender(
+      <PlannerProvider>
+        <PlannerChat conversationId={null} />
+      </PlannerProvider>,
+    );
+
+    await waitFor(() =>
+      expect(api.sendPlannerMessage).toHaveBeenCalledWith("c-1", "Plan my weekend", expect.any(Object)),
+    );
+    expect(api.sendPlannerMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a starter in one tap", async () => {
+    api.sendPlannerMessage.mockResolvedValue({
+      messageId: "m-2",
+      picks: [],
+      actions: [],
+      usage: usage(3),
+      conversation: summary,
+    });
+    renderNewChat();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Find free events" }));
+    await waitFor(() =>
+      expect(api.sendPlannerMessage).toHaveBeenCalledWith("c-1", "Find free events happening this week", expect.any(Object)),
+    );
   });
 
   it("puts the message back and explains when the chat cannot be started", async () => {

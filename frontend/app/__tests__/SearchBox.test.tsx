@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import SearchBar from "@/app/components/SearchBar";
+import SearchBox from "@/app/components/layout/SearchBox";
 import { searchClubs, searchEvents } from "@/app/lib/search";
 import { toClub, toEventInstance } from "@/app/lib/adapters";
 import { ApiError } from "@/app/lib/api";
@@ -50,7 +50,7 @@ const chessClub = toClub({
   interests: [],
 });
 
-describe("SearchBar", () => {
+describe("SearchBox", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockedSearchEvents.mockResolvedValue([chessEvent]);
@@ -58,7 +58,7 @@ describe("SearchBar", () => {
   });
 
   it("debounces typing and shows grouped event and club results", async () => {
-    render(<SearchBar />);
+    render(<SearchBox />);
     const input = screen.getByRole("textbox", { name: /search events and clubs/i });
 
     await userEvent.type(input, "chess");
@@ -74,7 +74,7 @@ describe("SearchBar", () => {
   });
 
   it("does not search below the minimum query length", async () => {
-    render(<SearchBar />);
+    render(<SearchBox />);
     await userEvent.type(screen.getByRole("textbox"), "c");
 
     await new Promise((resolve) => setTimeout(resolve, 400));
@@ -82,7 +82,7 @@ describe("SearchBar", () => {
   });
 
   it("submits to the full results page", async () => {
-    render(<SearchBar />);
+    render(<SearchBox />);
     const input = screen.getByRole("textbox");
 
     await userEvent.type(input, "ai networking{enter}");
@@ -93,7 +93,7 @@ describe("SearchBar", () => {
   it("shows an empty state when nothing matches", async () => {
     mockedSearchEvents.mockResolvedValue([]);
     mockedSearchClubs.mockResolvedValue([]);
-    render(<SearchBar />);
+    render(<SearchBox />);
 
     await userEvent.type(screen.getByRole("textbox"), "zzzz");
 
@@ -105,7 +105,7 @@ describe("SearchBar", () => {
     mockedSearchEvents.mockImplementation(
       () => new Promise((resolve) => { resolveEvents = resolve; })
     );
-    render(<SearchBar />);
+    render(<SearchBox />);
     const input = screen.getByRole("textbox");
 
     await userEvent.type(input, "ch");
@@ -119,7 +119,7 @@ describe("SearchBar", () => {
 
   it("reports a rate limit rather than an empty result", async () => {
     mockedSearchEvents.mockRejectedValue(new ApiError(429, ""));
-    render(<SearchBar />);
+    render(<SearchBox />);
 
     await userEvent.type(screen.getByRole("textbox"), "chess");
 
@@ -128,7 +128,7 @@ describe("SearchBar", () => {
   });
 
   it("closes the panel and navigates when a result is clicked", async () => {
-    render(<SearchBar />);
+    render(<SearchBox />);
     await userEvent.type(screen.getByRole("textbox"), "chess");
 
     const link = await screen.findByText("Chess Night");

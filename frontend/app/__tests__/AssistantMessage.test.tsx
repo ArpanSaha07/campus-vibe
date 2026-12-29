@@ -2,17 +2,20 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AssistantMessage from "@/app/components/planner/AssistantMessage";
 import { toClub, toEventInstance } from "@/app/lib/adapters";
-import type { ApiClub, ApiEvent, PlannerMessage } from "@/app/types";
+import type { ApiClub, ApiEvent, PlannerMessage, PlannerPick } from "@/app/types";
 
-// The real cards pull in follow state, managed clubs and next/image. What is
-// under test is how the answer lays them out, so they render as named stubs.
-jest.mock("@/app/components/event/EventCard", () => ({
+// The card's own parts have their own tests; here it is what an answer shows.
+jest.mock("@/app/components/planner/PickCard", () => ({
   __esModule: true,
-  default: ({ event }: { event: { title: string } }) => <div data-testid="event-card">{event.title}</div>,
+  default: ({ pick }: { pick: PlannerPick }) => (
+    <div data-testid={`${pick.kind}-card`}>
+      {pick.kind === "event" ? pick.event.title : pick.club.name}: {pick.reason}
+    </div>
+  ),
 }));
-jest.mock("@/app/components/club/ClubCard", () => ({
+jest.mock("@/app/components/planner/TakeAllButton", () => ({
   __esModule: true,
-  default: ({ club }: { club: { name: string } }) => <div data-testid="club-card">{club.name}</div>,
+  default: () => <button type="button">Take all</button>,
 }));
 
 const event = (id: number, title: string, dateTime: string) =>
@@ -97,7 +100,7 @@ const actionsAnswer: PlannerMessage = {
 };
 
 describe("AssistantMessage", () => {
-  it("renders an events answer as the intro, one row of event cards and a line per pick", () => {
+  it("renders an events answer as the intro and a card per pick with its reason", () => {
     render(<AssistantMessage message={eventsAnswer} onFollowUp={() => {}} />);
 
     expect(screen.getByText("Here's a weekend that mixes both.")).toBeInTheDocument();
@@ -106,19 +109,15 @@ describe("AssistantMessage", () => {
     expect(within(row).getAllByTestId("event-card")).toHaveLength(2);
     expect(screen.queryByTestId("club-card")).not.toBeInTheDocument();
 
-    const link = screen.getByRole("link", { name: "AI Hack Night" });
-    expect(link).toHaveAttribute("href", "/events/1");
-    expect(link.closest("p")).toHaveTextContent("AI Hack Night matches your AI interest.");
-    expect(screen.getByText(/^2 events · /)).toBeInTheDocument();
+    expect(within(row).getByText("AI Hack Night: matches your AI interest.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Take all" })).toBeInTheDocument();
   });
 
-  it("renders a clubs answer as one row of club cards with club follow-ups", () => {
+  it("renders a clubs answer as club cards with club follow-ups", () => {
     render(<AssistantMessage message={clubsAnswer} onFollowUp={() => {}} />);
 
     const row = screen.getByRole("list", { name: "Recommended clubs" });
     expect(within(row).getAllByTestId("club-card")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "Photography Society" })).toHaveAttribute("href", "/clubs/photo-soc");
-    expect(screen.getByText("2 clubs")).toBeInTheDocument();
 
     const followUps = within(screen.getByRole("list", { name: "Follow-up prompts" })).getAllByRole("button");
     expect(followUps.map((b) => b.textContent)).toEqual(["Upcoming events from these clubs", "Clubs like these"]);
@@ -130,13 +129,13 @@ describe("AssistantMessage", () => {
 
     const followUps = within(screen.getByRole("list", { name: "Follow-up prompts" })).getAllByRole("button");
     expect(followUps.map((b) => b.textContent)).toEqual([
-      "Show related clubs to follow",
-      "Something this weekend",
-      "During the week",
+      "Make it free",
+      "Something calmer",
+      "Swap the first",
     ]);
 
     await userEvent.click(followUps[0]);
-    expect(onFollowUp).toHaveBeenCalledWith("Show related clubs to follow");
+    expect(onFollowUp).toHaveBeenCalledWith("Make it free");
   });
 
   it("shows no card row and no follow-ups for an answer without picks", () => {

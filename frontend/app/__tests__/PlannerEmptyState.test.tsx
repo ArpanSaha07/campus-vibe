@@ -15,7 +15,7 @@ function chats(count: number): PlannerConversationSummary[] {
 function renderFor(conversations: PlannerConversationSummary[]) {
   const evict = chatToEvict(conversations);
   render(
-    <PlannerEmptyState evictTitle={evict ? evict.title : null} composer={<div />} onSuggestion={() => {}} />,
+    <PlannerEmptyState evictTitle={evict ? evict.title : null} composer={<div />} onStarter={() => {}} />,
   );
 }
 
@@ -28,7 +28,7 @@ describe("PlannerEmptyState eviction notice", () => {
   it("names the least recently active chat at 15 of 15", () => {
     renderFor(chats(MAX_CONVERSATIONS));
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Sending your first message here deletes your oldest chat, Ski trip clubs.",
+      "Starting this one deletes your oldest, Ski trip clubs.",
     );
   });
 });
