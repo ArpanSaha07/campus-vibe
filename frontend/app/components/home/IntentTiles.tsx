@@ -1,6 +1,7 @@
 "use client";
 
 import { Mountain, Music, PartyPopper, Pizza } from "lucide-react";
+import { useHomeFilter } from "@/app/components/home/HomeFilter";
 import type { FilterKey } from "@/app/lib/event-filters";
 import { LIT, type Hue } from "@/app/lib/hues";
 
@@ -18,13 +19,8 @@ const TILES: { key: FilterKey; title: string; sub: string; hue: Hue; Icon: typeo
 ];
 
 /** The phone's first screen: four moods, each one tap to a filtered list below. */
-export default function IntentTiles({
-  selected,
-  onSelect,
-}: {
-  selected: FilterKey;
-  onSelect: (key: FilterKey) => void;
-}) {
+export default function IntentTiles() {
+  const { filter: selected, setFilter } = useHomeFilter();
   const picking = TILES.some((tile) => tile.key === selected);
   return (
     <div
@@ -38,7 +34,7 @@ export default function IntentTiles({
           <button
             key={key}
             type="button"
-            onClick={() => onSelect(on ? "week" : key)}
+            onClick={() => setFilter(on ? "week" : key)}
             aria-pressed={on}
             className={`flex cursor-pointer flex-col items-start justify-center gap-0.5 rounded-control px-[18px] text-left text-night-900 transition-[filter] ${LIT[hue]} ${
               picking && !on ? "brightness-[0.55]" : ""

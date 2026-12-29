@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import AuthTiles from "@/app/components/auth-components/AuthTiles";
 import SignInFlow from "@/app/components/auth-components/SignInFlow";
 import { useDialog } from "@/app/hooks/useDialog";
+import { useAuth } from "@/app/lib/auth-context";
 import {
   AUTH_MODAL_TITLE_ID,
   useAuthModal,
@@ -23,10 +25,22 @@ function AuthDialog({ state }: { state: AuthModalState }) {
   const { closeAuth } = useAuthModal();
   const ref = useDialog(true, closeAuth);
 
+  const { loading, isAuthenticated } = useAuth();
+  const askedEarly = useRef(loading);
+  const finished = useRef(false);
+
   function finish() {
+    if (finished.current) return;
+    finished.current = true;
     closeAuth();
     state.onSignedIn?.();
   }
+
+  // Opened before the session was known, and they turn out to be signed in.
+  useEffect(() => {
+    if (askedEarly.current && isAuthenticated) finish();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
 
   return (
     <div

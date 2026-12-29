@@ -2,6 +2,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { apiFetch } from "@/app/lib/api";
 import { AuthProvider, useAuth } from "@/app/lib/auth-context";
+import { RETURNING_KEY } from "@/app/lib/returning";
 import { checkSession, continueSession, resetSessionForTests } from "@/app/lib/session";
 import { Role, type AuthResponse, type SessionResponse, type User } from "@/app/types";
 
@@ -115,7 +116,8 @@ describe("on page load", () => {
     localStorage.setItem("cv_jwt", "old-token");
     renderWith(SIGNED_IN);
     await screen.findByText("signed-in:test@campus.com");
-    expect(localStorage).toHaveLength(0);
+    // Only a yes: this browser was signed in last time. Not who, and no credential.
+    expect({ ...localStorage }).toEqual({ [RETURNING_KEY]: "1" });
   });
 });
 
@@ -162,10 +164,13 @@ describe("when the API is down as the page loads", () => {
   });
 
   it("gives up in the end rather than loading for ever", async () => {
+    localStorage.setItem(RETURNING_KEY, "1");
     mockFetch.mockRejectedValue(new Error("network down"));
     renderProbe();
     await advance(60_000);
     expect(screen.getByText("signed-out")).toBeInTheDocument();
+    // No answer is not a sign-out, so the next visit still waits for one.
+    expect(localStorage.getItem(RETURNING_KEY)).toBe("1");
 
     const calls = mockFetch.mock.calls.length;
     await advance(120_000);
@@ -249,6 +254,7 @@ describe("signing out", () => {
     await click("logout");
     expect(await screen.findByText("remembered:Test")).toBeInTheDocument();
     expect(screen.getByText("signed-out")).toBeInTheDocument();
+    expect(localStorage).toHaveLength(0);
     expect(callsTo("/sign-out")).toHaveLength(1);
 
     mockFetch.mockResolvedValueOnce(json(SIGNED_IN));

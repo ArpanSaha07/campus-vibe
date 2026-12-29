@@ -105,13 +105,13 @@ export default function SiteHeader() {
               </div>
             </>
           ) : (
-            // Kept in place but unseen until the session is known, so the
-            // header neither jumps nor flashes Sign in at someone signed in.
+            // There from the first paint. Only a browser that was signed in
+            // last time waits for the session, so it is not flashed at them.
             <Button
               tone="white"
               size="sm"
               onClick={() => openAuth()}
-              className={`mr-2 ml-1 lg:mr-0 lg:ml-3 ${loading ? "invisible" : ""}`}
+              className={`mr-2 ml-1 lg:mr-0 lg:ml-3 ${loading ? "in-data-returning:invisible" : ""}`}
             >
               Sign in
             </Button>

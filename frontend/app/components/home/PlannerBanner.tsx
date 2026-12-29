@@ -5,7 +5,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import SpinningDiscoBall from "@/app/components/ui/SpinningDiscoBall";
 import { buttonClasses } from "@/app/components/ui/Button";
 import { useSignedInAction } from "@/app/hooks/useSignedInAction";
-import { useAuth } from "@/app/lib/auth-context";
 import { BANNER_STARTERS, MAX_PROMPT_LENGTH, PLANNER_PROMPT_KEY } from "@/app/lib/planner";
 
 /**
@@ -15,7 +14,6 @@ import { BANNER_STARTERS, MAX_PROMPT_LENGTH, PLANNER_PROMPT_KEY } from "@/app/li
  */
 export default function PlannerBanner() {
   const [prompt, setPrompt] = useState("");
-  const { loading } = useAuth();
   const runSignedIn = useSignedInAction();
   const router = useRouter();
 
@@ -26,7 +24,6 @@ export default function PlannerBanner() {
 
   function plan(text: string) {
     const question = text.trim();
-    if (loading) return;
     if (!question) return router.push("/planner");
     sessionStorage.setItem(PLANNER_PROMPT_KEY, question);
     runSignedIn("Sign up to plan your night", () => {

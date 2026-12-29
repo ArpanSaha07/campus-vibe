@@ -1,4 +1,5 @@
 import { ApiError, apiFetch, setTokenSource } from "./api";
+import { setReturning } from "./returning";
 import { Role, type AuthResponse, type RememberedAccount, type SessionResponse, type User } from "@/app/types";
 
 /**
@@ -53,6 +54,10 @@ const listeners = new Set<() => void>();
 
 function setState(next: SessionState) {
   state = next;
+  // No answer from the server says nothing about who was signed in.
+  if (next.status !== "loading" && next.status !== "unknown") {
+    setReturning(next.status === "signed-in");
+  }
   listeners.forEach((listener) => listener());
 }
 

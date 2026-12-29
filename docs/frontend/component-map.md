@@ -26,11 +26,12 @@ layout/SiteShell                   every page except the planner
 └── TabBar                         phone · You opens AccountMenuItems in a Sheet
 
 Home  (main)/page.tsx
-├── home/HomeEvents                loads the events on the server
-│   ├── HomeHero                   desktop · event/SpotButton
-│   └── HomeFeed                   owns the chosen filter
-│       ├── IntentTiles            phone
-│       └── EventMosaic            event/EventPhotoCard
+├── home/HomeFilterProvider        owns the chosen filter
+│   ├── IntentTiles                phone · shown before the events, and without them
+│   └── HomeEvents                 loads the events on the server
+│       ├── HomeHero               desktop · event/SpotButton
+│       └── HomeFeed               the filters and the list
+│           └── EventMosaic        event/EventPhotoCard
 ├── home/PlannerBanner             desktop
 └── home/HomeClubs                 club/ClubTile
 
@@ -142,7 +143,7 @@ Sign up  over any page
 
 | Folder | Components |
 |---|---|
-| `home/` | `HomeEvents` server data · `HomeHero` banner · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
+| `home/` | `HomeEvents` server data · `HomeHero` banner · `HomeFilter` the chosen filter · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
 | `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` |
 | `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` |

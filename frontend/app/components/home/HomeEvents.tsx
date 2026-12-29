@@ -1,8 +1,6 @@
 import { connection } from "next/server";
 import HomeFeed from "@/app/components/home/HomeFeed";
 import HomeHero from "@/app/components/home/HomeHero";
-import Button from "@/app/components/ui/Button";
-import EmptyState from "@/app/components/ui/EmptyState";
 import { listUpcomingEvents } from "@/app/lib/event";
 import { heroEvents } from "@/app/lib/event-filters";
 import type { EventInstance } from "@/app/types";
@@ -23,15 +21,7 @@ export default async function HomeEvents() {
     events = (await listUpcomingEvents()).slice(0, MAX_EVENTS);
   } catch (error) {
     console.error("Upcoming events could not be loaded:", error);
-    return (
-      <div className="px-4 lg:px-0">
-        <EmptyState
-          title="Events did not load"
-          body="Something went wrong on our side. Try again in a minute."
-          action={<Button href="/events">Browse events</Button>}
-        />
-      </div>
-    );
+    return <HomeFeed events={[]} now={Date.now()} failed />;
   }
 
   return (
@@ -42,12 +32,12 @@ export default async function HomeEvents() {
   );
 }
 
-/** Holds the hero's place while the events load, so the page does not jump. */
+/** Holds the place of the hero and the feed while the events load, so the page does not jump. */
 export function HomeEventsSkeleton() {
   return (
     <div role="status" className="flex flex-col gap-2 px-[5px] lg:px-0">
       <span className="sr-only">Loading events</span>
-      <div className="h-[237px] rounded-control bg-night-800 motion-safe:animate-pulse lg:h-[524px] lg:rounded-3xl" />
+      <div className="hidden h-[524px] rounded-3xl bg-night-800 motion-safe:animate-pulse lg:block" />
       <div className="mx-[11px] mt-10 h-[330px] rounded-card bg-night-800 motion-safe:animate-pulse lg:mx-0 lg:mt-20 lg:h-[620px]" />
     </div>
   );

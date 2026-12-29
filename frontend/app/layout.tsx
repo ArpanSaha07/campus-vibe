@@ -7,6 +7,7 @@ import { GoogleProvider } from "./components/auth-components/GoogleProvider";
 import AuthModal from "./components/auth-components/AuthModal";
 import AuthModalUrlTrigger from "./components/auth-components/AuthModalUrlTrigger";
 import { AuthProvider } from "./lib/auth-context";
+import { RETURNING_KEY } from "./lib/returning";
 import { AuthModalProvider } from "./lib/auth-modal-context";
 import { FollowedClubsProvider } from "./lib/followed-clubs-context";
 import { ManagedClubsProvider } from "./lib/managed-clubs-context";
@@ -29,11 +30,21 @@ export const metadata: Metadata = {
   description: "Never miss out on your favorite campus events again!"
 };
 
+// Runs before the first paint, which no component can: marks a browser that was
+// signed in last time, so the header can wait rather than flash Sign in.
+const MARK_RETURNING = `try{if(localStorage.getItem("${RETURNING_KEY}"))document.documentElement.dataset.returning=""}catch{}`;
+
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en" className={`${unbounded.variable} ${outfit.variable}`}>
+    // suppressHydrationWarning: the script below adds an attribute React did not render.
+    <html
+      lang="en"
+      className={`${unbounded.variable} ${outfit.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <meta name="keywords" content="campus events, college events, university events, student events, event management, campus activities, student life, event discovery, event planning" />
+        <script dangerouslySetInnerHTML={{ __html: MARK_RETURNING }} />
       </head>
 
       <body className="flex min-h-screen flex-col antialiased">

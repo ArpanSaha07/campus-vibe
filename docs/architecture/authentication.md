@@ -139,6 +139,7 @@ account promoted after it signed in with a code.
 |---|---|
 | `lib/session.ts` | Who is signed in, in this tab. The only holder of the token |
 | `lib/auth-context.tsx` | Makes `session.ts` available to components |
+| `lib/returning.ts` | A yes in `localStorage` that this browser was signed in last time, never who or a credential. With it the header waits for the session; without it *Sign in* shows from the first paint |
 | `hooks/useTurnstile.ts` | Runs the bot check and hands over each token once |
 | `components/auth-components/SignInFlow.tsx` | *Continue as …*, email, code and name |
 | `components/auth-components/GoogleAuthButton.tsx` | Google's own button, below |

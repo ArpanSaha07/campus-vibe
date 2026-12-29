@@ -54,6 +54,15 @@ const header = () =>
   );
 
 describe("SiteHeader", () => {
+  it("offers Sign in before the session is known, except to a returning browser", () => {
+    auth = { user: null, isAuthenticated: false, loading: true, logout: mockLogout };
+    header();
+    const button = screen.getByRole("button", { name: "Sign in" });
+    // Hidden only under <html data-returning>, which app/layout.tsx sets.
+    expect(button).toHaveClass("in-data-returning:invisible");
+    expect(button).not.toHaveClass("invisible");
+  });
+
   it("offers a guest one Sign in button and no personal icons", async () => {
     signOut();
     header();

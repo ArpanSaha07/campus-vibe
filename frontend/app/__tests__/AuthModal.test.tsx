@@ -11,11 +11,12 @@ const mockVerifyCode = jest.fn();
 const mockCompleteSignup = jest.fn();
 const mockContinue = jest.fn();
 const mockLogout = jest.fn();
+let mockSession = { loading: false, isAuthenticated: false };
 let mockRemembered: RememberedAccount | null = null;
 
 jest.mock("@/app/hooks/useTurnstile", () => ({ useTurnstile: () => mockTakeToken }));
 jest.mock("@/app/lib/auth-context", () => ({
-  useAuth: () => ({ remembered: mockRemembered, logout: mockLogout }),
+  useAuth: () => ({ remembered: mockRemembered, logout: mockLogout, ...mockSession }),
 }));
 jest.mock("@/app/lib/session", () => ({
   continueSession: () => mockContinue(),
@@ -69,6 +70,7 @@ beforeEach(() => {
   jest.resetAllMocks();
   user = userEvent.setup();
   mockRemembered = null;
+  mockSession = { loading: false, isAuthenticated: false };
   mockTakeToken.mockResolvedValue("turnstile-token");
   mockRequestCode.mockResolvedValue({ challengeId: "c-1", resendAfterSeconds: 30 });
 });
@@ -95,6 +97,31 @@ describe("the card", () => {
   it("never asks for a password", async () => {
     await open();
     expect(document.querySelector('input[type="password"]')).toBeNull();
+  });
+});
+
+describe("opened before the session is known", () => {
+  it("steps aside and carries on when the person turns out to be signed in", async () => {
+    mockSession = { loading: true, isAuthenticated: false };
+    const onSignedIn = jest.fn();
+    const Early = () => {
+      const { openAuth } = useAuthModal();
+      return <button onClick={() => openAuth("Sign up to follow", { onSignedIn })}>follow</button>;
+    };
+    const page = () => (
+      <AuthModalProvider>
+        <Early />
+        <AuthModal />
+      </AuthModalProvider>
+    );
+    const { rerender } = render(page());
+    await click("follow");
+    expect(dialog()).toBeInTheDocument();
+
+    mockSession = { loading: false, isAuthenticated: true };
+    rerender(page());
+    expect(dialog()).not.toBeInTheDocument();
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
   });
 });
 

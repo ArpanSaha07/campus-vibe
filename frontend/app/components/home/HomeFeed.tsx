@@ -1,8 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import EventMosaic from "@/app/components/home/EventMosaic";
-import IntentTiles from "@/app/components/home/IntentTiles";
+import { useHomeFilter } from "@/app/components/home/HomeFilter";
 import FilterChip, { ChipRow } from "@/app/components/ui/FilterChip";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
@@ -51,12 +52,16 @@ function useInterests(): string[] {
 export default function HomeFeed({
   events,
   now,
+  failed = false,
 }: {
   events: EventInstance[];
   /** The server's clock in ms, so the first client render filters the same way. */
   now: number;
+  /** The events could not be loaded, which is not the same as there being none. */
+  failed?: boolean;
 }) {
-  const [filter, setFilter] = useState<FilterKey>("week");
+  const router = useRouter();
+  const { filter, setFilter } = useHomeFilter();
   const interests = useInterests();
 
   const matching = useMemo(
@@ -68,49 +73,53 @@ export default function HomeFeed({
   const shown = quietWeek ? events : matching;
 
   return (
-    <>
-      <IntentTiles selected={filter} onSelect={setFilter} />
-      <section
-        aria-labelledby="feed-title"
-        className="flex flex-col gap-4 px-4 pt-10 lg:gap-7 lg:px-0 lg:pt-20"
-      >
-        <SectionTitle id="feed-title" moreHref="/events" moreLabel="See all events">
-          {quietWeek ? "Coming up next" : filterTitle(filter)}
-        </SectionTitle>
-        <ChipRow label="Filter events">
-          {CHIPS.map(({ key, label, show }) => (
-            <div key={key} className={show ? SHOW[show] : "contents"}>
-              <FilterChip selected={filter === key} onClick={() => setFilter(key)}>
-                {label}
-              </FilterChip>
-            </div>
-          ))}
-          {interests.length > 0 && (
-            <FilterChip selected={filter === "for-you"} onClick={() => setFilter("for-you")}>
-              For you
+    <section
+      aria-labelledby="feed-title"
+      className="flex flex-col gap-4 px-4 pt-10 lg:gap-7 lg:px-0 lg:pt-20"
+    >
+      <SectionTitle id="feed-title" moreHref="/events" moreLabel="See all events">
+        {quietWeek ? "Coming up next" : filterTitle(filter)}
+      </SectionTitle>
+      <ChipRow label="Filter events">
+        {CHIPS.map(({ key, label, show }) => (
+          <div key={key} className={show ? SHOW[show] : "contents"}>
+            <FilterChip selected={filter === key} onClick={() => setFilter(key)}>
+              {label}
             </FilterChip>
-          )}
-        </ChipRow>
-        <div aria-live="polite" className="sr-only">
-          {shown.length} {shown.length === 1 ? "event" : "events"}
-        </div>
-        {shown.length > 0 ? (
-          <EventMosaic events={shown} />
-        ) : (
-          <EmptyState
-            headingLevel="h3"
-            title={events.length === 0 ? "No events yet" : filterEmpty(filter)}
-            body="New events are added every day. Clubs are a good place to look meanwhile."
-            action={
-              filter === "week" ? (
-                <Button href="/clubs">Find clubs to follow</Button>
-              ) : (
-                <Button onClick={() => setFilter("week")}>Show this week</Button>
-              )
-            }
-          />
+          </div>
+        ))}
+        {interests.length > 0 && (
+          <FilterChip selected={filter === "for-you"} onClick={() => setFilter("for-you")}>
+            For you
+          </FilterChip>
         )}
-      </section>
-    </>
+      </ChipRow>
+      <div aria-live="polite" className="sr-only">
+        {!failed && `${shown.length} ${shown.length === 1 ? "event" : "events"}`}
+      </div>
+      {failed ? (
+        <EmptyState
+          headingLevel="h3"
+          title="Events did not load"
+          body="Something went wrong on our side. Try again in a minute."
+          action={<Button onClick={() => router.refresh()}>Try again</Button>}
+        />
+      ) : shown.length > 0 ? (
+        <EventMosaic events={shown} />
+      ) : (
+        <EmptyState
+          headingLevel="h3"
+          title={events.length === 0 ? "No events yet" : filterEmpty(filter)}
+          body="New events are added every day. Clubs are a good place to look meanwhile."
+          action={
+            filter === "week" ? (
+              <Button href="/clubs">Find clubs to follow</Button>
+            ) : (
+              <Button onClick={() => setFilter("week")}>Show this week</Button>
+            )
+          }
+        />
+      )}
+    </section>
   );
 }
