@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import Image from "next/image";
+import DiscoBall from "@/app/components/ui/DiscoBall";
 import { LIT, type Hue } from "@/app/lib/hues";
 
 const tile = "flex flex-1 items-center justify-center rounded-control";
@@ -26,7 +26,7 @@ export default function AuthTiles({
         {lit ? (
           lit.label
         ) : (
-          <Image src="/night/disco-ball.svg" alt="" width={56} height={56} unoptimized />
+          <DiscoBall className="h-14 w-14" />
         )}
       </span>
       <span className={`${tile} bg-night-600`} />

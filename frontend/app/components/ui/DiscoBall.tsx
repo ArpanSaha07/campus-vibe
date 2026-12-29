@@ -9,10 +9,18 @@ const SECONDS_PER_TURN = 15;
 const FRAME_MS = 1000 / 30;
 
 /**
- * The still ball, with a turning one drawn over it. Decorative. It draws only
- * while on screen, and people who ask for reduced motion keep the still one.
+ * Every disco ball on the site. Decorative, and still unless asked to spin: then
+ * a turning ball is drawn over the still one, only while it is on screen.
+ * People who ask for reduced motion keep the still one.
  */
-export default function SpinningDiscoBall({ className = "" }: { className?: string }) {
+export default function DiscoBall({
+  spinning = false,
+  className = "",
+}: {
+  spinning?: boolean;
+  /** Its size, and where it sits. */
+  className?: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -59,12 +67,14 @@ export default function SpinningDiscoBall({ className = "" }: { className?: stri
       observer.disconnect();
       reducedMotion.removeEventListener("change", update);
     };
-  }, []);
+  }, [spinning]);
 
   return (
     <span aria-hidden="true" className={`relative block ${className}`}>
-      <Image src="/night/disco-ball.svg" alt="" fill unoptimized />
-      <canvas ref={canvasRef} hidden className="absolute inset-0 h-full w-full" />
+      <Image src="/night/disco-ball.svg" alt="" fill unoptimized loading="eager" />
+      {spinning && (
+        <canvas ref={canvasRef} hidden className="absolute inset-0 h-full w-full" />
+      )}
     </span>
   );
 }

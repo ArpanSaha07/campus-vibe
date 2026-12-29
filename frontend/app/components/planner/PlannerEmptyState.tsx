@@ -1,5 +1,5 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
+import DiscoBall from "@/app/components/ui/DiscoBall";
 import { CHAT_STARTERS, MAX_CONVERSATIONS } from "@/app/lib/planner";
 
 /**
@@ -27,15 +27,7 @@ export default function PlannerEmptyState({
       {/* m-auto and not justify-center, which would cut the top off when the
           content is taller than the screen, as with a phone's keyboard open. */}
       <div className="m-auto flex w-full max-w-[720px] flex-col items-center gap-6 py-12 lg:gap-7 lg:py-4">
-        <Image
-          src="/night/disco-ball.svg"
-          alt=""
-          width={190}
-          height={190}
-          unoptimized
-          loading="eager"
-          className="h-36 w-36 lg:h-[190px] lg:w-[190px]"
-        />
+        <DiscoBall className="h-36 w-36 flex-none lg:h-[190px] lg:w-[190px]" />
         <div className="flex flex-col items-center gap-3 text-center">
           <h1 className="font-display text-[32px] leading-[1.08] font-black text-balance lg:text-[50px] lg:whitespace-nowrap">
             Not sure what to do?
