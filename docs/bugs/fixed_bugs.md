@@ -2,10 +2,12 @@
 
 Resolved issues, kept for history. Open issues live in [`bugs.md`](bugs.md).
 
-Last updated: **2026-12-28**
+Last updated: **2026-12-29**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-074](#bug-074) | Medium | 2026-12-29 | The first bot check after a start could time out on class loading alone, so a healthy Cloudflare was reported as down and that sign-in skipped the check; it also failed CI at random |
+| [BUG-073](#bug-073) | Low | 2026-12-29 | A failed query embedding stayed cached for an instant after `embed` returned, so an immediate retry could be served the failure; it also failed CI at random |
 | [BUG-072](#bug-072) | High | 2026-12-28 | Opening or refreshing the site while the API was down signed you out for good, so every backend deploy could sign people out: any failure of `/users/me` deleted the saved login, and a database failure answered 403, the same as a bad token |
 | [BUG-070](#bug-070) | Medium | 2026-11-26 | Asked for tech events today, the planner offered a bake sale and Women in Tech's game night and missed the GDG workshop: filler words matched every event, *tech* never matched a tag, and *today* narrowed nothing |
 | [BUG-063](#bug-063) | High | 2026-11-25 | From 2026-09-30 to 2026-11-25 CI ran no integration tests and never started the stack: quay.io stopped serving MinIO's images without a login. S3Mock replaced MinIO ([ADR-026](../decisions/ADR-026-s3mock-replaces-minio.md)) |
@@ -58,6 +60,49 @@ Last updated: **2026-12-28**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-074
+**The first bot check could blame Cloudflare for our own cold start** · Medium · FIXED 2026-12-29
+
+**Found:** 2026-12-29, from `TurnstileVerifierTest` failing at random in CI, on
+PR #112, which changed no backend code.
+
+**Cause.** The first call in a JVM also loads the HTTP client and JSON classes,
+and that time counted against the Turnstile timeout. Measured on one busy CPU
+with the tests' 500 ms timeout: the first call took 910 to 940 ms and answered
+`UNAVAILABLE` every time, later ones 36 to 51 ms. Production allows 4 seconds, so
+it needs a much slower start there, but the effect is that a sign-in skips the bot
+check and only rate limits are left.
+
+**Fix.** `TurnstileVerifier` makes one call to a throwaway socket on its own
+machine when it is built, once per JVM and only when a key is configured. Same
+load afterwards: 155 to 180 ms for the first real call. Nothing is sent to
+Cloudflare, and a failed warm-up is only logged.
+
+**Rejected:** retrying after a timeout. A Turnstile token works once, so a retry
+of a call that did arrive would refuse a genuine visitor. Raising the timeout
+would only hide it.
+
+**Cost:** about 0.7 seconds of startup on an idle machine, 3 on the busy one.
+
+---
+
+### BUG-073
+**A failed embedding was still cached when `embed` returned** · Low · FIXED 2026-12-29
+
+**Found:** 2026-12-29, from `QueryEmbeddingCacheTest` failing at random in CI, on
+PR #112.
+
+**Cause.** Caffeine does drop an async entry that completes with null, but in a
+callback on the loading thread, which can run after `join()` has returned to the
+caller. In that gap an identical search was served the failure instead of trying
+again. 58 of 3,000 repeats of the test failed.
+
+**Fix.** `QueryEmbeddingCache.embed` removes the entry itself before returning,
+and only if it still holds that same future, so a newer attempt is left alone.
+None of 100,000 repeats failed afterwards.
 
 ---
 
