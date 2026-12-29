@@ -1,63 +1,75 @@
+import Image from "next/image";
 import type { ReactNode } from "react";
-import { Info, Sparkles } from "lucide-react";
-import Chip from "@/app/components/ui/Chip";
-import { MAX_CONVERSATIONS, PLANNER_SUGGESTIONS } from "@/app/lib/planner";
+import { CHAT_STARTERS, MAX_CONVERSATIONS } from "@/app/lib/planner";
 
 /**
- * A new chat: what the planner does, the message box, and starting prompts.
- * At the chat cap it names the chat that sending will delete, before anything
- * is deleted: the server removes it only when the first message goes out.
+ * A new chat: the disco ball, one question, the message box and three ways to
+ * start. At the chat cap it names the chat that sending will delete, before
+ * anything is deleted: the server removes it only when the first message goes out.
  */
 export default function PlannerEmptyState({
   evictTitle,
   composer,
   notice,
-  onSuggestion,
+  onStarter,
+  startersDisabled = false,
 }: {
   /** The least recently active chat, when 15 are saved; null otherwise. */
   evictTitle: string | null;
   composer: ReactNode;
   /** A sign-in prompt or a failed start, shown under the message box. */
   notice?: ReactNode;
-  onSuggestion: (prompt: string) => void;
+  onStarter: (prompt: string) => void;
+  startersDisabled?: boolean;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col items-center gap-6">
-      <div className="flex flex-col items-center gap-2 text-center">
-        <h1 className="font-display flex items-center gap-3 text-3xl font-bold leading-tight text-ink-900 sm:text-[40px]">
-          Plan with CampusVibe
-          <Sparkles className="hidden h-7 w-7 sm:block" aria-hidden="true" />
-        </h1>
-        <p className="max-w-[560px] text-[15px] leading-relaxed text-ink-600">
-          Ask for events, clubs, or a whole weekend. Answers use your interests, your saved events
-          and the clubs you follow, and only include events that haven&apos;t ended.
-        </p>
-      </div>
-
-      {evictTitle !== null && (
-        <div
-          role="note"
-          className="flex w-full items-start gap-3 rounded-xl border border-lavender-200 bg-lavender-50 px-4 py-3"
-        >
-          <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-lavender-600" aria-hidden="true" />
-          <p className="text-sm leading-normal text-ink-900">
-            You have {MAX_CONVERSATIONS} saved chats, the most you can keep. Sending your first message here deletes
-            your oldest chat, <span className="font-semibold">{evictTitle}</span>.
+    <div className="flex min-h-0 flex-1 overflow-y-auto px-4 lg:px-6">
+      {/* m-auto and not justify-center, which would cut the top off when the
+          content is taller than the screen, as with a phone's keyboard open. */}
+      <div className="m-auto flex w-full max-w-[720px] flex-col items-center gap-6 py-12 lg:gap-7 lg:py-4">
+        <Image
+          src="/night/disco-ball.svg"
+          alt=""
+          width={190}
+          height={190}
+          unoptimized
+          loading="eager"
+          className="h-36 w-36 lg:h-[190px] lg:w-[190px]"
+        />
+        <div className="flex flex-col items-center gap-3 text-center">
+          <h1 className="font-neon text-[32px] leading-[1.08] font-black text-balance lg:text-[50px] lg:whitespace-nowrap">
+            Not sure what to do?
+          </h1>
+          <p className="text-lg text-balance text-haze-100 lg:text-[21px]">
+            Tell me when you&apos;re free and what you feel like. I&apos;ll find the events.
           </p>
         </div>
-      )}
 
-      <div className="w-full">{composer}</div>
+        {evictTitle !== null && (
+          <p role="note" className="w-full rounded-2xl bg-night-800 px-5 py-4 text-[17px]">
+            You have {MAX_CONVERSATIONS} saved chats, the most you can keep. Starting this one
+            deletes your oldest, <b>{evictTitle}</b>.
+          </p>
+        )}
 
-      {notice}
+        <div className="w-full">{composer}</div>
+        {notice}
 
-      <ul className="flex flex-wrap justify-center gap-2">
-        {PLANNER_SUGGESTIONS.map((suggestion) => (
-          <li key={suggestion.label}>
-            <Chip onClick={() => onSuggestion(suggestion.prompt)}>{suggestion.label}</Chip>
-          </li>
-        ))}
-      </ul>
+        <ul aria-label="Ways to start" className="flex flex-wrap justify-center gap-2.5">
+          {CHAT_STARTERS.map(({ label, prompt }) => (
+            <li key={label}>
+              <button
+                type="button"
+                onClick={() => onStarter(prompt)}
+                disabled={startersDisabled}
+                className="h-12 cursor-pointer rounded-xl bg-night-700 px-5 text-base font-semibold hover:bg-night-600 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

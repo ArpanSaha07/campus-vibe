@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import ClubDirectory from "@/app/components/clubs-page/ClubDirectory";
+import ClubsHero from "@/app/components/clubs-page/ClubsHero";
+import StartClubCard from "@/app/components/clubs-page/StartClubCard";
+import NightMessage from "@/app/components/night/NightMessage";
+import NightPage from "@/app/components/night/NightPage";
 import { getAllClubs } from "@/app/lib/club";
-import ClubProfileComponent from "@/app/components/club/ClubCard";
-import EmptyState from "@/app/components/ui/EmptyState";
-import Button from "@/app/components/ui/Button";
-
-// A Server Component, like /events. The list is fetched before anything is
-// sent, so the grid arrives in the first response instead of after a hydration
-// round trip, and the `Loading clubs…` line is gone with it. getAllClubs is
-// cached for five minutes (app/lib/cache.ts), so repeat visitors do not each
-// cost a backend query.
-//
-// No notFound() here: /clubs always exists, and no clubs is an empty state.
+import { groupClubs } from "@/app/lib/club-directory";
+import { getClubCategories } from "@/app/lib/taxonomy";
 
 export const metadata: Metadata = {
-  title: "Explore clubs · CampusVibe",
-  description: "Find your community and get involved.",
+  title: "Clubs · CampusVibe",
+  description: "Find your people. Follow the clubs you like and keep up with their events.",
 };
 
 export default async function ClubsPage() {
@@ -34,31 +30,25 @@ export default async function ClubsPage() {
   // queried at most once per revalidate window rather than once per visitor.
   await connection();
 
-  const clubs = await getAllClubs();
+  // Without the categories the clubs still show, in one list.
+  const [clubs, categories] = await Promise.all([
+    getAllClubs(),
+    getClubCategories().catch(() => []),
+  ]);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 fade-up">
-      <p className="ticket-label text-lavender-600">Find your people</p>
-      <h1 className="font-display text-3xl font-bold text-ink-900 mt-1 mb-2">Explore clubs</h1>
-      <p className="text-ink-600 max-w-xl">
-        Find your community and get involved. Can&apos;t find your club? Start your own page.
-      </p>
-
-      {clubs.length === 0 ? (
-        <div className="mt-8">
-          <EmptyState
-            title="No clubs yet"
-            body="Your club could be the first one here."
-            action={<Button href="/create-club">Start a club page</Button>}
-          />
-        </div>
-      ) : (
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 justify-items-center">
-          {clubs.map((club) => (
-            <ClubProfileComponent key={club.clubId} club={club} />
-          ))}
-        </div>
-      )}
-    </div>
+    <NightPage>
+      <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pb-20">
+        <ClubsHero />
+        {clubs.length > 0 ? (
+          <ClubDirectory sections={groupClubs(clubs, categories)} />
+        ) : (
+          <div className="px-4 pt-8 lg:px-0">
+            <NightMessage title="No clubs yet" body="Yours could be the first one here." />
+          </div>
+        )}
+        <StartClubCard />
+      </div>
+    </NightPage>
   );
 }

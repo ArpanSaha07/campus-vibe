@@ -1,10 +1,10 @@
-// The "or" rule that separates Google from the email path on every auth view.
+/** The "or" line between Google and the email path. */
 export default function AuthDivider() {
   return (
-    <div className="my-5 flex items-center gap-3">
-      <span className="h-px flex-grow bg-mist-200" />
-      <span className="text-sm text-ink-600">or</span>
-      <span className="h-px flex-grow bg-mist-200" />
+    <div className="flex items-center gap-3.5 text-haze-200">
+      <span className="h-px grow bg-night-400/60" />
+      or
+      <span className="h-px grow bg-night-400/60" />
     </div>
   );
 }

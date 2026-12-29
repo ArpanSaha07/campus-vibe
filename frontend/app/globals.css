@@ -23,12 +23,40 @@
   --color-alert-600: #c03a2e;
   --color-sun-300: #ffd166;
 
+  /* Design C "Dance Floor" — the new design, see docs/frontend/design-guidelines.md.
+     Used by redesigned pages only; everything above belongs to pages still waiting. */
+  --color-night-950: #0e0524;
+  --color-night-900: #160a33;
+  --color-night-800: #24124f;
+  --color-night-700: #2a1757;
+  --color-night-600: #3a2270;
+  --color-night-500: #4b3189;
+  --color-night-400: #8e78c9;
+  --color-haze-100: #efe8ff;
+  --color-haze-200: #d9ccfa;
+  --color-haze-300: #c9b9f2;
+  --color-neon-yellow: #ffd84a;
+  --color-neon-pink: #ff4f9a;
+  --color-neon-cyan: #35d6f0;
+  --color-neon-lavender: #b392ff;
+  --color-neon-green: #3edb7b;
+  --color-neon-red: #ffa3a3;
+
+  --shadow-panel: 0 0 0 1px #4b3189, 0 24px 60px rgb(0 0 0 / 0.6);
+
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-figtree);
   --font-mono: var(--font-spline-mono);
 
   --shadow-lift: 0 12px 28px -12px rgb(32 23 49 / 0.25);
   --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* `inline` because next/font sets these variables on <body>. A plain @theme token
+   is worked out on <html>, where they do not exist yet, and comes out empty. */
+@theme inline {
+  --font-neon: var(--font-unbounded);
+  --font-outfit: var(--font-outfit-face);
 }
 
 body {
@@ -112,25 +140,6 @@ body {
   box-shadow: var(--shadow-lift);
 }
 
-/* A row of cards that scrolls sideways when it does not fit — planner answers.
-   Thin and lavender rather than the platform default, which on Windows is a
-   16px grey bar that outweighs the cards. Tailwind has no utility for either
-   property, so it lives here. */
-.card-row {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-lavender-300) transparent;
-}
-.card-row::-webkit-scrollbar {
-  height: 6px;
-}
-.card-row::-webkit-scrollbar-track {
-  background: transparent;
-}
-.card-row::-webkit-scrollbar-thumb {
-  background: var(--color-lavender-300);
-  border-radius: 9999px;
-}
-
 /* Card drift toward the top-right — My clubs cards.
    Kept as its own utility rather than folded into .lift because every other
    card in the app lifts straight up (design-guidelines.md, "Radius & elevation").
@@ -155,21 +164,6 @@ body {
 .lift-tr:focus-visible {
   transform: translate(8px, -8px);
   box-shadow: -6px 16px 32px -12px rgb(32 23 49 / 0.28);
-}
-
-/* Auth modal card: rises the short distance a dialog should, not a page's worth */
-.auth-modal-card {
-  animation: auth-modal-in 150ms var(--ease-snap) both;
-}
-@keyframes auth-modal-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 /* A capped scroll area whose bottom edge fades, so a row clipped mid-pill
@@ -208,9 +202,80 @@ body {
   }
 }
 
+/* ---- Design C "Dance Floor" ---- */
+
+/* The dark surface a redesigned page, header or dialog sits on. */
+.night {
+  background-color: var(--color-night-900);
+  color: #ffffff;
+  font-family: var(--font-outfit-face), system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+/* A lit floor tile: brighter in the middle, like a lamp under glass. Always
+   carries midnight text. */
+.lit-yellow {
+  background: radial-gradient(circle at 50% 42%, #ffeb9a, var(--color-neon-yellow) 72%);
+}
+.lit-pink {
+  background: radial-gradient(circle at 50% 42%, #ff86ba, var(--color-neon-pink) 72%);
+}
+.lit-cyan {
+  background: radial-gradient(circle at 50% 42%, #8cebfa, var(--color-neon-cyan) 72%);
+}
+.lit-lavender {
+  background: radial-gradient(circle at 50% 42%, #d6c4ff, var(--color-neon-lavender) 72%);
+}
+.lit-green {
+  background: radial-gradient(circle at 50% 42%, #8ff0b4, var(--color-neon-green) 72%);
+}
+
+/* Keeps a title readable over any photo. */
+.photo-fade {
+  background: linear-gradient(
+    to top,
+    rgb(22 10 51 / 0.96) 12%,
+    rgb(22 10 51 / 0.72) 48%,
+    rgb(22 10 51 / 0)
+  );
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.sheet-in {
+  animation: sheet-in 200ms var(--ease-snap) both;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.drawer-in {
+  animation: drawer-in 250ms var(--ease-snap) both;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sheet-in,
+  .drawer-in,
   .fade-up,
-  .auth-modal-card,
   .toast-in {
     animation: none;
   }
@@ -222,13 +287,4 @@ body {
     transition: none;
     transform: none;
   }
-}
-
-/* Hide Swiper navigation arrows */
-.swiper-button-next,
-.swiper-button-prev {
-  display: none !important;
-}
-.swiper-pagination-bullet-active {
-  background: var(--color-lavender-600) !important;
 }

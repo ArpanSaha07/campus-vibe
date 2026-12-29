@@ -1,0 +1,38 @@
+"use client";
+
+import Toast from "@/app/components/ui/Toast";
+import { useClubFollow } from "@/app/hooks/useClubFollow";
+import type { Hue } from "@/app/lib/hues";
+
+/** Follow, or Following in lavender. The redesigned pages' version. */
+export default function FollowButton({
+  clubId,
+  name,
+  hue,
+  className = "",
+}: {
+  clubId: string;
+  name: string;
+  /** The club's tile colour, repeated on the sign up prompt. */
+  hue?: Hue;
+  className?: string;
+}) {
+  const { following, toggle, busy, error, clearError } = useClubFollow(clubId, name, hue);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={busy}
+        aria-pressed={following}
+        aria-label={`${following ? "Following" : "Follow"} ${name}`}
+        className={`relative z-10 h-11 flex-none cursor-pointer rounded-[10px] px-4 text-base font-bold text-night-900 transition-colors ${
+          following ? "bg-neon-lavender hover:bg-[#c3a8ff]" : "bg-white hover:bg-haze-100"
+        } ${className}`}
+      >
+        {following ? "Following" : "Follow"}
+      </button>
+      <Toast message={error} onDismiss={clearError} />
+    </>
+  );
+}

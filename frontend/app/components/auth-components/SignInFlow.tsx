@@ -9,10 +9,10 @@ import { AUTH_MODAL_TITLE_ID } from "@/app/lib/auth-modal-context";
 import { checkSession, continueSession, getSession } from "@/app/lib/session";
 import { completeSignup, requestCode, verifyCode } from "@/app/lib/user";
 import { suggestEmail, validateEmail } from "@/app/lib/validators/emailValidator";
-import Button from "@/app/components/ui/Button";
 import AuthDivider from "@/app/components/auth-components/AuthDivider";
 import AuthTextField from "@/app/components/auth-components/AuthTextField";
 import GoogleAuthButton from "@/app/components/auth-components/GoogleAuthButton";
+import NightButton from "@/app/components/night/NightButton";
 
 // One path for signing in and signing up: email, then the code, then a name for
 // new people. Nobody has to know whether they already have an account, and no
@@ -25,7 +25,7 @@ type Step =
   | { name: "name"; signupToken: string };
 
 const linkClasses =
-  "font-semibold text-lavender-600 hover:text-lavender-800 disabled:cursor-not-allowed disabled:text-ink-600";
+  "cursor-pointer font-bold text-neon-yellow hover:underline disabled:cursor-not-allowed disabled:text-haze-200 disabled:no-underline";
 
 const BLOCKED =
   "Something in your browser is blocking our bot check, often an ad blocker. " +
@@ -83,7 +83,7 @@ export default function SignInFlow({
   }
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       {step.name === "remembered" && remembered && (
         <RememberedStep onSuccess={onSuccess} onOther={startOver} />
       )}
@@ -120,7 +120,7 @@ export default function SignInFlow({
 
       {/* Outside the steps because both sending and resending need it. Empty
           unless Cloudflare wants a click. */}
-      <div ref={turnstileRef} className="mt-4 empty:hidden" />
+      <div ref={turnstileRef} className="empty:hidden" />
     </div>
   );
 }
@@ -129,7 +129,7 @@ function Heading({ children }: { children: ReactNode }) {
   return (
     <h2
       id={AUTH_MODAL_TITLE_ID}
-      className="font-display mb-6 text-center text-3xl font-bold text-ink-900"
+      className="font-neon text-[25px] leading-[1.12] font-bold text-balance break-words lg:text-3xl"
     >
       {children}
     </h2>
@@ -139,7 +139,7 @@ function Heading({ children }: { children: ReactNode }) {
 function FormError({ children }: { children: string }) {
   if (!children) return null;
   return (
-    <p role="alert" className="mb-4 text-sm text-alert-600">
+    <p role="alert" className="text-base text-neon-red">
       {children}
     </p>
   );
@@ -184,23 +184,23 @@ function RememberedStep({
     });
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <Heading>Welcome back</Heading>
       <FormError>{error}</FormError>
-      <Button size="lg" className="w-full" onClick={resume} disabled={busy}>
+      <NightButton size="lg" className="w-full" onClick={resume} disabled={busy}>
         <span className="truncate">Continue as {remembered.name}</span>
-      </Button>
-      <p className="mt-2 text-center text-sm break-all text-ink-600">{remembered.email}</p>
-      <Button
-        variant="secondary"
+      </NightButton>
+      <p className="text-center break-all text-haze-200">{remembered.email}</p>
+      <NightButton
+        tone="ghost"
         size="lg"
-        className="mt-6 w-full"
+        className="w-full"
         onClick={() => onOther()}
         disabled={busy}
       >
         Use another account
-      </Button>
-      <p className="mt-4 text-center text-sm">
+      </NightButton>
+      <p className="text-center">
         <button type="button" onClick={forget} disabled={busy} className={linkClasses}>
           Forget this account on this device
         </button>
@@ -229,6 +229,10 @@ function EmailStep({
   const [fieldError, setFieldError] = useState("");
   const [formError, setFormError] = useState(notice);
   const [sending, setSending] = useState(false);
+  // One path does both, so this only changes the wording. It is here because
+  // people look for the word that fits them and stop when they do not see it.
+  const [returning, setReturning] = useState(!title?.startsWith("Sign up"));
+  const purpose = title?.replace(/^Sign (up|in)/, "") ?? " to CampusVibe";
 
   // Offered after a pause in typing, not on blur. Blur happens as the mouse goes
   // down on Continue, and a line appearing then would move the button away from
@@ -257,15 +261,16 @@ function EmailStep({
   }
 
   return (
-    <div>
-      <Heading>{title ?? "Sign in to CampusVibe"}</Heading>
+    <div className="flex flex-col gap-4">
+      <Heading>{`${returning ? "Sign in" : "Sign up"}${purpose}`}</Heading>
 
       <GoogleAuthButton text="continue_with" onSuccess={onSuccess} disabled={sending} />
       <AuthDivider />
 
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <AuthTextField
           label="Email"
+          placeholder="you@mail.mcgill.ca"
           type="email"
           value={email}
           onChange={onEmailChange}
@@ -280,13 +285,16 @@ function EmailStep({
           }
         />
         <FormError>{formError}</FormError>
-        <Button type="submit" size="lg" className="w-full" disabled={sending}>
+        <NightButton type="submit" size="lg" className="w-full" disabled={sending}>
           {sending ? "Sending your code..." : "Email me a code"}
-        </Button>
+        </NightButton>
       </form>
 
-      <p className="mt-4 text-center text-sm text-ink-600">
-        New here? The same steps create your account.
+      <p className="text-center">
+        {returning ? "New to CampusVibe?" : "Already have an account?"}{" "}
+        <button type="button" onClick={() => setReturning(!returning)} className={`${linkClasses} min-h-11`}>
+          {returning ? "Sign up" : "Sign in"}
+        </button>
       </p>
     </div>
   );
@@ -375,11 +383,11 @@ function CodeStep({
   }
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <Heading>Check your email</Heading>
-      <p className="text-center text-ink-600">We sent a 6-digit code to</p>
-      <p className="mt-1 text-center font-semibold break-all sm:text-lg text-ink-900">{email}</p>
-      <div className="mt-1 mb-6 text-center text-sm text-ink-600">
+      <p className="-mb-2 text-center text-haze-200">We sent a 6-digit code to</p>
+      <p className="text-center text-lg font-semibold break-all">{email}</p>
+      <div className="-mt-2 text-center text-haze-200">
         {suggestion && (
           <p>
             <Suggestion address={suggestion} onAccept={() => onChangeEmail(suggestion)} />
@@ -392,6 +400,7 @@ function CodeStep({
 
       <form
         noValidate
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (busy) return;
@@ -407,22 +416,22 @@ function CodeStep({
           // Lets a phone offer the code straight from the message.
           autoComplete="one-time-code"
           inputMode="numeric"
-          className="text-center font-mono text-2xl tracking-[0.4em]"
+          className="text-center text-2xl tracking-[0.4em]"
           autoFocus
         />
-        <Button type="submit" size="lg" className="w-full" disabled={busy !== null}>
+        <NightButton type="submit" size="lg" className="w-full" disabled={busy !== null}>
           {busy === "checking" ? "Checking..." : "Continue"}
-        </Button>
+        </NightButton>
       </form>
 
-      <p className="mt-4 text-center text-sm text-ink-600">
+      <p className="text-center text-haze-200">
         Using a McGill email? Check your Junk folder. The code comes from{" "}
         <span className="inline-block">no-reply@campusvibe-mcgill.com</span>.
       </p>
-      <div role="status" className="mt-2 text-center text-sm text-ink-600">
+      <div role="status" className="text-center text-haze-200">
         {wait <= 0 && <p>Still nothing? Check the spelling above, then your spam folder.</p>}
       </div>
-      <p className="mt-1 text-center text-sm">
+      <p className="text-center">
         <button
           type="button"
           onClick={resend}
@@ -474,9 +483,9 @@ function NameStep({
   }
 
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       <Heading>What should we call you?</Heading>
-      <form onSubmit={handleSubmit} noValidate>
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <AuthTextField
           label="Name"
           value={name}
@@ -487,9 +496,9 @@ function NameStep({
           disabled={saving}
           autoFocus
         />
-        <Button type="submit" size="lg" className="w-full" disabled={saving}>
+        <NightButton type="submit" size="lg" className="w-full" disabled={saving}>
           {saving ? "Creating your account..." : "Create account"}
-        </Button>
+        </NightButton>
       </form>
     </div>
   );

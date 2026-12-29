@@ -39,8 +39,16 @@ export type EventInstance = {
    * link is offered there, as View on Instagram.
    */
   sourceUrl?: string | null;
+  /**
+   * Good to know, up to four. The event page draws them, but no backend field
+   * exists yet, so this is never set.
+   */
+  goodToKnow?: EventNote[];
   // recurrence?
 };
+
+/** One plain fact about an event, such as `Bilingual`. */
+export type EventNote = { title: string; text?: string };
 
 // How the signed-in user relates to an event on the My events page.
 //

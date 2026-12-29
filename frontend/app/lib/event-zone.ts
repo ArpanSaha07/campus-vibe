@@ -49,6 +49,22 @@ export const formatEventWeekday = (date: Date) => weekday.format(date);
 /** `3:00 PM` */
 export const formatEventTime = (date: Date) => time.format(date);
 
+/** `Fri Jan 15`, the short day the new design prints on tiles and cards. */
+export const formatEventDay = (date: Date) => dateShort.format(date).replace(",", "");
+
+/** `10 PM`, or `7:30 PM` when it is not on the hour. */
+export const formatEventClock = (date: Date) =>
+  time.format(date).replace(":00", "").replace(/\u202f/g, " ");
+
+/** Whole calendar days from `from` to `to` in the event zone: 0 today, 1 tomorrow. */
+export function eventDaysBetween(from: Date, to: Date): number {
+  const a = wallClock(from);
+  const b = wallClock(to);
+  return Math.round(
+    (Date.UTC(b.year, b.month - 1, b.day) - Date.UTC(a.year, a.month - 1, a.day)) / 86_400_000,
+  );
+}
+
 /** `Fri, Sep 18 – Sun, Sep 20`, or one date when both fall on the same day. */
 export const formatEventDateRange = (start: Date, end: Date) => dateShort.formatRange(start, end);
 
@@ -97,3 +113,6 @@ export function fromEventInputValue(value: string): Date | null {
   if (secondOffset !== firstOffset) instant = asUtc - secondOffset;
   return new Date(instant);
 }
+
+/** The hour of the day in the event zone, 0 to 23. */
+export const eventHour = (date: Date) => wallClock(date).hour;
