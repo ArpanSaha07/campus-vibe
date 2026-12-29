@@ -75,7 +75,7 @@ describe("HomeFeed", () => {
 
   it("shows what is next in a week with nothing on", () => {
     renderFeed(<HomeFeed events={[nextMonth]} now={NOW} />);
-    expect(screen.getByRole("heading", { name: "Coming up next" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Find your vibe" })).toBeInTheDocument();
     expect(titles()).toEqual(["Gala"]);
   });
 
