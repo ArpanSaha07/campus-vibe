@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executors;
 
@@ -35,9 +36,8 @@ import java.util.concurrent.Executors;
  * check-then-put cache let both miss and paid the provider twice per search.
  *
  * <p>A miss that returns empty — no API key configured, or a provider failure —
- * is <b>not</b> cached. Caffeine drops an entry whose future completes with null
- * or exceptionally; caching it would pin search into keyword-only mode for the
- * whole TTL after a single blip.
+ * is <b>not</b> cached: {@link #embed} removes it before returning. Caching it
+ * would pin search into keyword-only mode for the whole TTL after a single blip.
  */
 @Component
 public class QueryEmbeddingCache {
@@ -63,12 +63,20 @@ public class QueryEmbeddingCache {
     public Optional<float[]> embed(String query) {
         if (query == null || query.isBlank()) return Optional.empty();
 
+        String key = normalise(query);
+        CompletableFuture<float[]> vector =
+                cache.get(key, k -> embeddingService.embed(query).orElse(null));
         try {
-            return Optional.ofNullable(cache.get(normalise(query),
-                    key -> embeddingService.embed(query).orElse(null)).join());
+            float[] answer = vector.join();
+            if (answer != null) return Optional.of(answer);
         } catch (CompletionException e) {
-            return Optional.empty();
+            // Treated as no answer, below.
         }
+        // Caffeine drops the entry too, but on the loading thread and only after
+        // join() has returned, so an immediate retry could be served the failure
+        // (BUG-073). Removing this exact future leaves a newer attempt alone.
+        cache.asMap().remove(key, vector);
+        return Optional.empty();
     }
 
     private static String normalise(String query) {
