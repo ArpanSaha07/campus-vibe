@@ -42,7 +42,7 @@ abstract class PlannerIntegrationTest extends AbstractIntegrationTest {
     }
 
     protected User student(String email) {
-        return createUser("Student", email, "password123", RoleName.ROLE_USER);
+        return createUser("Student", email, RoleName.ROLE_USER);
     }
 
     protected Event event(Club club, String title, Instant start, Instant end) {

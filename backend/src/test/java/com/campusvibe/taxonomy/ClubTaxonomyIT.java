@@ -54,7 +54,7 @@ class ClubTaxonomyIT extends AbstractIntegrationTest {
 	}
 
 	private User ownerOf(Club club) {
-		User owner = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User owner = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		grantClubRole(club, owner, ClubRole.CLUB_OWNER);
 		return owner;
 	}
@@ -143,7 +143,7 @@ class ClubTaxonomyIT extends AbstractIntegrationTest {
 		// The creator can also change it afterwards now -- POST /clubs is
 		// admin-only since ADR-004 and makes the creator the club's owner, so
 		// canManageClub passes for them on the PUT as well.
-		User admin = createUser("Root", "root@campus.com", "password123",
+		User admin = createUser("Root", "root@campus.com",
 				RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
 		Map<String, Object> create = new HashMap<>();
@@ -166,7 +166,7 @@ class ClubTaxonomyIT extends AbstractIntegrationTest {
 	void abadSlugRefusesTheWholeCreation() throws Exception {
 		// Validated before the insert, so a misclassified club never exists at
 		// all rather than existing and being wrong.
-		User admin = createUser("Root", "root@campus.com", "password123",
+		User admin = createUser("Root", "root@campus.com",
 				RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
 		Map<String, Object> create = new HashMap<>();
@@ -238,7 +238,7 @@ class ClubTaxonomyIT extends AbstractIntegrationTest {
 		// Nothing here weakens who may edit a club: the same canManageClub check
 		// guards these fields as guards the name.
 		createClub("chess-club", "Chess Club");
-		User stranger = createUser("Ben", "ben@campus.com", "password123", RoleName.ROLE_USER);
+		User stranger = createUser("Ben", "ben@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(put("/api/v1/clubs/chess-club")
 						.header("Authorization", bearer(stranger))

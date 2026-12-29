@@ -8,12 +8,11 @@ import org.slf4j.LoggerFactory;
  * Writes the message to the log instead of sending it.
  *
  * <p>Selected by {@link MailConfig} whenever no SMTP host is configured, which
- * is every local environment and CI. The reset and verification links appear in
- * {@code docker compose logs backend}, so both flows can be exercised end to
- * end without a mail account, a credential in {@code .env}, or a third-party
- * signup.
+ * is every local environment and CI. Sign-in codes appear in
+ * {@code docker compose logs backend}, so signing in works end to end without a
+ * mail account, a credential in {@code .env}, or a third-party signup.
  *
- * <p>It logs the whole body, links included. That is correct here and would be
+ * <p>It logs the whole body, codes included. That is correct here and would be
  * a credential leak in production — which is precisely why this bean disappears
  * as soon as {@code spring.mail.host} is set.
  *

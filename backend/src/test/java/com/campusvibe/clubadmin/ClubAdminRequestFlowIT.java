@@ -44,8 +44,8 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void fullApprovalFlowMakesRequesterTheClubOwner() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         createClub("chess-club", "Chess Club");
 
@@ -79,12 +79,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
         User reloaded = userRepository.findById(user.getId()).orElseThrow();
         assertEquals(roleNamesOf(user), roleNamesOf(reloaded));
 
-        String loginResponse = mockMvc.perform(post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("email", "uma@campus.com", "password", "password123"))))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        String token = objectMapper.readTree(loginResponse).get("token").asString();
+        String token = tokenFor(reloaded);
         assertEquals(java.util.List.of("ROLE_USER"), jwtUtil.getRoles(token));
 
         // The club shows up in the caller's managed list, with the role held.
@@ -99,8 +94,8 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void rejectionGrantsNothing() throws Exception {
-        User user = createUser("Vic", "vic@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root2@campus.com", "password123",
+        User user = createUser("Vic", "vic@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root2@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         createClub("art-club", "Art Club");
 
@@ -120,7 +115,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void nonAdminCannotListOrReviewRequests() throws Exception {
-        User user = createUser("Wes", "wes@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Wes", "wes@campus.com", RoleName.ROLE_USER);
         createClub("film-club", "Film Club");
         long requestId = submitRequest(user, "film-club");
 
@@ -135,11 +130,11 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void requestForClubThatAlreadyHasAnOwnerIsRejected() throws Exception {
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         Club club = createClub("run-club", "Run Club");
         makeClubOwner(club, owner);
 
-        User user = createUser("Xena", "xena@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Xena", "xena@campus.com", RoleName.ROLE_USER);
         mockMvc.perform(post("/api/v1/club-admin-requests")
                         .header("Authorization", bearer(user))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -149,7 +144,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void duplicatePendingRequestIsRejected() throws Exception {
-        User user = createUser("Yan", "yan@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Yan", "yan@campus.com", RoleName.ROLE_USER);
         createClub("go-club", "Go Club");
 
         submitRequest(user, "go-club");
@@ -163,8 +158,8 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void alreadyReviewedRequestCannotBeReviewedAgain() throws Exception {
-        User user = createUser("Zed", "zed@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root3@campus.com", "password123",
+        User user = createUser("Zed", "zed@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root3@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         createClub("ski-club", "Ski Club");
         long requestId = submitRequest(user, "ski-club");
@@ -184,9 +179,9 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
      */
     @Test
     void approvingAStaleRequestCannotDeposeTheSittingOwner() throws Exception {
-        User first = createUser("Ada", "ada@campus.com", "password123", RoleName.ROLE_USER);
-        User second = createUser("Bo", "bo@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root5@campus.com", "password123",
+        User first = createUser("Ada", "ada@campus.com", RoleName.ROLE_USER);
+        User second = createUser("Bo", "bo@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root5@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         Club club = createClub("row-club", "Row Club");
 
@@ -205,7 +200,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void clubAdminCanManageOnlyTheirOwnClub() throws Exception {
-        User clubAdmin = createUser("Cam", "cam@campus.com", "password123", RoleName.ROLE_USER);
+        User clubAdmin = createUser("Cam", "cam@campus.com", RoleName.ROLE_USER);
         Club owned = createClub("own-club", "Own Club");
         makeClubOwner(owned, clubAdmin);
         createClub("other-club", "Other Club");
@@ -231,7 +226,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
 
         // Plain users cannot create events at all
-        User plain = createUser("Pat", "pat@campus.com", "password123", RoleName.ROLE_USER);
+        User plain = createUser("Pat", "pat@campus.com", RoleName.ROLE_USER);
         mockMvc.perform(post("/api/v1/events")
                         .header("Authorization", bearer(plain))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -239,7 +234,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden());
 
         // Admin bypasses club scope
-        User admin = createUser("Root", "root4@campus.com", "password123",
+        User admin = createUser("Root", "root4@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         mockMvc.perform(post("/api/v1/events")
                         .header("Authorization", bearer(admin))
@@ -254,7 +249,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
      */
     @Test
     void revokingAnAssignmentEndsAccessWithoutReissuingTheToken() throws Exception {
-        User clubAdmin = createUser("Rex", "rex@campus.com", "password123", RoleName.ROLE_USER);
+        User clubAdmin = createUser("Rex", "rex@campus.com", RoleName.ROLE_USER);
         Club club = createClub("dev-club", "Dev Club");
         ClubAdminAssignment assignment = makeClubAdmin(club, clubAdmin);
 
@@ -280,7 +275,7 @@ class ClubAdminRequestFlowIT extends AbstractIntegrationTest {
 
     @Test
     void clubUpdateIsOwnershipGuarded() throws Exception {
-        User clubAdmin = createUser("Gus", "gus@campus.com", "password123", RoleName.ROLE_USER);
+        User clubAdmin = createUser("Gus", "gus@campus.com", RoleName.ROLE_USER);
         Club owned = createClub("cook-club", "Cook Club");
         makeClubOwner(owned, clubAdmin);
         createClub("bake-club", "Bake Club");

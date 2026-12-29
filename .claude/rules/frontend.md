@@ -86,10 +86,10 @@ paths:
 - **`ApiError.message` is the raw response body**, so rendering it shows the
   user a line of JSON. Go through `parseApiError` (`app/lib/auth-errors.ts`).
   (BUG-045)
-- **Only a 401 or 403 from `/users/me` ends a session.** A 5xx or a failed
-  connection says nothing about the token, and deleting it on any error signed
-  people out during every deploy. `auth-context.tsx` retries with `loading`
-  true, or `ProtectedRoute` sends them home. (BUG-072)
+- **An unreachable server is not a sign-out.** A 5xx or a failed connection says
+  nothing about the session, and treating it as an answer signed people out
+  during every deploy. `lib/session.ts` retries for 45 seconds with the state
+  still `loading`, or `ProtectedRoute` sends them home. (BUG-072)
 - **A form that validates in JS needs `noValidate` on the `<form>`.** Without
   it a control with an invalid `type=email` or `type=url` value makes the
   browser block submission and show its own bubble — the submit handler never

@@ -32,7 +32,7 @@ class ClubAuditLogIT extends AbstractIntegrationTest {
     @Autowired private ClubAuditLogRepository auditLogRepository;
 
     private User createConfirmedUser(String name, String email) {
-        User user = createUser(name, email, "password123", RoleName.ROLE_USER);
+        User user = createUser(name, email, RoleName.ROLE_USER);
         user.setEmailVerified(true);
         return userRepository.save(user);
     }

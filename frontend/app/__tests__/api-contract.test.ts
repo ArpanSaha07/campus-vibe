@@ -15,6 +15,10 @@ import type {
   ApiPlannerReplyDone,
   ApiPlannerUsage,
   AuthResponse,
+  CodeVerificationResponse,
+  LoginCodeResponse,
+  RememberedAccount,
+  SessionResponse,
   ClubAdmin,
   ClubAdminRequest,
   ClubCreationRequest,
@@ -120,8 +124,31 @@ const myEventFields: Record<keyof ApiMyEvent, true> = {
   saved: true,
 };
 
+const loginCodeFields: Record<keyof LoginCodeResponse, true> = {
+  challengeId: true,
+  resendAfterSeconds: true,
+};
+
+const codeVerificationFields: Record<keyof CodeVerificationResponse, true> = {
+  status: true,
+  session: true,
+  signupToken: true,
+};
+
+const sessionFields: Record<keyof SessionResponse, true> = {
+  status: true,
+  session: true,
+  remembered: true,
+};
+
+const rememberedAccountFields: Record<keyof RememberedAccount, true> = {
+  name: true,
+  email: true,
+};
+
 const authResponseFields: Record<keyof AuthResponse, true> = {
   token: true,
+  expiresInSeconds: true,
   user: true,
 };
 
@@ -372,6 +399,10 @@ const MIRRORS: Record<string, Record<string, true>> = {
   UserDTO: userFields,
   MyEventDTO: myEventFields,
   AuthenticationResponse: authResponseFields,
+  LoginCodeResponse: loginCodeFields,
+  CodeVerificationResponse: codeVerificationFields,
+  SessionResponse: sessionFields,
+  RememberedAccountDTO: rememberedAccountFields,
   ClubAdminRequestDTO: clubAdminRequestFields,
   ClubCreationRequestDTO: clubCreationRequestFields,
   ClubAdminDTO: clubAdminFields,

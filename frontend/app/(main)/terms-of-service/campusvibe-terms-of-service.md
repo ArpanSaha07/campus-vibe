@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Last updated:** September 15, 2026
+**Last updated:** December 28, 2026
 
 Welcome to CampusVibe. These Terms of Service (“Terms”) govern your use of the CampusVibe website and related services.
 

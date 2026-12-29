@@ -1,6 +1,5 @@
 package com.campusvibe.bootstrap;
 
-import com.campusvibe.user.AuthProvider;
 import com.campusvibe.user.Role;
 import com.campusvibe.user.RoleName;
 import com.campusvibe.user.RoleRepository;
@@ -11,15 +10,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
-import java.util.Optional;
 
 /**
- * Gives one account {@code ROLE_ADMIN} at startup, so a system with no
+ * Gives one existing account {@code ROLE_ADMIN} at startup, so a system with no
  * administrators can acquire its first one.
  *
  * <p>Every administrative path in the application is behind
@@ -42,6 +39,10 @@ import java.util.Optional;
  * environment that has not asked for this gets a single skipped check at boot
  * and nothing else. Tests are unaffected for the same reason.
  *
+ * <p><strong>The account must already exist, and be a Google one.</strong>
+ * Platform admins may only sign in with Google (ADR-031), so an account created
+ * here could be one nobody is able to open.
+ *
  * <p><strong>It grants and never revokes.</strong> Removing {@code ROLE_ADMIN}
  * from accounts the variable no longer names would mean that editing one
  * environment variable — or losing it, or a typo in it — silently locks the
@@ -58,16 +59,13 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     private final BootstrapProperties properties;
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder;
 
     public AdminBootstrapRunner(BootstrapProperties properties,
                                 UserRepository userRepository,
-                                RoleRepository roleRepository,
-                                PasswordEncoder passwordEncoder) {
+                                RoleRepository roleRepository) {
         this.properties = properties;
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -80,22 +78,13 @@ public class AdminBootstrapRunner implements ApplicationRunner {
 
         String email = properties.email().trim().toLowerCase(Locale.ROOT);
 
-        Optional<User> existing = userRepository.findByEmail(email);
-        User admin = existing.orElse(null);
-
+        User admin = userRepository.findByEmail(email).orElse(null);
         if (admin == null) {
-            if (!properties.hasPassword()) {
-                // Deliberately a warning and a return rather than an exception.
-                // Refusing to start would take a working application down over
-                // a misconfigured convenience, and creating the account without
-                // a password would leave an ADMIN row that nothing can sign in
-                // to but that a later password-reset request could claim.
-                log.warn("Admin bootstrap: no account for [{}] and no password set, so nothing was done. "
-                        + "Either sign that address up first, or set APP_BOOTSTRAP_ADMIN_PASSWORD.", email);
-                return;
-            }
-            admin = createAccount(email);
-            log.info("Admin bootstrap: created account [{}]", email);
+            // A warning rather than an exception: refusing to start would take a
+            // working application down over a misconfigured convenience.
+            log.warn("Admin bootstrap: no account for [{}], so nothing was done. "
+                    + "Sign in once with Google as that address, then restart.", email);
+            return;
         }
 
         if (admin.hasRole(RoleName.ROLE_ADMIN)) {
@@ -114,29 +103,6 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         // full platform administration is exactly the kind of event that should
         // be answerable from a boot log months later.
         log.info("Admin bootstrap: granted ROLE_ADMIN to [{}]", email);
-    }
-
-    /**
-     * Creates the account, for the case where the address has never signed up.
-     *
-     * <p>Hashed with the same encoder the real sign-up path uses, so the
-     * resulting row is indistinguishable from one made through the product —
-     * anything else would be an account that only this code could produce and
-     * only this code would understand.
-     */
-    private User createAccount(String email) {
-        User user = new User();
-        user.setName("CampusVibe Admin");
-        user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(properties.password()));
-        user.setAuthProvider(AuthProvider.LOCAL);
-        // The address was supplied by whoever controls the environment, which
-        // is a stronger claim than a confirmation link proves.
-        user.setEmailVerified(true);
-        user.addRole(roleRepository.findByName(RoleName.ROLE_USER.name())
-                .orElseThrow(() -> new IllegalStateException(
-                        "ROLE_USER is missing; V7 should have created it")));
-        return userRepository.save(user);
     }
 
     private Role adminRole() {

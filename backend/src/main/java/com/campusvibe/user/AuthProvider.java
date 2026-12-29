@@ -1,7 +1,8 @@
 package com.campusvibe.user;
 
 /**
- * How an account was created, and therefore how it can be signed into.
+ * How an account was created. It does not limit how to sign in: Google and an
+ * emailed code both prove the address, so either opens the same account.
  *
  * <p>Stored as TEXT in {@code users.auth_provider} (V10) and constrained there,
  * so this enum and the database check constraint must be changed together.
@@ -13,8 +14,8 @@ package com.campusvibe.user;
  * split this out.
  */
 public enum AuthProvider {
-    /** Email and password. {@code users.password} holds a bcrypt hash. */
+    /** Joined with an emailed code, or with a password before ADR-031. */
     LOCAL,
-    /** Google Identity Services. {@code users.password} is NULL. */
+    /** Google Identity Services. */
     GOOGLE
 }

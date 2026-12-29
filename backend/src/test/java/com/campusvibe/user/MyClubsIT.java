@@ -61,7 +61,7 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void aNewUserFollowsNothing() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(get("/api/v1/users/me/clubs").header("Authorization", bearer(user)))
 				.andExpect(status().isOk())
@@ -70,7 +70,7 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void followedClubsComeBackAlphabeticallyWithTheirDetails() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		createClub("chess-club", "Chess Club");
 		createClub("art-society", "Art Society");
 		createClub("drama-troupe", "Drama Troupe");
@@ -90,7 +90,7 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void followingRaisesTheClubsFollowerCount() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
 		club.setFollowers(45); // as V6 seeds the real ones
 		clubRepository.save(club);
@@ -102,7 +102,7 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void followingTheSameClubTwiceIsANoOp() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		createClub("chess-club", "Chess Club");
 
 		follow(user, "chess-club");
@@ -116,7 +116,7 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void unfollowingRemovesTheClubAndItsCount() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		createClub("chess-club", "Chess Club");
 		createClub("art-society", "Art Society");
 
@@ -133,7 +133,7 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void unfollowingSomethingNotFollowedIsHarmless() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		createClub("chess-club", "Chess Club");
 
 		// Never followed, and seeded at zero — the count must not go negative.
@@ -146,7 +146,7 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void followingAnUnknownClubIs404() throws Exception {
-		User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
 		mockMvc.perform(post("/api/v1/users/me/followed-clubs")
 						.header("Authorization", bearer(user))
@@ -157,8 +157,8 @@ class MyClubsIT extends AbstractIntegrationTest {
 
 	@Test
 	void oneUsersFollowsAreInvisibleToAnother() throws Exception {
-		User uma = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-		User ben = createUser("Ben", "ben@campus.com", "password123", RoleName.ROLE_USER);
+		User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+		User ben = createUser("Ben", "ben@campus.com", RoleName.ROLE_USER);
 		createClub("chess-club", "Chess Club");
 
 		follow(uma, "chess-club");

@@ -9,9 +9,8 @@ package com.campusvibe.mail;
  * no SMTP host is configured, {@link SmtpMailSender} when one is — and the
  * choice is made by configuration, not by code that calls this.
  *
- * <p>Implementations must not throw for a delivery failure. A password-reset
- * request that returns 500 because a mail server is down tells the caller which
- * addresses exist, and leaves the user with no way forward. Log and move on.
+ * <p>Implementations must not throw for a delivery failure. Log and move on: the
+ * sign-in page tells someone whose code never arrives what to do next.
  */
 public interface MailSender {
 

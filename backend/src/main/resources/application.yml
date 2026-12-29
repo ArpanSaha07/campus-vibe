@@ -84,70 +84,60 @@ google:
 
 campusvibe.mail:
   from: ${MAIL_FROM:no-reply@campusvibe.local}
-  # Links in emails point at the FRONTEND, not the API — a reset link has to
-  # open a page a human can type into. Cannot be derived from the request: the
-  # request arrives from the frontend server, not the browser.
+  # Links in emails point at the FRONTEND, not the API. Cannot be derived from the
+  # request: it arrives from the frontend server, not the browser.
   app-base-url: ${APP_BASE_URL:http://localhost:3000}
-  reset-token-ttl: ${MAIL_RESET_TOKEN_TTL:1h}
-  verify-token-ttl: ${MAIL_VERIFY_TOKEN_TTL:24h}
 
 # NOTE: spring.mail.host is deliberately NOT declared here.
 #
-# Declaring it with an empty default (${MAIL_HOST:}) *sets* the property to an
-# empty string, which is not the same as leaving it unset: MailConfig's
-# @ConditionalOnProperty then matches and picks SmtpMailSender pointed at host
-# "", and Boot's mail health indicator tries to connect to it and reports the
-# whole application DOWN — /actuator/health answers 503 and the Docker
-# healthcheck never passes.
+# Unset or blank both mean off (MailConfig).
 #
 # To enable real delivery, set these as environment variables instead:
 #   SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD
-# Unset, the application uses LoggingMailSender and writes messages — links
-# included — to this log.
+# Off, the application uses LoggingMailSender and writes messages, sign-in codes
+# included, to this log.
 spring.mail.properties:
   mail.smtp.auth: true
   mail.smtp.starttls.enable: true
+  # JavaMail waits forever by default, and a code is sent while someone waits.
+  mail.smtp.connectiontimeout: 5000
+  mail.smtp.timeout: 5000
+  mail.smtp.writetimeout: 5000
 
 management.health.mail.enabled: false  # mail is optional; its outage is not ours
 
-campusvibe.auth:
-  # OFF by default. Turning it on refuses sign-in to a LOCAL account whose
-  # address has never been confirmed — a real barrier against throwaway
-  # addresses, at the cost of locking out anyone whose mail never arrives.
-  # A product decision, so it is a switch rather than a default.
-  require-verified-email: ${AUTH_REQUIRE_VERIFIED_EMAIL:false}
-  # OFF for now. Turning it on refuses accepting or declining a club admin
-  # invitation until the account has confirmed its address. That check is what
-  # stops someone who registered an invitee's address first from claiming the
-  # invitation, but confirmation mail is not reliably delivered yet, so real
-  # invitees were stuck. Turn it back on once it is. Ownership handovers are
-  # not affected by this switch and always require a confirmed address.
-  require-verified-email-for-invitations: ${AUTH_REQUIRE_VERIFIED_EMAIL_FOR_INVITATIONS:false}
+# Emailed sign-in codes and browser sessions. Every limit has a default in
+# AuthProperties; only what an environment has reason to change is here.
+campusvibe.auth.session:
+  # How long a browser stays signed in after it was last used (ADR-032).
+  ttl: ${AUTH_SESSION_TTL:90d}
+  cookie-secure: ${AUTH_SESSION_COOKIE_SECURE:true}
+
+campusvibe.auth.turnstile:
+  # Secret half of the Cloudflare Turnstile widget (ADR-031). Blank refuses
+  # sign-in by email rather than skipping the check. application-dev.yml supplies
+  # Cloudflare's public test key.
+  secret-key: ${TURNSTILE_SECRET_KEY:}
 
 # The first platform administrator. Every admin path is behind hasRole('ADMIN'),
 # including approving the club-admin requests that give a club its first owner,
 # so a system with no admin cannot acquire one through the product at all.
 #
 # OFF by default. Turning it on grants ROLE_ADMIN to the named account at
-# startup, creating the account first only if it does not exist and a password
-# is supplied. It never revokes: see AdminBootstrapRunner.
+# startup. The account must already exist, so sign in with Google first. It never
+# revokes: see AdminBootstrapRunner.
 campusvibe.bootstrap.admin:
   enabled: ${APP_BOOTSTRAP_ADMIN_ENABLED:false}
   email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
-  # Only used when the address has no account yet. Leave blank to promote an
-  # existing account, which is the normal case and the only one that works for
-  # a Google account -- it has no password to set.
-  password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
 
 campusvibe.auth.rate-limit:
-  # Bounds online password guessing, signup spam and enumeration through
-  # /email-status. In-memory and per instance — see AuthRateLimiter for what
+  # Bounds code requests, code guessing and signup spam. In-memory and per instance — see AuthRateLimiter for what
   # that costs and when it stops being enough.
   enabled: ${AUTH_RATE_LIMIT_ENABLED:true}
   ip-requests-per-window: ${AUTH_RATE_LIMIT_IP_REQUESTS:20}
   window: ${AUTH_RATE_LIMIT_WINDOW:1m}
-  max-failed-logins: ${AUTH_RATE_LIMIT_MAX_FAILED_LOGINS:5}
-  lockout-duration: ${AUTH_RATE_LIMIT_LOCKOUT:15m}
+  # Separate and larger: every page load of a signed-in person renews a session.
+  session-requests-per-window: ${AUTH_RATE_LIMIT_SESSION_REQUESTS:600}
   # Only true behind proxies that append to X-Forwarded-For (CloudFront or an
   # ALB, then Elastic Beanstalk's nginx). On a directly exposed app it lets a
   # caller forge an IP per request and bypass the limit.

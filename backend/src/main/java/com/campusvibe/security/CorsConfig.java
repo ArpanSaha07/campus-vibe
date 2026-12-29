@@ -33,6 +33,12 @@ public class CorsConfig {
         configuration.setAllowedHeaders(allowedHeaders);
         configuration.setExposedHeaders(expectedHeaders);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // The session cookie is set and read under here, and a browser only
+        // handles a cookie across origins when the server allows it (ADR-032).
+        // Nowhere else: every other endpoint uses the Authorization header.
+        CorsConfiguration withCookies = new CorsConfiguration(configuration);
+        withCookies.setAllowCredentials(true);
+        source.registerCorsConfiguration("/api/v1/auth/**", withCookies);
         source.registerCorsConfiguration("/api/**", configuration);
         return source;
     }

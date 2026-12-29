@@ -1,31 +1,63 @@
-import { apiFetch, setToken, clearToken } from "./api";
-import { Role, type AuthResponse, type User } from "@/app/types";
+import { apiFetch } from "./api";
+import { signedIn } from "./session";
+import {
+	Role,
+	type AuthResponse,
+	type CodeVerificationResponse,
+	type LoginCodeResponse,
+	type User,
+} from "@/app/types";
 
-export async function login(email: string, password: string): Promise<User> {
-	const res = await apiFetch<AuthResponse>(`/api/v1/auth/login`, {
+// Signing in (ADR-031). `credentials: "include"` on the calls that end in a
+// session, because without it the browser discards the cookie they answer with.
+
+/**
+ * Emails a 6-digit code. The answer is the same for every address, so nothing
+ * here can tell whether it has an account.
+ *
+ * @param turnstileToken null when Cloudflare gave none. The server decides
+ *                       whether that is acceptable.
+ */
+export async function requestCode(
+	email: string,
+	turnstileToken: string | null
+): Promise<LoginCodeResponse> {
+	return apiFetch<LoginCodeResponse>(`/api/v1/auth/code`, {
 		method: "POST",
-		body: JSON.stringify({ email, password }),
+		body: JSON.stringify({ email, turnstileToken }),
 	});
-	setToken(res.token);
-	return res.user;
 }
 
-export async function register(name: string, email: string, password: string): Promise<User> {
-	const res = await apiFetch<AuthResponse>(`/api/v1/auth/register`, {
+/** Signs in, or returns the token a new person needs to add their name. */
+export async function verifyCode(challengeId: string, code: string): Promise<string | null> {
+	const res = await apiFetch<CodeVerificationResponse>(`/api/v1/auth/code/verify`, {
 		method: "POST",
-		body: JSON.stringify({ name, email, password }),
+		body: JSON.stringify({ challengeId, code }),
+		credentials: "include",
 	});
-	setToken(res.token);
-	return res.user;
+	if (res.session) signedIn(res.session);
+	return res.signupToken;
 }
 
-export async function googleSignIn(idToken: string): Promise<User> {
-	const res = await apiFetch<AuthResponse>(`/api/v1/auth/google`, {
-		method: "POST",
-		body: JSON.stringify({ idToken }),
-	});
-	setToken(res.token);
-	return res.user;
+/** Creates the account and signs in. */
+export async function completeSignup(signupToken: string, name: string): Promise<void> {
+	signedIn(
+		await apiFetch<AuthResponse>(`/api/v1/auth/code/complete`, {
+			method: "POST",
+			body: JSON.stringify({ signupToken, name }),
+			credentials: "include",
+		})
+	);
+}
+
+export async function googleSignIn(idToken: string): Promise<void> {
+	signedIn(
+		await apiFetch<AuthResponse>(`/api/v1/auth/google`, {
+			method: "POST",
+			body: JSON.stringify({ idToken }),
+			credentials: "include",
+		})
+	);
 }
 
 export async function me(): Promise<User> {
@@ -49,66 +81,6 @@ export async function updateMyName(name: string): Promise<User> {
 		body: JSON.stringify({ name }),
 		auth: true,
 	});
-}
-
-/**
- * Asks for a password-reset link.
- *
- * Resolves the same way whether or not the address has an account — the backend
- * answers 204 either way, on purpose. Do not add error handling that would make
- * the two distinguishable to the user.
- */
-export async function requestPasswordReset(email: string): Promise<void> {
-	await apiFetch<void>(`/api/v1/auth/forgot-password`, {
-		method: "POST",
-		body: JSON.stringify({ email }),
-	});
-}
-
-/** Redeems a reset link and sets the new password. Throws if the link is dead. */
-export async function resetPassword(token: string, password: string): Promise<void> {
-	await apiFetch<void>(`/api/v1/auth/reset-password`, {
-		method: "POST",
-		body: JSON.stringify({ token, password }),
-	});
-}
-
-/** Redeems a confirmation link. Throws if the link is dead. */
-export async function verifyEmail(token: string): Promise<void> {
-	await apiFetch<void>(`/api/v1/auth/verify-email`, {
-		method: "POST",
-		body: JSON.stringify({ token }),
-	});
-}
-
-/** Re-sends the confirmation link to the signed-in user. */
-export async function resendVerification(): Promise<void> {
-	await apiFetch<void>(`/api/v1/auth/resend-verification`, {
-		method: "POST",
-		auth: true,
-	});
-}
-
-/** How an account signs in. Mirrors the backend `AuthProvider` enum. */
-export type AuthProvider = "LOCAL" | "GOOGLE";
-
-export interface EmailStatus {
-	exists: boolean;
-	provider: AuthProvider | null;
-}
-
-/**
- * Whether an address already has an account, and of which kind.
- *
- * Called by the signup form when the email field loses focus, so that someone
- * who first signed up with Google is told to continue with Google rather than
- * filling in a password and being refused at the end. Deliberately confirms
- * account existence — see AuthenticationService.emailStatus for the trade.
- */
-export async function checkEmailStatus(email: string): Promise<EmailStatus> {
-	return apiFetch<EmailStatus>(
-		`/api/v1/auth/email-status?email=${encodeURIComponent(email)}`
-	);
 }
 
 // Role helpers. Every authenticated user has ROLE_USER; visibility only —
@@ -136,8 +108,4 @@ export function isAdmin(user: User | null): boolean {
 /** A user with no elevated platform roles. */
 export function isRegularUser(user: User | null): boolean {
 	return hasRole(user, Role.USER) && !isAdmin(user);
-}
-
-export function logOut(): void {
-	clearToken();
 }

@@ -275,6 +275,7 @@ async function verifyFrontend() {
       // Set as _frontend.yml sets them, so the build is deterministic.
       NEXT_PUBLIC_API_URL: "http://localhost:8080",
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: "",
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "",
     },
   });
 }

@@ -11,6 +11,11 @@
 # DevDataSeeder cannot execute there.
 
 campusvibe:
+  auth:
+    turnstile:
+      # Cloudflare's published test secret, which always passes. Not a credential.
+      # Pairs with the test site key in docker-compose.yml.
+      secret-key: ${TURNSTILE_SECRET_KEY:1x0000000000000000000000000000000AA}
   seed:
     # Recreates the demo clubs that V6__insert_mock_clubs.sql used to insert
     # through Flyway — but through ClubService, so `embedding` is written on the

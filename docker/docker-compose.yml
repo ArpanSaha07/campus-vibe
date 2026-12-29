@@ -124,8 +124,7 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
 
       # Mail. Unset SPRING_MAIL_HOST means the backend logs messages instead of
-      # sending them, which is the normal local setup — reset and confirmation
-      # links appear in `docker compose logs backend`.
+      # sending them, which is the normal local setup — sign-in codes appear in `docker compose logs backend`.
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
@@ -135,24 +134,23 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
 
       # Grants ROLE_ADMIN to one existing account at startup. Off by default:
-      # with it enabled and an email set, sign up through the app first, then
+      # with it enabled and an email set, sign in with Google first, then
       # restart to be promoted. Never revokes — see AdminBootstrapRunner.
       APP_BOOTSTRAP_ADMIN_ENABLED: ${APP_BOOTSTRAP_ADMIN_ENABLED:-false}
       APP_BOOTSTRAP_ADMIN_EMAIL: ${APP_BOOTSTRAP_ADMIN_EMAIL:-}
-      APP_BOOTSTRAP_ADMIN_PASSWORD: ${APP_BOOTSTRAP_ADMIN_PASSWORD:-}
-      APP_BOOTSTRAP_ADMIN_NAME: ${APP_BOOTSTRAP_ADMIN_NAME:-Administrator}
 
       # Loads the demo clubs when the clubs table is empty. Set false for a
       # deliberately empty local database.
       DEV_SEED_ENABLED: ${DEV_SEED_ENABLED:-true}
 
-      AUTH_REQUIRE_VERIFIED_EMAIL: ${AUTH_REQUIRE_VERIFIED_EMAIL:-false}
-      AUTH_REQUIRE_VERIFIED_EMAIL_FOR_INVITATIONS: ${AUTH_REQUIRE_VERIFIED_EMAIL_FOR_INVITATIONS:-false}
+      # Cloudflare's published test secret unless docker/.env names a real one.
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-1x0000000000000000000000000000000AA}
+      AUTH_SESSION_TTL: ${AUTH_SESSION_TTL:-90d}
+      AUTH_SESSION_COOKIE_SECURE: ${AUTH_SESSION_COOKIE_SECURE:-true}
       AUTH_RATE_LIMIT_ENABLED: ${AUTH_RATE_LIMIT_ENABLED:-true}
       AUTH_RATE_LIMIT_IP_REQUESTS: ${AUTH_RATE_LIMIT_IP_REQUESTS:-20}
       AUTH_RATE_LIMIT_WINDOW: ${AUTH_RATE_LIMIT_WINDOW:-1m}
-      AUTH_RATE_LIMIT_MAX_FAILED_LOGINS: ${AUTH_RATE_LIMIT_MAX_FAILED_LOGINS:-5}
-      AUTH_RATE_LIMIT_LOCKOUT: ${AUTH_RATE_LIMIT_LOCKOUT:-15m}
+      AUTH_RATE_LIMIT_SESSION_REQUESTS: ${AUTH_RATE_LIMIT_SESSION_REQUESTS:-600}
       AUTH_RATE_LIMIT_TRUST_XFF: ${AUTH_RATE_LIMIT_TRUST_XFF:-false}
       AUTH_RATE_LIMIT_TRUSTED_PROXY_HOPS: ${AUTH_RATE_LIMIT_TRUSTED_PROXY_HOPS:-2}
 
@@ -222,6 +220,8 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
       NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+      # Cloudflare's published test site key: always passes, runs unseen.
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-1x00000000000000000000BB}
 
       # Where server-rendered pages reach the backend. NEXT_PUBLIC_API_URL is a
       # browser address: inside this container `localhost:8080` is the container

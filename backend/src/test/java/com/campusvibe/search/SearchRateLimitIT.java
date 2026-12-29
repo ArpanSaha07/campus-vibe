@@ -17,6 +17,7 @@ import org.testcontainers.utility.DockerImageName;
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -125,7 +126,7 @@ class SearchRateLimitIT {
         }
 
         // Auth must be unaffected: separate budget, separate reason.
-        mockMvc.perform(get("/api/v1/auth/email-status").param("email", "nobody@campus.com"))
+        mockMvc.perform(post("/api/v1/auth/session").header("Origin", "http://localhost:3000"))
                 .andExpect(status().isOk());
     }
 

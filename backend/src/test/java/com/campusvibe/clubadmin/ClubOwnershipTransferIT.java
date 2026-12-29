@@ -72,7 +72,7 @@ class ClubOwnershipTransferIT extends AbstractIntegrationTest {
     // --- fixtures -----------------------------------------------------------
 
     private User createConfirmedUser(String name, String email) {
-        User user = createUser(name, email, "password123", RoleName.ROLE_USER);
+        User user = createUser(name, email, RoleName.ROLE_USER);
         user.setEmailVerified(true);
         return userRepository.save(user);
     }
@@ -446,7 +446,7 @@ class ClubOwnershipTransferIT extends AbstractIntegrationTest {
         User sarah = createConfirmedUser("Sarah", "sarah@campus.com");
         // An admin row that never went through the invitation flow, which is
         // the only way an unconfirmed account can hold one.
-        User michael = createUser("Michael", "michael@campus.com", "password123", RoleName.ROLE_USER);
+        User michael = createUser("Michael", "michael@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, sarah);
         makeClubAdmin(club, michael);
         Long transferId = offer(club, sarah, michael, "CLUB_ADMIN");

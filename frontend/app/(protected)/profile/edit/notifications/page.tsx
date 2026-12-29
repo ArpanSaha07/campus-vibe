@@ -16,7 +16,7 @@ import type { NotificationPreferences } from "@/app/types";
  * Everything defaults on, which is the honest default for a service whose
  * whole point is telling you an event is happening — but every switch is
  * genuinely off-able, including the digest. There is deliberately no switch
- * here for password resets or email confirmations: those are transactional,
+ * here for sign-in codes: those are transactional,
  * you asked for each one, and a preference that could silence them would lock
  * people out of their own accounts.
  */
@@ -92,7 +92,7 @@ export default function NotificationsPage() {
     <div>
       <h2 className="font-display text-2xl font-bold text-ink-900">Email updates</h2>
       <p className="mt-1 text-ink-600">
-        Choose what lands in your inbox. Confirmations and password resets are not
+        Choose what lands in your inbox. Sign-in codes are not
         listed here — those only ever arrive because you asked for them.
       </p>
 

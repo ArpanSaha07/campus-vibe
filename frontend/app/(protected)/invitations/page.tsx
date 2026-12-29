@@ -50,13 +50,6 @@ export default function ClubInvitationsPage() {
         own account.
       </p>
 
-      {/* No confirm-your-address banner here. The backend rule it warned about
-          is behind `campusvibe.auth.require-verified-email-for-invitations`,
-          off while confirmation mail is not reliably delivered, so the warning
-          was stopping people in front of a button that now works. If the switch
-          goes back on, the refusal arrives as the accept call's own error, in
-          the card, with the backend's wording. */}
-
       <div className="mt-8">
         {!ready && (
           <p className="font-mono text-sm text-ink-600">Loading your invitations…</p>

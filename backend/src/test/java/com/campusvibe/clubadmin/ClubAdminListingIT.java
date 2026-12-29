@@ -28,9 +28,9 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void adminsListShowsOwnerFirstThenAdmins() throws Exception {
         Club club = createClub("robotics", "Robotics");
-        User owner = createUser("Sarah", "sarah@campus.com", "password123", RoleName.ROLE_USER);
-        User michael = createUser("Michael", "michael@campus.com", "password123", RoleName.ROLE_USER);
-        User emma = createUser("Emma", "emma@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Sarah", "sarah@campus.com", RoleName.ROLE_USER);
+        User michael = createUser("Michael", "michael@campus.com", RoleName.ROLE_USER);
+        User emma = createUser("Emma", "emma@campus.com", RoleName.ROLE_USER);
         makeClubAdmin(club, michael);
         makeClubAdmin(club, emma);
         makeClubOwner(club, owner);
@@ -52,8 +52,8 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void clubAdminMayReadTheAdminsList() throws Exception {
         Club club = createClub("chess", "Chess");
-        User owner = createUser("Owner", "o@campus.com", "password123", RoleName.ROLE_USER);
-        User helper = createUser("Helper", "h@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "o@campus.com", RoleName.ROLE_USER);
+        User helper = createUser("Helper", "h@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
         makeClubAdmin(club, helper);
 
@@ -66,9 +66,9 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void outsiderCannotReadTheAdminsList() throws Exception {
         Club club = createClub("fencing", "Fencing");
-        User owner = createUser("Owner", "o2@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "o2@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
-        User outsider = createUser("Nosy", "nosy@campus.com", "password123", RoleName.ROLE_USER);
+        User outsider = createUser("Nosy", "nosy@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(get("/api/v1/clubs/fencing/admins")
                         .header("Authorization", bearer(outsider)))
@@ -83,7 +83,7 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void anonymousCannotReadTheAdminsList() throws Exception {
         Club club = createClub("judo", "Judo");
-        User owner = createUser("Owner", "o3@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "o3@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         // 403 rather than 401: DelegatedAuthEntryPoint routes
@@ -96,9 +96,9 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void platformAdminMayReadAnyClubsAdmins() throws Exception {
         Club club = createClub("rowing", "Rowing");
-        User owner = createUser("Owner", "o4@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "o4@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
-        User platformAdmin = createUser("Root", "root@campus.com", "password123",
+        User platformAdmin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         mockMvc.perform(get("/api/v1/clubs/rowing/admins")
@@ -113,7 +113,7 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void managedClubReturnsTheCallersRole() throws Exception {
         Club club = createClub("robotics", "Robotics");
-        User owner = createUser("Sarah", "sarah@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Sarah", "sarah@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         mockMvc.perform(get("/api/v1/clubs/robotics/managed")
@@ -133,8 +133,8 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void aPlatformAdminMayLoadAnyClubWithANullRole() throws Exception {
         Club club = createClub("robotics", "Robotics");
-        User owner = createUser("Sarah", "sarah@campus.com", "password123", RoleName.ROLE_USER);
-        User platformAdmin = createUser("Root", "root@campus.com", "password123",
+        User owner = createUser("Sarah", "sarah@campus.com", RoleName.ROLE_USER);
+        User platformAdmin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         makeClubOwner(club, owner);
 
@@ -156,8 +156,8 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void managedClubIsRefusedToAnOutsider() throws Exception {
         Club club = createClub("robotics", "Robotics");
-        User owner = createUser("Sarah", "sarah@campus.com", "password123", RoleName.ROLE_USER);
-        User outsider = createUser("Nobody", "nobody@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Sarah", "sarah@campus.com", RoleName.ROLE_USER);
+        User outsider = createUser("Nobody", "nobody@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
 
         mockMvc.perform(get("/api/v1/clubs/robotics/managed")
@@ -175,7 +175,7 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
         Club owned = createClub("owned-club", "Owned Club");
         Club helped = createClub("helped-club", "Helped Club");
         createClub("unrelated-club", "Unrelated Club");
-        User user = createUser("Multi", "multi@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Multi", "multi@campus.com", RoleName.ROLE_USER);
         makeClubOwner(owned, user);
         makeClubAdmin(helped, user);
 
@@ -192,7 +192,7 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void managedClubsIsEmptyForAnOrdinaryMember() throws Exception {
         createClub("some-club", "Some Club");
-        User user = createUser("Plain", "plain@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Plain", "plain@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(get("/api/v1/users/me/managed-clubs")
                         .header("Authorization", bearer(user)))
@@ -223,8 +223,8 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void serviceRefusesASecondOwner() {
         Club club = createClub("sailing", "Sailing");
-        User first = createUser("First", "first@campus.com", "password123", RoleName.ROLE_USER);
-        User second = createUser("Second", "second@campus.com", "password123", RoleName.ROLE_USER);
+        User first = createUser("First", "first@campus.com", RoleName.ROLE_USER);
+        User second = createUser("Second", "second@campus.com", RoleName.ROLE_USER);
         clubAdminService.assignFirstOwner(club, first, null);
 
         RequestValidationException thrown = assertThrows(RequestValidationException.class,
@@ -245,9 +245,9 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void revokedAdminKeepsTheirHistoryAndCanBeReinstated() {
         Club club = createClub("hiking", "Hiking");
-        User owner = createUser("Owner", "o5@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "o5@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
-        User member = createUser("Member", "m@campus.com", "password123", RoleName.ROLE_USER);
+        User member = createUser("Member", "m@campus.com", RoleName.ROLE_USER);
         ClubAdminAssignment first = makeClubAdmin(club, member);
 
         first.revoke(owner.getId());
@@ -281,8 +281,8 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void databaseRefusesASecondActiveOwner() {
         Club club = createClub("sailing-db", "Sailing");
-        User first = createUser("First", "first-db@campus.com", "password123", RoleName.ROLE_USER);
-        User second = createUser("Second", "second-db@campus.com", "password123", RoleName.ROLE_USER);
+        User first = createUser("First", "first-db@campus.com", RoleName.ROLE_USER);
+        User second = createUser("Second", "second-db@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, first);
 
         assertThrows(DataIntegrityViolationException.class, () -> {
@@ -300,8 +300,8 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void databaseAllowsANewOwnerOnceTheOldRowIsRevoked() {
         Club club = createClub("rowing-db", "Rowing");
-        User outgoing = createUser("Out", "out-db@campus.com", "password123", RoleName.ROLE_USER);
-        User incoming = createUser("In", "in-db@campus.com", "password123", RoleName.ROLE_USER);
+        User outgoing = createUser("Out", "out-db@campus.com", RoleName.ROLE_USER);
+        User incoming = createUser("In", "in-db@campus.com", RoleName.ROLE_USER);
         ClubAdminAssignment previous = makeClubOwner(club, outgoing);
 
         previous.revoke(outgoing.getId());
@@ -321,9 +321,9 @@ class ClubAdminListingIT extends AbstractIntegrationTest {
     @Test
     void databaseRefusesTwoLiveAssignmentsForOneUser() {
         Club club = createClub("hiking-db", "Hiking");
-        User owner = createUser("Owner", "owner-db@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner-db@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
-        User member = createUser("Member", "member-db@campus.com", "password123", RoleName.ROLE_USER);
+        User member = createUser("Member", "member-db@campus.com", RoleName.ROLE_USER);
         makeClubAdmin(club, member);
 
         assertThrows(DataIntegrityViolationException.class, () -> {

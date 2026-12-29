@@ -49,7 +49,7 @@ class EventMediaIT extends AbstractIntegrationTest {
 
     private Managed eventWithOwner() {
         Club club = createClub("chess-club", "Chess Club");
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
         Event event = new Event();
         event.setTitle("Chess night");

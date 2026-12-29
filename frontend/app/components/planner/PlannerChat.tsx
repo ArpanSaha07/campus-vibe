@@ -105,7 +105,7 @@ export default function PlannerChat({
         <EmptyState
           title="Sign in to see this chat"
           body="Planner chats are saved to your account."
-          action={<Button onClick={() => openAuth("login", "Sign in to see your planner chats")}>Sign in</Button>}
+          action={<Button onClick={() => openAuth("Sign in to see your planner chats")}>Sign in</Button>}
         />
       </CenteredPane>
     );
@@ -147,7 +147,7 @@ export default function PlannerChat({
                   Sign in for suggestions built around your interests. Your message is kept.
                 </p>
                 <Button
-                  onClick={() => openAuth("login", "Sign in for suggestions built around your interests")}
+                  onClick={() => openAuth("Sign in for suggestions built around your interests")}
                   className="shrink-0"
                 >
                   Sign in

@@ -52,7 +52,7 @@ class ClubMediaIT extends AbstractIntegrationTest {
     @Autowired private MediaBucket mediaBucket;
 
     private User admin() {
-        return createUser("Root", "root@campus.com", "password123",
+        return createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
     }
 

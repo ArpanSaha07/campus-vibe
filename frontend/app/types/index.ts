@@ -378,7 +378,32 @@ export interface EventFormat {
 
 export interface AuthResponse {
   token: string;
+  expiresInSeconds: number;
   user: User;
+}
+
+export interface LoginCodeResponse {
+  challengeId: string;
+  resendAfterSeconds: number;
+}
+
+/** Exactly one of `session` and `signupToken` is set. */
+export interface CodeVerificationResponse {
+  status: "SIGNED_IN" | "NAME_REQUIRED";
+  session: AuthResponse | null;
+  signupToken: string | null;
+}
+
+/** Who *Continue as ...* would sign in. */
+export interface RememberedAccount {
+  name: string;
+  email: string;
+}
+
+export interface SessionResponse {
+  status: "SIGNED_IN" | "REMEMBERED" | "NONE";
+  session: AuthResponse | null;
+  remembered: RememberedAccount | null;
 }
 
 // Raw backend DTO shapes (com.campusvibe.event.EventDTO / club.ClubDTO).

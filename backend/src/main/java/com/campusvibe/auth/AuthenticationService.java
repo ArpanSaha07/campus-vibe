@@ -1,147 +1,127 @@
 package com.campusvibe.auth;
 
-import com.campusvibe.auth.token.AuthTokenPurpose;
-import com.campusvibe.auth.token.AuthTokenService;
+import com.campusvibe.auth.code.LoginCodeService;
+import com.campusvibe.auth.session.AuthSessionService;
+import com.campusvibe.auth.session.SignInMethod;
+import com.campusvibe.auth.turnstile.TurnstileVerifier;
 import com.campusvibe.exception.DuplicateResourceException;
-import com.campusvibe.exception.TooManyAttemptsException;
-import com.campusvibe.jwt.JWTUtil;
-import com.campusvibe.mail.AppMailProperties;
+import com.campusvibe.exception.RequestValidationException;
 import com.campusvibe.mail.MailSender;
-import com.campusvibe.security.ratelimit.AuthRateLimiter;
-import com.campusvibe.user.*;
+import com.campusvibe.user.AuthProvider;
+import com.campusvibe.user.Role;
+import com.campusvibe.user.RoleName;
+import com.campusvibe.user.RoleRepository;
+import com.campusvibe.user.User;
+import com.campusvibe.user.UserRepository;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
-import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.AuthenticationException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * The two ways in: Google, or a code sent by email (ADR-031).
+ *
+ * <p><b>Not {@code @Transactional}, on purpose.</b> Each step commits in the
+ * service that owns it. Sending mail must happen after the code is committed and
+ * without holding a database connection, and a refused code must keep its failed
+ * attempt, which an enclosing transaction would roll back.
+ */
 @Service
 public class AuthenticationService {
 
-    private final AuthenticationManager authenticationManager;
+    /** One message for wrong, expired, used and replaced codes. */
+    private static final String BAD_CODE = "That code is wrong or has expired. Check it, or send a new one.";
+
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final UserDTOMapper userDTOMapper;
-    private final JWTUtil jwtUtil;
     private final GoogleTokenVerifier googleTokenVerifier;
-    private final AuthRateLimiter rateLimiter;
-    private final AuthTokenService authTokenService;
+    private final TurnstileVerifier turnstile;
+    private final LoginCodeService codes;
+    private final AuthSessionService sessions;
+    private final AccessTokens accessTokens;
     private final MailSender mailSender;
-    private final AppMailProperties mailProperties;
-    private final boolean requireVerifiedEmail;
 
-    public AuthenticationService(AuthenticationManager authenticationManager,
-                                 UserRepository userRepository,
+    public AuthenticationService(UserRepository userRepository,
                                  RoleRepository roleRepository,
-                                 PasswordEncoder passwordEncoder,
-                                 UserDTOMapper userDTOMapper,
-                                 JWTUtil jwtUtil,
                                  GoogleTokenVerifier googleTokenVerifier,
-                                 AuthRateLimiter rateLimiter,
-                                 AuthTokenService authTokenService,
-                                 MailSender mailSender,
-                                 AppMailProperties mailProperties,
-                                 @Value("${campusvibe.auth.require-verified-email:false}")
-                                 boolean requireVerifiedEmail) {
-        this.authenticationManager = authenticationManager;
+                                 TurnstileVerifier turnstile,
+                                 LoginCodeService codes,
+                                 AuthSessionService sessions,
+                                 AccessTokens accessTokens,
+                                 MailSender mailSender) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.userDTOMapper = userDTOMapper;
-        this.jwtUtil = jwtUtil;
         this.googleTokenVerifier = googleTokenVerifier;
-        this.rateLimiter = rateLimiter;
-        this.authTokenService = authTokenService;
+        this.turnstile = turnstile;
+        this.codes = codes;
+        this.sessions = sessions;
+        this.accessTokens = accessTokens;
         this.mailSender = mailSender;
-        this.mailProperties = mailProperties;
-        this.requireVerifiedEmail = requireVerifiedEmail;
     }
 
-    public AuthenticationResponse login(AuthenticationRequest request) {
-        String email = normalise(request.email());
+    /** @param cookieSecret goes into the session cookie and nowhere else */
+    public record SignedIn(AuthenticationResponse response, String cookieSecret) {}
 
-        // Checked before authenticate(), so a locked account costs no bcrypt.
-        if (rateLimiter.isAccountLocked(email)) {
-            throw new TooManyAttemptsException(
-                    "Too many failed sign-in attempts. Try again later.",
-                    rateLimiter.lockoutSeconds());
-        }
-
-        Authentication authentication;
-        try {
-            authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(email, request.password())
-            );
-        } catch (AuthenticationException e) {
-            // Counted for an unknown address as well as a wrong password —
-            // see AuthRateLimiter.recordFailedLogin for why.
-            rateLimiter.recordFailedLogin(email);
-            throw e;
-        }
-
-        rateLimiter.recordSuccessfulLogin(email);
-        User principal = (User) authentication.getPrincipal();
-
-        // Off by default. Turning it on is a product decision, not a security
-        // one: it trades a real barrier against throwaway addresses for locking
-        // out anyone whose confirmation mail never arrives.
-        if (requireVerifiedEmail && !principal.isEmailVerified()) {
-            throw new EmailNotVerifiedException(
-                    "Confirm your email address before signing in. Check your inbox for the link.");
-        }
-
-        return respondWithToken(principal);
-    }
+    /** Exactly one of the two is set. */
+    public record Verified(SignedIn signedIn, String signupToken) {}
 
     /**
-     * Whether an address is already taken, and by which kind of account.
-     *
-     * <p>This deliberately confirms that an account exists — it is the one
-     * place in the system that does. The signup form asks as soon as the email
-     * field is complete, so that someone who first signed up with Google is
-     * told to continue with Google instead of discovering it by failing to
-     * register. The cost is account enumeration on this endpoint, which is the
-     * accepted trade; rate limiting is what bounds it.
+     * Mails a code. Says nothing about whether the address has an account: every
+     * address gets a code, so there is nothing to tell apart.
      */
-    @Transactional(readOnly = true)
-    public EmailStatusResponse emailStatus(String email) {
-        return userRepository.findByEmail(normalise(email))
-                .map(u -> new EmailStatusResponse(true, u.getAuthProvider().name()))
-                .orElseGet(() -> new EmailStatusResponse(false, null));
+    public LoginCodeResponse sendCode(String rawEmail, String turnstileToken) {
+        switch (turnstile.verify(turnstileToken)) {
+            case PASSED, UNAVAILABLE -> { }
+            case REFUSED -> throw new RequestValidationException(
+                    "We could not confirm you are human. Try again, or continue with Google.");
+            case MISCONFIGURED -> throw new SignInUnavailableException(
+                    "Sign-in by email is unavailable right now. Continue with Google instead.");
+        }
+
+        String email = normalise(rawEmail);
+        LoginCodeService.Issued issued = codes.issue(email);
+        // The code stays out of the subject: SmtpMailSender logs subjects.
+        mailSender.send(email, "Your CampusVibe code", """
+                Your CampusVibe code is:
+
+                %s
+
+                It works for %d minutes. If you asked for more than one, use the newest.
+
+                CampusVibe will never ask you for this code. Only enter it on the
+                CampusVibe website. If you did not ask for it, ignore this email.
+                """.formatted(issued.code(), codes.ttlMinutes()));
+        return new LoginCodeResponse(issued.id(), codes.resendAfterSeconds());
     }
 
-    @Transactional
-    public AuthenticationResponse register(RegisterRequest request) {
-        String email = normalise(request.email());
-        userRepository.findByEmail(email).ifPresent(existing -> {
-            // Provider-aware, because 'an account already exists' is a dead end
-            // for someone whose account is a Google one: there is no password
-            // they could remember and no reset that would help them.
-            throw new DuplicateResourceException(
-                    existing.getAuthProvider() == AuthProvider.GOOGLE
-                            ? "This email is already registered through Google. Continue with Google to sign in."
-                            : "An account with this email already exists");
-        });
-        User user = new User();
-        user.setName(request.name());
-        user.setEmail(email);
-        user.setPassword(passwordEncoder.encode(request.password()));
-        user.setAuthProvider(AuthProvider.LOCAL);
-        user.addRole(defaultRole());
-        userRepository.save(user);
-        sendVerificationEmail(user);
-        return respondWithToken(user);
+    /** Signs in whoever owns the address, or asks a new person for their name. */
+    public Verified verifyCode(UUID challengeId, String code) {
+        String email = codes.redeem(challengeId, code)
+                .orElseThrow(() -> new BadCredentialsException(BAD_CODE));
+
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            return new Verified(null, codes.openSignup(challengeId));
+        }
+        return new Verified(signInByCode(user), null);
     }
 
-    @Transactional
-    public AuthenticationResponse googleSignIn(GoogleSignInRequest request) {
-        GoogleIdToken.Payload payload = googleTokenVerifier.verify(request.idToken());
+    /** Creates the account. The first moment one exists for this address. */
+    public SignedIn completeSignup(String signupToken, String name) {
+        String email = codes.redeemSignup(signupToken)
+                .orElseThrow(() -> new BadCredentialsException(
+                        "This took too long. Enter your email again for a new code."));
+        // They may have joined through Google in another tab meanwhile.
+        User user = userRepository.findByEmail(email)
+                .orElseGet(() -> createUser(email, name.trim(), AuthProvider.LOCAL));
+        return signInByCode(user);
+    }
+
+    public SignedIn googleSignIn(String idToken) {
+        GoogleIdToken.Payload payload = googleTokenVerifier.verify(idToken);
         if (payload == null) {
             throw new BadCredentialsException("Invalid Google token");
         }
@@ -156,138 +136,54 @@ public class AuthenticationService {
 
         String email = normalise(payload.getEmail());
         String name = (String) payload.get("name");
-        User user = userRepository.findByEmail(email).orElseGet(() -> {
-            User u = new User();
-            u.setEmail(email);
-            u.setName(name != null ? name : email);
-            // No password, and none is invented: V10 made the column nullable
-            // precisely so this account can say it has none.
-            u.setAuthProvider(AuthProvider.GOOGLE);
-            // Google refuses to reach this line without a verified address -
-            // the email_verified check above guarantees it.
-            u.setEmailVerified(true);
-            u.addRole(defaultRole());
-            return userRepository.save(u);
-        });
-        return respondWithToken(user);
+        User user = userRepository.findByEmail(email)
+                .orElseGet(() -> createUser(email, name != null ? name : email, AuthProvider.GOOGLE));
+        return open(user, SignInMethod.GOOGLE);
     }
 
-    // --- password reset ---------------------------------------------------
-
-    /**
-     * Starts a password reset. Silent about everything.
-     *
-     * <p>Returns without signalling whether the address exists, whether it is a
-     * Google account, or whether mail actually went out. Unlike
-     * {@link #emailStatus}, there is no product reason for this endpoint to
-     * confirm an account — so it does not, and an attacker learns nothing by
-     * calling it.
-     *
-     * <p>A Google account gets no mail: it has no password to reset, and
-     * inventing one would turn a mailbox compromise into a way to convert a
-     * Google account into a password account.
-     */
-    @Transactional
-    public void requestPasswordReset(String rawEmail) {
-        String email = normalise(rawEmail);
-        userRepository.findByEmail(email)
-                .filter(u -> u.getAuthProvider() == AuthProvider.LOCAL)
-                .ifPresent(user -> {
-                    String token = authTokenService.issue(
-                            user.getId(), AuthTokenPurpose.PASSWORD_RESET, mailProperties.resetTokenTtl());
-                    mailSender.send(user.getEmail(), "Reset your CampusVibe password", """
-                            Hi %s,
-
-                            Someone asked to reset the password for this CampusVibe account.
-                            Open the link below to choose a new one. It expires in %d minutes
-                            and can only be used once.
-
-                            %s/?auth=reset-password&token=%s
-
-                            If this was not you, nothing has changed and you can ignore this email.
-                            """.formatted(user.getName(), mailProperties.resetTokenTtl().toMinutes(),
-                            mailProperties.appBaseUrl(), token));
-                });
+    private SignedIn signInByCode(User user) {
+        // Only someone who has just read this inbox gets this far, so saying the
+        // account is an administrator's tells a stranger nothing.
+        if (user.hasRole(RoleName.ROLE_ADMIN)) {
+            throw new AdminMustUseGoogleException();
+        }
+        return open(user, SignInMethod.EMAIL_CODE);
     }
 
-    /**
-     * Completes a reset. The token proves inbox control, so it stands in for
-     * the old password.
-     *
-     * <p>Every outstanding reset token for the user dies with the redemption,
-     * and the failure counter is cleared — someone who has just proven control
-     * of the inbox should not stay locked out by the guesses that led them
-     * here.
-     */
-    @Transactional
-    public void resetPassword(String rawToken, String newPassword) {
-        Long userId = authTokenService.redeem(rawToken, AuthTokenPurpose.PASSWORD_RESET)
-                .orElseThrow(() -> new BadCredentialsException(
-                        "This reset link is invalid or has expired. Request a new one."));
-
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new BadCredentialsException(
-                        "This reset link is invalid or has expired. Request a new one."));
-
-        user.setPassword(passwordEncoder.encode(newPassword));
-        // Redeeming a mailed link is itself proof of the address.
-        user.setEmailVerified(true);
-        userRepository.save(user);
-        rateLimiter.recordSuccessfulLogin(user.getEmail());
-    }
-
-    // --- email verification -----------------------------------------------
-
-    /** Issues a verification token and mails the link. No-op if already verified. */
-    @Transactional
-    public void sendVerificationEmail(User user) {
-        if (user.isEmailVerified()) return;
-        String token = authTokenService.issue(
-                user.getId(), AuthTokenPurpose.EMAIL_VERIFICATION, mailProperties.verifyTokenTtl());
-        mailSender.send(user.getEmail(), "Confirm your CampusVibe email", """
-                Hi %s,
-
-                Confirm this address to finish setting up your CampusVibe account.
-                The link expires in %d hours.
-
-                %s/?auth=verify-email&token=%s
-
-                If you did not create an account, you can ignore this email.
-                """.formatted(user.getName(), mailProperties.verifyTokenTtl().toHours(),
-                mailProperties.appBaseUrl(), token));
-    }
-
-    @Transactional
-    public void verifyEmail(String rawToken) {
-        Long userId = authTokenService.redeem(rawToken, AuthTokenPurpose.EMAIL_VERIFICATION)
-                .orElseThrow(() -> new BadCredentialsException(
-                        "This confirmation link is invalid or has expired. Request a new one."));
-
-        userRepository.findById(userId).ifPresent(user -> {
+    private SignedIn open(User user, SignInMethod method) {
+        // Both ways in prove the address. This confirms accounts made before
+        // that was true.
+        if (!user.isEmailVerified()) {
             user.setEmailVerified(true);
-            userRepository.save(user);
-        });
+            user = userRepository.save(user);
+        }
+        AuthSessionService.Opened opened = sessions.open(user, method);
+        return new SignedIn(accessTokens.issueFor(opened.session()), opened.secret());
     }
 
-    /** Re-sends to the signed-in user. Requires a session, so it cannot be used to spam a stranger. */
-    @Transactional
-    public void resendVerification(User user) {
-        sendVerificationEmail(user);
+    private User createUser(String email, String name, AuthProvider provider) {
+        User user = new User();
+        user.setEmail(email);
+        user.setName(name);
+        user.setAuthProvider(provider);
+        user.setEmailVerified(true);
+        user.addRole(defaultRole());
+        try {
+            return userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
+            // Two sign-ins for one new address at once, and the other one won.
+            // Not recovered here: the persistence context is unusable after a
+            // failed insert.
+            throw new DuplicateResourceException("Your account was just created. Please sign in again.");
+        }
     }
 
     /**
      * Emails are matched case-insensitively, so they are stored and looked up in
-     * one form. Without this, Ada@x.com and ada@x.com are two accounts, and the
-     * signup collision check misses half of them.
+     * one form. Without this, Ada@x.com and ada@x.com are two accounts.
      */
     private static String normalise(String email) {
-        return email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
-    }
-
-    private AuthenticationResponse respondWithToken(User user) {
-        UserDTO dto = userDTOMapper.apply(user);
-        String token = jwtUtil.issueToken(user.getId(), user.getEmail(), user.getRoleNames());
-        return new AuthenticationResponse(token, dto);
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private Role defaultRole() {

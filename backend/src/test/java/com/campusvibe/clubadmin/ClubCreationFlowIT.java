@@ -43,7 +43,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void adminCreatingAClubBecomesItsOwnerAndCanManageItImmediately() throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         mockMvc.perform(post("/api/v1/clubs")
@@ -73,7 +73,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void anOrdinaryUserCannotCreateAClubDirectly() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(post("/api/v1/clubs")
                         .header("Authorization", bearer(user))
@@ -89,8 +89,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void aProposalCreatesNoClubUntilItIsApproved() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         String response = mockMvc.perform(post("/api/v1/club-creation-requests")
@@ -129,8 +129,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void rejectingAProposalCreatesNothing() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         String response = mockMvc.perform(post("/api/v1/club-creation-requests")
@@ -153,8 +153,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void aSecondPendingProposalForTheSameSlugIsRefused() throws Exception {
-        User first = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User second = createUser("Ada", "ada@campus.com", "password123", RoleName.ROLE_USER);
+        User first = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User second = createUser("Ada", "ada@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(post("/api/v1/club-creation-requests")
                         .header("Authorization", bearer(first))
@@ -176,8 +176,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void approvingAProposalWhoseSlugWasTakenMeanwhileFailsWithAMessage() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         String response = mockMvc.perform(post("/api/v1/club-creation-requests")
@@ -207,7 +207,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void theProposalQueueIsAdminOnly() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(get("/api/v1/club-creation-requests?status=PENDING")
                         .header("Authorization", bearer(user)))
@@ -225,8 +225,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void onlyAPlatformAdminCanWriteAClubsOfficialEmail() throws Exception {
-        User owner = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User owner = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         makeClubOwner(createClub("robotics", "Robotics"), owner);
 
@@ -249,7 +249,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void settingAnOfficialEmailNeverMarksItVerified() throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         createClub("robotics", "Robotics");
 
@@ -275,9 +275,9 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void aClubBornWithAnOwnerCannotBeClaimed() throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(post("/api/v1/clubs")
                         .header("Authorization", bearer(admin))
@@ -296,8 +296,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void aProposalCarriesItsTaxonomyOntoTheCreatedClub() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         String categorySlug = jdbcTemplate.queryForObject(
@@ -336,8 +336,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void aProposalCarriesItsContactLinksOntoTheCreatedClub() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         // The Instagram field takes a handle and the server builds the URL, so
@@ -385,7 +385,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
      */
     @Test
     void aProposalCannotCarryAHostileLink() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 
         mockMvc.perform(post("/api/v1/club-creation-requests")
                         .header("Authorization", bearer(user))
@@ -409,7 +409,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
      */
     @Test
     void aClubUpdateCannotCarryAHostileLink() throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         mockMvc.perform(post("/api/v1/clubs")
@@ -435,7 +435,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void anAdminCanPromoteAClubToFeaturedWhenCreatingIt() throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         mockMvc.perform(post("/api/v1/clubs")
@@ -458,7 +458,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void anAdminCreatingAClubSeedsItsOfficialEmail() throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         // Mixed case on purpose: stored lowercased, so an admin later re-setting
@@ -483,8 +483,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void anApprovedProposalCarriesItsContactEmailOntoTheClubAsTheOfficialOne() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         String response = mockMvc.perform(post("/api/v1/club-creation-requests")
@@ -515,7 +515,7 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void aClubCreatedWithNoContactEmailHasNoOfficialEmail() throws Exception {
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         mockMvc.perform(post("/api/v1/clubs")
@@ -540,8 +540,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
      */
     @Test
     void aClubOwnerStillCannotChangeTheSeededOfficialEmail() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         String response = mockMvc.perform(post("/api/v1/club-creation-requests")
@@ -574,8 +574,8 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
 
     @Test
     void aProposalWithNoContactLinksIsUnchangedFromBefore() throws Exception {
-        User user = createUser("Uma", "uma@campus.com", "password123", RoleName.ROLE_USER);
-        User admin = createUser("Root", "root@campus.com", "password123",
+        User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
                 RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
 
         String response = mockMvc.perform(post("/api/v1/club-creation-requests")

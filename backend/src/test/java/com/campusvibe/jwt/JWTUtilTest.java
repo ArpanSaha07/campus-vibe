@@ -13,12 +13,15 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class JWTUtilTest {
 
     private static final String SECRET = "test-secret-0123456789-0123456789-0123456789-0123456789";
+
+    private static final UUID SESSION = UUID.randomUUID();
 
     private JWTUtil jwtUtil;
 
@@ -29,7 +32,7 @@ class JWTUtilTest {
 
     @Test
     void tokenCarriesIdentityAndRolesOnly() {
-        String token = jwtUtil.issueToken(42L, "user@campus.com", List.of("ROLE_USER", "ROLE_ADMIN"));
+        String token = jwtUtil.issueToken(42L, "user@campus.com", List.of("ROLE_USER", "ROLE_ADMIN"), SESSION);
 
         assertEquals("42", jwtUtil.getSubject(token));
         assertEquals("user@campus.com", jwtUtil.getEmail(token));
@@ -38,7 +41,7 @@ class JWTUtilTest {
 
     @Test
     void tokenIsValidForItsSubject() {
-        String token = jwtUtil.issueToken(7L, "a@b.com", List.of("ROLE_USER"));
+        String token = jwtUtil.issueToken(7L, "a@b.com", List.of("ROLE_USER"), SESSION);
 
         assertTrue(jwtUtil.isTokenValid(token, "7"));
         assertFalse(jwtUtil.isTokenValid(token, "8"));
@@ -46,7 +49,7 @@ class JWTUtilTest {
 
     @Test
     void tamperedTokenIsRejected() {
-        String token = jwtUtil.issueToken(7L, "a@b.com", List.of("ROLE_USER"));
+        String token = jwtUtil.issueToken(7L, "a@b.com", List.of("ROLE_USER"), SESSION);
         String tampered = token.substring(0, token.length() - 4) + "AAAA";
 
         assertFalse(jwtUtil.isTokenValid(tampered, "7"));
@@ -55,7 +58,7 @@ class JWTUtilTest {
     @Test
     void tokenSignedWithDifferentSecretIsRejected() {
         JWTUtil other = new JWTUtil("other-secret-9876543210-9876543210-9876543210-987654", "campusvibe");
-        String foreign = other.issueToken(7L, "a@b.com", List.of("ROLE_ADMIN"));
+        String foreign = other.issueToken(7L, "a@b.com", List.of("ROLE_ADMIN"), SESSION);
 
         assertFalse(jwtUtil.isTokenValid(foreign, "7"));
     }
@@ -63,7 +66,7 @@ class JWTUtilTest {
     @Test
     void tokenFromDifferentIssuerIsRejected() {
         JWTUtil other = new JWTUtil(SECRET, "someone-else");
-        String foreign = other.issueToken(7L, "a@b.com", List.of("ROLE_USER"));
+        String foreign = other.issueToken(7L, "a@b.com", List.of("ROLE_USER"), SESSION);
 
         assertFalse(jwtUtil.isTokenValid(foreign, "7"));
     }
@@ -86,22 +89,21 @@ class JWTUtilTest {
     @ParameterizedTest
     @ValueSource(ints = {32, 48, 64})
     void alwaysSignsWithHs256WhateverTheSecretLength(int length) {
-        String token = new JWTUtil("k".repeat(length), "campusvibe").issueToken(7L, "a@b.com", List.of("ROLE_USER"));
+        String token = new JWTUtil("k".repeat(length), "campusvibe").issueToken(7L, "a@b.com", List.of("ROLE_USER"), SESSION);
 
         assertEquals("{\"alg\":\"HS256\"}",
                 new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]), StandardCharsets.UTF_8));
     }
 
     /**
-     * Tokens live 15 days, so a library upgrade must still read the ones already
-     * in browsers. Built with the JDK alone, in the exact shape jjwt 0.11.5 wrote,
-     * so the library under test cannot agree with itself.
+     * Built with the JDK alone, so the library under test cannot agree with
+     * itself, and an upgrade that changes the format shows here.
      */
     @ParameterizedTest
     @ValueSource(ints = {32, 48, 64})
-    void readsTokenIssuedBeforeTheUpgrade(int length) throws Exception {
+    void readsATokenItDidNotWrite(int length) throws Exception {
         String secret = "k".repeat(length);
-        String token = handMadeToken(secret, "HS256", Instant.now().plusSeconds(3600));
+        String token = handMadeToken(secret, "HS256", Instant.now().plusSeconds(3600), true);
         JWTUtil util = new JWTUtil(secret, "campusvibe");
 
         assertTrue(util.isTokenValid(token, "7"));
@@ -111,7 +113,7 @@ class JWTUtilTest {
 
     @Test
     void expiredTokenIsRejected() throws Exception {
-        String token = handMadeToken(SECRET, "HS256", Instant.now().minusSeconds(60));
+        String token = handMadeToken(SECRET, "HS256", Instant.now().minusSeconds(60), true);
 
         assertThrows(ExpiredJwtException.class, () -> jwtUtil.getSubject(token));
         assertFalse(jwtUtil.isTokenValid(token, "7"));
@@ -119,18 +121,27 @@ class JWTUtilTest {
 
     @Test
     void unsignedTokenIsRejected() throws Exception {
-        String signed = handMadeToken(SECRET, "none", Instant.now().plusSeconds(3600));
+        String signed = handMadeToken(SECRET, "none", Instant.now().plusSeconds(3600), true);
         String unsigned = signed.substring(0, signed.lastIndexOf('.') + 1);
 
         assertFalse(jwtUtil.isTokenValid(signed, "7"));
         assertFalse(jwtUtil.isTokenValid(unsigned, "7"));
     }
 
-    private static String handMadeToken(String secret, String alg, Instant expires) throws Exception {
+    /** How everyone is signed out once when ADR-032 ships. */
+    @Test
+    void tokenFromBeforeSessionsExistedIsRejected() throws Exception {
+        String old = handMadeToken(SECRET, "HS256", Instant.now().plusSeconds(3600), false);
+
+        assertFalse(jwtUtil.isTokenValid(old, "7"));
+    }
+
+    private static String handMadeToken(String secret, String alg, Instant expires, boolean withSession) throws Exception {
         long exp = expires.getEpochSecond();
         String content = base64Url("{\"alg\":\"%s\"}".formatted(alg)) + "." + base64Url(
                 "{\"email\":\"a@b.com\",\"roles\":[\"ROLE_ADMIN\",\"ROLE_USER\"],\"sub\":\"7\",\"iss\":\"campusvibe\",\"iat\":"
-                        + (exp - 7200) + ",\"exp\":" + exp + "}");
+                        + (exp - 7200) + ",\"exp\":" + exp
+                        + (withSession ? ",\"sid\":\"" + SESSION + "\"" : "") + "}");
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
         return content + "." + base64Url(mac.doFinal(content.getBytes(StandardCharsets.UTF_8)));

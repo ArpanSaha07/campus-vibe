@@ -41,7 +41,7 @@ class EventCreateIT extends AbstractIntegrationTest {
 
     private User owner() {
         Club club = createClub("chess-club", "Chess Club");
-        User owner = createUser("Owner", "owner@campus.com", "password123", RoleName.ROLE_USER);
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
         makeClubOwner(club, owner);
         return owner;
     }

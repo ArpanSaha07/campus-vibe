@@ -33,20 +33,12 @@ public class User implements UserDetails {
 	@Column(nullable = false, unique = true)
 	private String email;
 
-	// Nullable since V10: a Google account has no password. Every read of this
-	// field must cope with null — EmailPasswordAuthenticationProvider is the one
-	// that matters, and it rejects rather than calling matches() on null.
-	@Column
-	private String password;
-
 	@Enumerated(EnumType.STRING)
 	@Column(name = "auth_provider", nullable = false)
 	private AuthProvider authProvider = AuthProvider.LOCAL;
 
-	// Whether the address has been proven. GOOGLE accounts are true on creation
-	// (googleSignIn refuses a token whose email_verified claim is not set);
-	// LOCAL accounts start false and are flipped by redeeming a mailed token.
-	// Only enforced at login when campusvibe.auth.require-verified-email is on.
+	// Whether the address has been proven. Every sign-in now proves it, so false
+	// only survives on an account made before ADR-031 that has not been used since.
 	@Column(name = "email_verified", nullable = false)
 	private boolean emailVerified = false;
 
@@ -159,6 +151,12 @@ public class User implements UserDetails {
 		return roles.stream()
 				.map(role -> new SimpleGrantedAuthority(role.getName()))
 				.toList();
+	}
+
+	/** Always null: nobody has a password (ADR-031). UserDetails requires the method. */
+	@Override
+	public String getPassword() {
+		return null;
 	}
 
 	@Override

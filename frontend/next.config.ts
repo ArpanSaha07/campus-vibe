@@ -26,12 +26,11 @@ const apiOrigin = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 /**
  * Content-Security-Policy, and the security headers that pair with it.
  *
- * Defence in depth for the fact that the JWT is readable by page scripts
- * ([BUG-003]). CSP does not fix that — only moving the token to an httpOnly
- * cookie does — but it narrows what an injected script can do and where it can
- * send anything it steals.
+ * Defence in depth. The lasting credential is an httpOnly cookie that no script
+ * can read (ADR-032), but an injected script could still act as the person while
+ * the page is open. This narrows what it can do and where it can send anything.
  *
- * Two entries are load-bearing and must not be removed casually:
+ * Three entries are load-bearing and must not be removed casually:
  *
  *   script-src  https://accounts.google.com — Google Identity Services is
  *               loaded from there at runtime by GoogleProvider and
@@ -39,6 +38,8 @@ const apiOrigin = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
  *               rendering, with only a CSP violation in the console to say why.
  *   frame-src   https://accounts.google.com — GIS renders its button and its
  *               consent flow in an iframe.
+ *   both        https://challenges.cloudflare.com — Turnstile, the bot check on
+ *               emailed sign-in codes. Drop it and every code request is refused.
  *
  * `'unsafe-inline'` on script-src is a real weakening and is deliberate: Next
  * inlines bootstrap and flight-data scripts, and removing it needs per-request
@@ -59,7 +60,7 @@ const csp = [
   "object-src 'none'",
   "frame-ancestors 'none'",
   "form-action 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://accounts.google.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://accounts.google.com https://challenges.cloudflare.com`,
   "style-src 'self' 'unsafe-inline'",
   // Uploaded club images are same-origin: they come through the /media rewrite
   // below rather than from the API host directly, so 'self' covers them and
@@ -67,7 +68,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' ${apiOrigin} https://accounts.google.com`,
-  "frame-src https://accounts.google.com",
+  "frame-src https://accounts.google.com https://challenges.cloudflare.com",
 ].join("; ");
 
 const nextConfig: NextConfig = {

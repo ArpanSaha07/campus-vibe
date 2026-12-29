@@ -11,16 +11,15 @@ import java.time.Duration;
  * dev and production; only the source of the values differs.
  *
  * @param enabled            master switch. Off in the test profile, where a
- *                           suite that hammers /login would otherwise lock
- *                           itself out and fail for the wrong reason.
+ *                           suite that signs in repeatedly would otherwise throttle
+ *                           itself and fail for the wrong reason.
  * @param ipRequestsPerWindow requests one client IP may make to the auth
  *                           endpoints in a window
  * @param window             the window those requests are counted over
- * @param maxFailedLogins    consecutive failed password attempts against one
- *                           address before it is locked
- * @param lockoutDuration    how long that lock lasts. Deliberately finite:
- *                           a permanent lock hands an attacker a way to deny a
- *                           known user their account by failing on purpose.
+ * @param sessionRequestsPerWindow the separate, larger budget for the session
+ *                           endpoints. Every page load and every quarter hour
+ *                           of use renews a session, and a whole campus network
+ *                           can share one address.
  * @param trustForwardedHeader whether to read the client IP from
  *                           X-Forwarded-For. **Default false.** True only when
  *                           the app genuinely sits behind a proxy that sets it
@@ -39,16 +38,14 @@ public record RateLimitProperties(
         boolean enabled,
         int ipRequestsPerWindow,
         Duration window,
-        int maxFailedLogins,
-        Duration lockoutDuration,
+        int sessionRequestsPerWindow,
         boolean trustForwardedHeader,
         int trustedProxyHops
 ) {
     public RateLimitProperties {
         if (ipRequestsPerWindow <= 0) ipRequestsPerWindow = 20;
         if (window == null) window = Duration.ofMinutes(1);
-        if (maxFailedLogins <= 0) maxFailedLogins = 5;
-        if (lockoutDuration == null) lockoutDuration = Duration.ofMinutes(15);
+        if (sessionRequestsPerWindow <= 0) sessionRequestsPerWindow = 600;
         if (trustedProxyHops <= 0) trustedProxyHops = 2;
     }
 }

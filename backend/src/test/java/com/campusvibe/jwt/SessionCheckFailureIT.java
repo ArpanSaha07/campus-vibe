@@ -39,7 +39,7 @@ class SessionCheckFailureIT extends AbstractIntegrationTest {
 
     @Test
     void databaseFailureWhileCheckingTheTokenIsA500() throws Exception {
-        User user = createUser("Alice", "alice@campus.com", "password123", RoleName.ROLE_USER);
+        User user = createUser("Alice", "alice@campus.com", RoleName.ROLE_USER);
         String bearer = bearer(user);
         doThrow(new DataAccessResourceFailureException("connection refused to db-host"))
                 .when(users).findById(any());

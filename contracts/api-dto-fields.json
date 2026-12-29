@@ -39,7 +39,15 @@
 
   "MyEventDTO": ["event", "going", "saved"],
 
-  "AuthenticationResponse": ["token", "user"],
+  "AuthenticationResponse": ["token", "expiresInSeconds", "user"],
+
+  "LoginCodeResponse": ["challengeId", "resendAfterSeconds"],
+
+  "CodeVerificationResponse": ["status", "session", "signupToken"],
+
+  "SessionResponse": ["status", "session", "remembered"],
+
+  "RememberedAccountDTO": ["name", "email"],
 
   "ClubAdminRequestDTO": [
     "id", "userId", "userName", "userEmail", "clubId", "clubName", "message",

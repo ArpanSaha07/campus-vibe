@@ -1,7 +1,9 @@
 package com.campusvibe.exception;
 
 import com.campusvibe.ai.AiServiceUnavailableException;
+import com.campusvibe.auth.AdminMustUseGoogleException;
 import com.campusvibe.auth.EmailNotVerifiedException;
+import com.campusvibe.auth.SignInUnavailableException;
 import com.campusvibe.common.Logs;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -14,7 +16,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -107,20 +108,6 @@ public class DefaultExceptionHandler {
         return new ResponseEntity<>(apiError, HttpStatus.FORBIDDEN);
     }
 
-    // Likewise fixed: saying "no such user" here would confirm which addresses
-    // have accounts, which is the whole point of answering "Invalid credentials".
-    @ExceptionHandler(UsernameNotFoundException.class)
-    public ResponseEntity<ApiError> handleUsernameNotFound(HttpServletRequest request) {
-        ApiError apiError = new ApiError(
-                request.getRequestURI(),
-                "Invalid credentials",
-                HttpStatus.UNAUTHORIZED.value(),
-                LocalDateTime.now()
-        );
-
-        return new ResponseEntity<>(apiError, HttpStatus.UNAUTHORIZED);
-    }
-
     @ExceptionHandler(DuplicateResourceException.class)
     public ResponseEntity<ApiError> handleDuplicateResource(DuplicateResourceException e,
                                                             HttpServletRequest request) {
@@ -203,8 +190,30 @@ public class DefaultExceptionHandler {
         return new ResponseEntity<>(apiError, HttpStatus.CONTENT_TOO_LARGE);
     }
 
-    // Right password, unconfirmed address. 403 rather than 401 so the client
-    // does not tell the user their password is wrong when it is not.
+    @ExceptionHandler(AdminMustUseGoogleException.class)
+    public ResponseEntity<ApiError> handleAdminMustUseGoogle(AdminMustUseGoogleException e,
+                                                             HttpServletRequest request) {
+        return json(HttpStatus.FORBIDDEN, new ApiError(
+                request.getRequestURI(),
+                e.getMessage(),
+                HttpStatus.FORBIDDEN.value(),
+                LocalDateTime.now()
+        ));
+    }
+
+    @ExceptionHandler(SignInUnavailableException.class)
+    public ResponseEntity<ApiError> handleSignInUnavailable(SignInUnavailableException e,
+                                                            HttpServletRequest request) {
+        return json(HttpStatus.SERVICE_UNAVAILABLE, new ApiError(
+                request.getRequestURI(),
+                e.getMessage(),
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                LocalDateTime.now()
+        ));
+    }
+
+    // Signed in, but the address was never proven. 403 with its own message,
+    // because the person can act on it.
     @ExceptionHandler(EmailNotVerifiedException.class)
     public ResponseEntity<ApiError> handleEmailNotVerified(EmailNotVerifiedException e,
                                                            HttpServletRequest request) {
@@ -218,8 +227,7 @@ public class DefaultExceptionHandler {
         return new ResponseEntity<>(apiError, HttpStatus.FORBIDDEN);
     }
 
-    // Account lockout. 429 rather than 401 so the client can tell 'wrong
-    // password' from 'stop trying for a while', and Retry-After says how long.
+    // A rate limit. Retry-After says how long to wait.
     @ExceptionHandler(TooManyAttemptsException.class)
     public ResponseEntity<ApiError> handleTooManyAttempts(TooManyAttemptsException e,
                                                           HttpServletRequest request) {
@@ -255,8 +263,7 @@ public class DefaultExceptionHandler {
     // Constraints on @RequestParam / @PathVariable (a @Validated controller)
     // surface as this rather than MethodArgumentNotValidException, which only
     // covers @Valid request bodies. Without this entry the catch-all below
-    // answered 500 for an ordinary malformed query parameter — which is how
-    // GET /api/v1/auth/email-status?email=not-an-email behaved.
+    // answered 500 for an ordinary malformed query parameter.
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ApiError> handleConstraintViolation(ConstraintViolationException e,
                                                               HttpServletRequest request) {
