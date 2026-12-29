@@ -7,7 +7,7 @@ import { useState } from "react";
 import AccountMenuItems from "@/app/components/layout/AccountMenuItems";
 import { hidesTabBar, isUnder } from "@/app/components/layout/routes";
 import Sheet from "@/app/components/ui/Sheet";
-import SpinningDiscoBall from "@/app/components/ui/SpinningDiscoBall";
+import DiscoBall from "@/app/components/ui/DiscoBall";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 
 const tabClasses = (active: boolean) =>
@@ -24,6 +24,8 @@ const YOU_PAGES = [
   "/invitations",
   "/admin",
   "/create-event",
+  "/terms-of-service",
+  "/privacy-policy",
 ];
 
 /** The phone's main navigation, fixed to the bottom of every page but a few. */
@@ -60,7 +62,7 @@ export default function TabBar() {
           }`}
         >
           <span className="absolute -top-[34px] left-1 rounded-full border-[5px] border-night-950">
-            <SpinningDiscoBall className="h-[58px] w-[58px]" />
+            <DiscoBall spinning className="h-[58px] w-[58px]" />
           </span>
           Plan
         </Link>
