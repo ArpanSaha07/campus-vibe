@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { listEvents } from "@/app/lib/event";
+import { listUpcomingEvents } from "@/app/lib/event";
 import { searchClubs, searchEvents } from "@/app/lib/search";
 import EventGrid from "@/app/components/event/EventGrid";
 import ClubGrid from "@/app/components/club/ClubGrid";
@@ -47,7 +47,7 @@ export default async function DiscoverEvents({
   if (q) {
     [events, clubs] = await Promise.all([searchEvents(q, 50), searchClubs(q, 12)]);
   } else {
-    events = await listEvents();
+    events = await listUpcomingEvents();
   }
 
   const counts = [
@@ -79,8 +79,8 @@ export default async function DiscoverEvents({
 
       {!q && events.length === 0 && (
         <EmptyState
-          title="No events yet"
-          body="Follow your favorite clubs to get notified about upcoming events."
+          title="Nothing coming up yet"
+          body="New events are added every day. Clubs are a good place to look meanwhile."
           action={<Button href="/clubs">Browse clubs</Button>}
         />
       )}

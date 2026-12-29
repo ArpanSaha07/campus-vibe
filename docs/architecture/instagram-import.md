@@ -108,9 +108,9 @@ too); locally it moved 11 and created 10 host clubs.
 `events.source_url` (V39) is the permanent link: the post, or for a story the post
 it reshared or the account profile. A story also keeps its own link and expiry;
 `Event.currentSourceUrl` returns the story while it is up. `EventDTO.sourceUrl`
-carries it. **The card opens the event page, like every other card**, and the
-event page offers View on Instagram (Arpan, 2026-11-26; until then the card opened
-Instagram in a new tab). An event page needs nothing created for it: it is built
+carries it. **The card opens the event page, like every other card**, and no page
+links to Instagram: Arpan had the View on Instagram button removed on 2026-12-29.
+The site uses the link only to tell that an event was imported. An event page needs nothing created for it: it is built
 from the event row on each request, so a published event has one at once.
 
 The banner is our full-resolution copy of the image, over a blurred copy of itself.

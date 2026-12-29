@@ -11,7 +11,6 @@ import EventTags from "@/app/components/event-page/EventTags";
 import GoodToKnow from "@/app/components/event-page/GoodToKnow";
 import MoreThatWeek from "@/app/components/event-page/MoreThatWeek";
 import OrganizerCard from "@/app/components/event-page/OrganizerCard";
-import Button from "@/app/components/ui/Button";
 import Page from "@/app/components/ui/Page";
 import { getClubById } from "@/app/lib/club";
 import { getEvent } from "@/app/lib/event";
@@ -58,13 +57,10 @@ export default async function EventPage({ params }: EventPageProps) {
     ...event.topics.map((slug) => labelFor(interests, slug)),
   ];
 
-  // Set when the event was imported from Instagram.
-  const instagramUrl = normaliseWebLink(event.sourceUrl);
-
   return (
     <Page>
       <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pb-24">
-        <EventHero event={event} imported={instagramUrl !== null} />
+        <EventHero event={event} imported={normaliseWebLink(event.sourceUrl) !== null} />
         <EventFacts event={event} />
 
         <div className="grid items-start gap-9 px-4 pt-9 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-[72px] lg:px-0 lg:pt-16">
@@ -72,18 +68,13 @@ export default async function EventPage({ params }: EventPageProps) {
             <div className="flex flex-col items-start gap-5">
               <EventDetails text={event.details} />
               <EventManageLink eventId={event.eventId} clubId={event.organizer} />
-              {instagramUrl && (
-                <Button tone="ghost" href={instagramUrl} external className="lg:hidden">
-                  View on Instagram
-                </Button>
-              )}
             </div>
             <GoodToKnow notes={event.goodToKnow ?? []} />
             {event.location.address && <EventLocation location={event.location} />}
             <EventTags tags={tags} />
           </div>
           <div className="flex flex-col gap-5 lg:sticky lg:top-6">
-            <EventActionsCard event={event} instagramUrl={instagramUrl} />
+            <EventActionsCard event={event} />
             <OrganizerCard
               clubId={event.organizer}
               name={event.organizerName}
