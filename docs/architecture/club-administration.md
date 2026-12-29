@@ -343,7 +343,7 @@ inline first and says so (CEM-14, cancel versus delete, is not built).
 **`.../events/[eventId]/edit/page.tsx`** — loads the raw event through
 `getEventForEdit` and renders `CreateEventForm` in edit mode. An event belonging
 to another club answers *No such event*, so a hand-edited URL cannot open it
-under this club's dashboard. `components/event/ManageEventLink.tsx` puts an Edit
+under this club's dashboard. `components/event-page/EventManageLink.tsx` puts an Edit
 event link on the public event page for the same people `ManageClubPill` serves.
 
 **`.../admins/page.tsx`** — the team list, plus the owner's invite form and a
@@ -394,7 +394,7 @@ Events, Instagram, Administrators, Activity — the Club page second, as §29 or
 
 **`app/(protected)/club-dashboard/page.tsx`** — now a redirect to `/manage`.
 
-**`app/components/Navbar.tsx`**, **`app/lib/user.tsx`**,
+**`app/components/layout/useAccountLinks.ts`** (the navbar until 2026-12-29), **`app/lib/user.tsx`**,
 **`app/types/index.ts`** — `isClubAdmin` deleted, `Role.CLUB_ADMIN` deleted, nav
 gating moved onto the managed-clubs list. The navbar also grew a counted
 `Invitations` link, shown only while there is something to answer; someone

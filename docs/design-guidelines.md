@@ -1,5 +1,11 @@
 # CampusVibe Design Guidelines
 
+> **For pages not redesigned yet.** The home page, event page, all clubs,
+> planner, notifications, sign up, header and tab bar follow
+> [`frontend/design-guidelines.md`](frontend/design-guidelines.md)
+> since 2026-12-29. [`frontend/README.md`](frontend/README.md) lists which pages
+> are on which ([ADR-033](decisions/ADR-033-new-design-system-beside-the-old.md)).
+
 **Direction: "Ticket stock."** CampusVibe is where students find out what's happening this week and actually go. The interface borrows its language from the artifact at the center of that world: the event ticket. All machine data (dates, times, prices, seat counts) is set in a mono "printed" voice, and the page itself stays white and quiet so event imagery and the lavender brand carry the energy.
 
 ## Research grounding
@@ -92,7 +98,6 @@ Radius: cards `16px`, inputs `12px`, buttons & chips `full`, in-card images `12p
 - **Chip** — `lavender-100` fill, `lavender-800` text, full radius; selected: `lavender-600`/white.
 - **Inputs** — `mist-100` fill, 1px transparent border, radius 12; focus: white fill + `lavender-300` ring.
 - **Badges** — mono, uppercase: "Almost full" = berry-600 text on `#F7E6EE`; "Happening now" = `ink-900` on `sun-300`.
-- **Navbar** — white, 1px mist hairline, active link `lavender-600`; CTA = primary button.
 - **Footer** — `ink-900` background, lavender-300 headings, mist links.
 - **Stat tile (dashboards)** — Bricolage number `2rem`, mono uppercase label, white card, mist border.
 

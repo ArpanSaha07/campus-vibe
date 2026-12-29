@@ -12,8 +12,15 @@ paths:
 - **This is not the Next.js in your training data.** Read
   `node_modules/next/dist/docs/` before relying on a remembered API shape;
   `frontend/AGENTS.md` says the same thing and is the local authority.
-- **[`design-guidelines.md`](../../docs/design-guidelines.md) is binding on all UI
-  work.** For a brand-new surface, use `/frontend-design` on top of it, never
+- **Two designs live side by side** (ADR-033, Proposed).
+  [`docs/frontend/README.md`](../../docs/frontend/README.md) lists which pages
+  have the new one: they follow
+  [its guidelines](../../docs/frontend/design-guidelines.md) and use
+  `components/night/`. The rest follow
+  [`design-guidelines.md`](../../docs/design-guidelines.md). Never mix the two on
+  a page, and update the [component map](../../docs/frontend/component-map.md)
+  when you add, move or delete a component.
+- **The page's own guidelines are binding on all UI work.** For a brand-new surface, use `/frontend-design` on top of it, never
   instead of it.
 - **Every backend call goes through `apiFetch`** (`app/lib/api.tsx`). The three
   data paths, the cache tags and the error-status mapping are in
@@ -139,4 +146,11 @@ paths:
   possible: `opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100
   focus-within:opacity-100`, as `EventCard.tsx:49` does. Never key it on a width
   breakpoint or the user agent: a wide tablet cannot hover either. Still armed
-  in `ManageClubPill.tsx:44` and `ConversationSidebar.tsx:135`. (BUG-062)
+  in `ManageClubPill.tsx:44`. (BUG-062)
+- **A `next/font` variable used in a plain `@theme` token comes out empty.** The
+  variables are set on `<body>` and `@theme` is resolved on `<html>`, so the
+  font silently falls back to the system one. Use `@theme inline`, as the two
+  new fonts do in `globals.css`. The three old fonts still have this. (BUG-075)
+- **`toEventInstance` never returns an event without a picture**: it puts in
+  `FALLBACK_EVENT_IMAGE`, so `images.length > 0` is always true. Compare with
+  the fallback to ask whether a club added a photo, as `heroEvents` does.

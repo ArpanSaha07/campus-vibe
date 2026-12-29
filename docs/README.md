@@ -5,14 +5,15 @@ way. If you are about to change a subsystem, read its document first — it exis
 so you do not have to re-derive reasoning that was already worked out, and so you
 do not undo a constraint whose purpose is not visible in the code.
 
-Last updated: **2026-11-23**
+Last updated: **2026-12-29**
 
 ```
 docs/
 ├── README.md             this index
 ├── STATUS.md             where the project is now — read first, refreshed by /wrap-up
 ├── product.md            what the product is meant to do, area by area — shipped vs planned
-├── design-guidelines.md  the visual direction, binding on all UI work
+├── design-guidelines.md  the visual direction of the pages not redesigned yet
+├── frontend/             the new design: guidelines, component map, UX review
 ├── architecture/         implementation docs — living, describe the code as it is today
 ├── decisions/            ADRs — dated, frozen, describe one choice at the moment it was made
 │   └── README.md         the ADR index, and the decisions still waiting to be written
@@ -91,6 +92,15 @@ the first of them to be done, on 2026-08-15, `user-roles.md` the second, on
 multi-stage Dockerfile work), the frontend architecture beyond its data layer,
 and the club/event domain model.
 
+## Frontend: the new design
+
+| Document | Covers | State |
+|---|---|---|
+| [`frontend/README.md`](frontend/README.md) | Which pages have the new design and which still have the old one | ✅ Live · 2026-12-29 |
+| [`frontend/design-guidelines.md`](frontend/design-guidelines.md) | The *Dance Floor* design: colours, type, components, wording, checks. Binding on redesigned pages | ✅ Live · 2026-12-29 |
+| [`frontend/component-map.md`](frontend/component-map.md) | Every frontend component, who uses it, and where a new one goes | ✅ Live · 2026-12-29 |
+| [`frontend/ux-review.md`](frontend/ux-review.md) | Whether students can find what matters, checked before the build | Snapshot · 2026-12-29 |
+
 ## Decisions — ADRs
 
 | Document | Decides | Status | Reopens when |
@@ -124,6 +134,7 @@ and the club/event domain model.
 | [`ADR-030`](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md) | The backend on Spring Boot 4.1 and Jackson 3, keeping Jackson 2's JSON behaviour · why not 4.2, the Jackson 2 bridge, or Jackson 3's stricter defaults · the parity evidence | ✅ Accepted 2026-12-27 | 4.1 nears end of support, 2027-07-31 · stricter JSON input is wanted. `rules/backend-java.md`, `rules/ci-and-build.md`. |
 | [`ADR-031`](decisions/ADR-031-passwordless-sign-in-google-or-emailed-code.md) | Sign-in without passwords: Google or an emailed code, with Turnstile · why passwords, emailed links and an optional password were rejected | ✅ Accepted 2026-12-27 | Codes arrive late or not at all · passkeys are wanted · payments or a formal assurance level. `rules/backend-java.md`. |
 | [`ADR-032`](decisions/ADR-032-session-in-an-httponly-cookie.md) | The session as a revocable httpOnly cookie with a 15-minute JWT · why a longer JWT and a cookie on every endpoint were rejected | ✅ Accepted 2026-12-27 | Server rendering must know who is signed in · the site and API leave their shared parent domain · a stolen session. `rules/backend-java.md`. |
+| [`ADR-033`](decisions/ADR-033-new-design-system-beside-the-old.md) | The new design system sits beside the old one until every page is redesigned · why recolouring in place and themed components were rejected | 📝 Proposed 2026-12-29 — awaiting Arpan | The last page is redesigned · three months pass with pages still waiting. `rules/frontend.md`. |
 
 **That file holds seven decisions rather than one**, against `adr.md`'s
 one-per-file rule, and says in its own header why: they are a single

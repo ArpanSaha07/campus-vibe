@@ -7,10 +7,11 @@ Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 
 **Moved to [`fixed_bugs.md`](fixed_bugs.md):** BUG-003 and BUG-067 (2026-12-28, passwordless sign-in) · BUG-073 and BUG-074, opened and fixed the same day (2026-12-29, flaky backend tests) · BUG-072, opened and fixed the same day (2026-12-28, sign-outs during an outage) · BUG-070, opened and fixed the same day (2026-11-26, planner retrieval) · BUG-063 (2026-11-26, fixed 2026-11-25 by S3Mock) · BUG-066, opened and fixed the same day (2026-11-17, CodeQL triage) · BUG-064 (2026-11-07, Trivy gate) · BUG-060, opened and fixed the same day (2026-09-16, club page media) · BUG-005, BUG-028 … BUG-031 (2026-08-15) · BUG-032 … BUG-034 (2026-08-16) · BUG-035 (2026-09-03) · BUG-036, BUG-037 (2026-09-05) · BUG-038 (2026-09-08) · BUG-040, BUG-041, BUG-045 … BUG-047 (2026-09-09) · BUG-048, BUG-049 (2026-09-10) · BUG-039, BUG-050 (2026-09-11) · BUG-052, opened and fixed the same day (2026-09-14) · BUG-051, and BUG-054 opened and fixed the same day (2026-09-15) · BUG-006, BUG-043, and BUG-055 and BUG-056 opened and fixed the same day (2026-09-15, club and event management) · BUG-057, opened and fixed the same day (2026-09-15, Google sign-in). · BUG-058, BUG-059 (2026-09-16) · BUG-062, opened and fixed the same day (2026-09-17, event card actions on touch)
 
-**Highest id issued: BUG-074.** Grep *both* files before taking the next one — ids have collided three times. BUG-038 was issued twice, and so was BUG-040: the open production-bucket bug was renumbered BUG-051 on 2026-09-12, since the club-logo crash already holds `fixed_bugs.md#bug-040`.
+**Highest id issued: BUG-075.** Grep *both* files before taking the next one — ids have collided three times. BUG-038 was issued twice, and so was BUG-040: the open production-bucket bug was renumbered BUG-051 on 2026-09-12, since the club-logo crash already holds `fixed_bugs.md#bug-040`.
 
 | ID | Severity | Summary |
 |---|---|---|
+| [BUG-075](#bug-075) | Low | The older pages show the system font: Bricolage, Figtree and Spline Mono are downloaded but never applied |
 | [BUG-069](#bug-069) | Low | `verify.mjs` cannot run its frontend build on a Windows machine with Hyper-V: every port it probes for a dead API URL is reserved, so it throws before the build |
 | [BUG-068](#bug-068) | Low | A profile accepts at most 76 interests, but the picker offers 92 and sets no limit, so picking more than 76 fails on save with a 400 |
 | [BUG-065](#bug-065) | Low | A planner reply that fails after its agent acted, and after some intro already streamed, shows the fallback summary glued onto the partial intro until a reload |
@@ -24,6 +25,26 @@ Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 | [BUG-004](#bug-004) | Medium | `NEXT_PUBLIC_*` baked in empty by the frontend Docker build |
 | [BUG-007](#bug-007) | Low | `application-test.yml` lives in `src/main/resources` |
 | [BUG-018](#bug-018) | Medium | Vercel builds and deploys outside CI, with configuration recorded nowhere |
+
+---
+
+### BUG-075
+**The older pages never show their own fonts** · Low · OPEN
+
+**Found:** 2026-12-29, while building the design C pages, which had the same
+fault until it was fixed for them.
+
+**Symptom.** Headings and text on every page of the older design print in the
+system font. The three font files are downloaded all the same.
+
+**Cause.** `next/font` puts its variables on `<body>`
+(`frontend/app/layout.tsx`), while the `@theme` tokens `--font-display`,
+`--font-sans` and `--font-mono` in `frontend/app/globals.css` are resolved on
+`<html>`, where those variables do not exist, so each token is empty.
+
+**Fix (untaken).** Move the three tokens into the `@theme inline` block beside
+the new ones. Not done with the design C pages because it changes how every
+undesigned page looks, which Arpan asked not to touch.
 
 ---
 
@@ -120,6 +141,10 @@ one is Arpan's call.
 
 ### BUG-061
 **The navbar logo file does not exist** · Low · OPEN
+
+**2026-12-29:** the logo loads since PR #112, and `Navbar.tsx` is gone; the
+header is `layout/SiteHeader.tsx`. Only the two mentions in `ClubLogo` are left,
+so this can move to the fixed list.
 
 **Found:** 2026-09-16, while verifying the club page redesign in a headless
 browser. Every page load reported one failed request.
