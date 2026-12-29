@@ -95,6 +95,7 @@ Sign up  over any page
 | `Toggle` | An on or off switch |
 | `SideNav` | The menu of a settings area: a column on desktop, a row on a phone |
 | `InitialsTile` | A lit square with a logo or initials |
+| `SpinningDiscoBall` | The planner's turning ball, on the home card and the tab bar. Drawn by `lib/disco-ball.ts` |
 | `StatTile` | One number on a dashboard |
 | `EmptyState` | Empty, missing and failed states |
 | `Sheet` | A panel over the page: from the bottom on a phone, centred on desktop |

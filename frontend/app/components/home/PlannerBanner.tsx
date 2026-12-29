@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import SpinningDiscoBall from "@/app/components/ui/SpinningDiscoBall";
 import { buttonClasses } from "@/app/components/ui/Button";
 import { useSignedInAction } from "@/app/hooks/useSignedInAction";
 import { useAuth } from "@/app/lib/auth-context";
@@ -45,14 +45,7 @@ export default function PlannerBanner() {
       aria-labelledby="planner-title"
       className="mt-20 hidden min-h-[330px] items-center gap-14 rounded-3xl bg-neon-lavender px-14 py-10 text-night-900 lg:flex"
     >
-      <Image
-        src="/night/disco-ball.svg"
-        alt=""
-        width={210}
-        height={210}
-        unoptimized
-        className="flex-none"
-      />
+      <SpinningDiscoBall className="h-[210px] w-[210px] flex-none" />
       <div className="flex min-w-0 flex-1 flex-col gap-[22px]">
         <h2 id="planner-title" className="font-display text-[40px] leading-[1.08] font-black">
           Not sure what to do?

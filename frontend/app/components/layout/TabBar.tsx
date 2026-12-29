@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Calendar, House, User, Users } from "lucide-react";
@@ -8,6 +7,7 @@ import { useState } from "react";
 import AccountMenuItems from "@/app/components/layout/AccountMenuItems";
 import { hidesTabBar, isUnder } from "@/app/components/layout/routes";
 import Sheet from "@/app/components/ui/Sheet";
+import SpinningDiscoBall from "@/app/components/ui/SpinningDiscoBall";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 
 const tabClasses = (active: boolean) =>
@@ -59,14 +59,9 @@ export default function TabBar() {
             onPlanner ? "text-neon-yellow" : "text-white"
           }`}
         >
-          <Image
-            src="/night/disco-ball.svg"
-            alt=""
-            width={68}
-            height={68}
-            unoptimized
-            className="absolute -top-[34px] left-1 rounded-full border-[5px] border-night-950"
-          />
+          <span className="absolute -top-[34px] left-1 rounded-full border-[5px] border-night-950">
+            <SpinningDiscoBall className="h-[58px] w-[58px]" />
+          </span>
           Plan
         </Link>
         {link("/clubs", "Clubs", Users, isUnder(pathname, "/clubs"))}

@@ -156,8 +156,10 @@ picture for events.
 
 - **Answer at once.** Hearts, spots and follows change on tap and go back, with
   a message, if the server refuses.
-- **Nothing moves by itself.** The home banner changes only when a tile is
-  picked. Sheets slide in for 200ms, and not at all under reduced motion.
+- **Nothing moves by itself, except two disco balls.** The one on the home
+  planner card and the one in the phone tab bar turn slowly, once in 15 seconds,
+  and stand still under reduced motion. Every other ball is still. The home
+  banner changes only when a tile is picked. Sheets slide in for 200ms, and not at all under reduced motion.
 - **Never an empty screen.** Say what is missing and offer the next step:
   *Nothing left tonight.* with *Show this week*.
 
