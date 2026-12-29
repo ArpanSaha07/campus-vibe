@@ -1,6 +1,6 @@
 # Passwordless sign-in
 
-**Status:** approved (Arpan, 2026-12-27) · **Date:** 2026-12-27
+**Status:** shipped 2026-12-28 (`2c3a9a9`, PR #111); approved by Arpan 2026-12-27 · **Date:** 2026-12-27
 
 ## Goal
 
@@ -76,12 +76,20 @@ None.
 
 A backend merge to `main` deploys by itself, so all of these come first:
 
-- [ ] SES out of the sandbox and sending from production (last recorded as
-      sandboxed on 2026-09-12, not re-checked)
-- [ ] A test code received at a `mail.mcgill.ca` inbox and a Gmail inbox
-- [ ] Turnstile widget created; site key in Vercel, secret key in Elastic Beanstalk
-- [ ] CloudFront confirmed to pass `Cookie` and `Set-Cookie` on the auth paths
-- [ ] Every platform admin address confirmed to be a Google account
+- [x] SES out of the sandbox and sending from production
+- [x] A test code received at a `mail.mcgill.ca` inbox and a Gmail inbox. **Checked
+      after the merge**, and McGill put it in Junk
+- [x] Turnstile widget created; site key in Vercel, secret key in Elastic Beanstalk.
+      The secret was wrong at release, so sign-in by email answered 503 until Arpan
+      corrected it
+- [x] CloudFront passes `Cookie` and `Set-Cookie` on the auth paths: sign-in works on
+      the live site
+- [x] Every platform admin address confirmed to be a Google account. **Confirmed by
+      Arpan after the merge**, not before it
+
+**Added after release:** the message an admin sees after entering a code now says it
+is a platform admin account, and the code step names the sender and the Junk folder
+at once instead of after 30 seconds.
 
 ## Files expected to change
 

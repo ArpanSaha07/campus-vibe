@@ -5,14 +5,13 @@ Last updated: **2026-12-29** · Branch: `main`
 Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 (BUG-005, BUG-008 … BUG-017, BUG-019 … BUG-037 — everything not in the table below). Bug ids are never reused.
 
-**Moved to [`fixed_bugs.md`](fixed_bugs.md):** BUG-073 and BUG-074, opened and fixed the same day (2026-12-29, flaky backend tests) · BUG-072, opened and fixed the same day (2026-12-28, sign-outs during an outage) · BUG-070, opened and fixed the same day (2026-11-26, planner retrieval) · BUG-063 (2026-11-26, fixed 2026-11-25 by S3Mock) · BUG-066, opened and fixed the same day (2026-11-17, CodeQL triage) · BUG-064 (2026-11-07, Trivy gate) · BUG-060, opened and fixed the same day (2026-09-16, club page media) · BUG-005, BUG-028 … BUG-031 (2026-08-15) · BUG-032 … BUG-034 (2026-08-16) · BUG-035 (2026-09-03) · BUG-036, BUG-037 (2026-09-05) · BUG-038 (2026-09-08) · BUG-040, BUG-041, BUG-045 … BUG-047 (2026-09-09) · BUG-048, BUG-049 (2026-09-10) · BUG-039, BUG-050 (2026-09-11) · BUG-052, opened and fixed the same day (2026-09-14) · BUG-051, and BUG-054 opened and fixed the same day (2026-09-15) · BUG-006, BUG-043, and BUG-055 and BUG-056 opened and fixed the same day (2026-09-15, club and event management) · BUG-057, opened and fixed the same day (2026-09-15, Google sign-in). · BUG-058, BUG-059 (2026-09-16) · BUG-062, opened and fixed the same day (2026-09-17, event card actions on touch)
+**Moved to [`fixed_bugs.md`](fixed_bugs.md):** BUG-003 and BUG-067 (2026-12-28, passwordless sign-in) · BUG-073 and BUG-074, opened and fixed the same day (2026-12-29, flaky backend tests) · BUG-072, opened and fixed the same day (2026-12-28, sign-outs during an outage) · BUG-070, opened and fixed the same day (2026-11-26, planner retrieval) · BUG-063 (2026-11-26, fixed 2026-11-25 by S3Mock) · BUG-066, opened and fixed the same day (2026-11-17, CodeQL triage) · BUG-064 (2026-11-07, Trivy gate) · BUG-060, opened and fixed the same day (2026-09-16, club page media) · BUG-005, BUG-028 … BUG-031 (2026-08-15) · BUG-032 … BUG-034 (2026-08-16) · BUG-035 (2026-09-03) · BUG-036, BUG-037 (2026-09-05) · BUG-038 (2026-09-08) · BUG-040, BUG-041, BUG-045 … BUG-047 (2026-09-09) · BUG-048, BUG-049 (2026-09-10) · BUG-039, BUG-050 (2026-09-11) · BUG-052, opened and fixed the same day (2026-09-14) · BUG-051, and BUG-054 opened and fixed the same day (2026-09-15) · BUG-006, BUG-043, and BUG-055 and BUG-056 opened and fixed the same day (2026-09-15, club and event management) · BUG-057, opened and fixed the same day (2026-09-15, Google sign-in). · BUG-058, BUG-059 (2026-09-16) · BUG-062, opened and fixed the same day (2026-09-17, event card actions on touch)
 
 **Highest id issued: BUG-074.** Grep *both* files before taking the next one — ids have collided three times. BUG-038 was issued twice, and so was BUG-040: the open production-bucket bug was renumbered BUG-051 on 2026-09-12, since the club-logo crash already holds `fixed_bugs.md#bug-040`.
 
 | ID | Severity | Summary |
 |---|---|---|
 | [BUG-069](#bug-069) | Low | `verify.mjs` cannot run its frontend build on a Windows machine with Hyper-V: every port it probes for a dead API URL is reserved, so it throws before the build |
-| [BUG-067](#bug-067) | Medium | A club-admin invitation can be claimed by whoever registers its address first: the email-confirmation check is switched off by default since `20b39bd` |
 | [BUG-068](#bug-068) | Low | A profile accepts at most 76 interests, but the picker offers 92 and sets no limit, so picking more than 76 fails on save with a 400 |
 | [BUG-065](#bug-065) | Low | A planner reply that fails after its agent acted, and after some intro already streamed, shows the fallback summary glued onto the partial intro until a reload |
 | [BUG-061](#bug-061) | Low | The navbar logo is broken on every page — `Navbar.tsx` points at `/new-campusvibe-logo.png`, which is not in `public/` |
@@ -22,41 +21,9 @@ Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 | [BUG-071](#bug-071) | Low | Malformed requests answer 500 instead of a 4xx: bad or empty JSON, wrong content type, a missing parameter or upload part, a wrong method |
 | [BUG-053](#bug-053) | Low | A URL with no handler answers 500 and logs an ERROR stack trace, instead of 404 — `/actuator/env` included |
 | [BUG-002](#bug-002) | High | Backend CI runs JDK 17 but the project requires Java 25 |
-| [BUG-003](#bug-003) | High | Frontend route protection never executes |
 | [BUG-004](#bug-004) | Medium | `NEXT_PUBLIC_*` baked in empty by the frontend Docker build |
 | [BUG-007](#bug-007) | Low | `application-test.yml` lives in `src/main/resources` |
 | [BUG-018](#bug-018) | Medium | Vercel builds and deploys outside CI, with configuration recorded nowhere |
-
----
-
-### BUG-067
-**A club-admin invitation can be claimed by whoever registers its address first** · Medium · OPEN
-
-**Found:** 2026-11-26, in the scheduled docs refresh (PR #87), reading
-`20b39bd` (2026-09-17) against
-[`club-administration.md`](../architecture/club-administration.md).
-
-**Cause.** `ClubAdminService.claimableBy` refuses an account with an
-unconfirmed address only when
-`campusvibe.auth.require-verified-email-for-invitations` is true
-(`ClubAdminService.java:489`), and that property defaults to false
-(`application.yml:119`, `AUTH_REQUIRE_VERIFIED_EMAIL_FOR_INVITATIONS`). It was
-switched off on purpose, because confirmation mail is not reliably delivered
-yet and the rule was refusing real invitees (`ClubAdminService.java:461-465`).
-Sign-up does not require confirming an address either
-(`campusvibe.auth.require-verified-email` is off by default).
-
-**Effect.** An invitation names an address that may have no account yet.
-Anyone who registers that address with email and password first can accept the
-invitation and becomes a club admin. Google accounts are not affected, since
-Google confirms the address. The `/invitations` page no longer warns about
-confirming an address (`invitations/page.tsx:53-58`).
-
-**Fix.** Turn the switch back on once confirmation mail is delivered (SES) and
-a user can ask for a fresh confirmation link: today nothing in the UI calls
-`resendVerification` ([`authentication.md`](../architecture/authentication.md),
-known gap 5c). `InvitationRequiresVerifiedEmailIT` already covers the rule
-with the switch on. Queued in [`todo.md`](../TODO/todo.md) under *Security*.
 
 ---
 
@@ -346,61 +313,6 @@ is unverified. Close it once a run is green.
 `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2026.2/jbr"`.
 Do not pipe `./mvnw` into `tail`/`grep` to check success — the pipeline exit code
 comes from the last command, so a failed build reports `0`.
-
----
-
-### BUG-003
-**Frontend route protection never executes** · High · OPEN
-
-**Found:** 2026-07-30, auditing where the JWT is stored during the secrets work.
-
-**Symptom:** protected routes are not actually guarded. Three independent
-reasons, each sufficient on its own:
-
-1. **Wrong filename.** The file is `frontend/proxy.tsx`. Next.js only runs
-   `middleware.ts` at the project root. Confirmed no `middleware.*` exists
-   anywhere under `frontend/`.
-2. **Wrong export name.** It exports `export function proxy(request)`; Next.js
-   requires an export named `middleware`.
-3. **Wrong token source.** Even if it ran, `proxy.tsx:7` reads
-   `request.cookies.get('token')`, but the JWT is stored in **localStorage**
-   under `cv_jwt` (`app/lib/api.tsx:3,12`). Middleware runs on the server and
-   cannot read localStorage, so the check would always redirect.
-
-There is also a `matcher` mismatch: `protectedPaths` lists only `/dashboard`
-(line 9) while `config.matcher` covers `/create-event/:path*` too (line 23), so
-`/create-event` would invoke the guard but never be treated as protected.
-
-**Re-audit 2026-08-06 — causes 1 and 2 above are probably wrong now.** They were
-written against Next.js 15 conventions. The project has since moved to
-**Next 16.2**, which renamed the middleware convention from `middleware.ts` to
-**`proxy.ts`** — so `frontend/proxy.tsx` may now be the *correct* filename, and a
-compiled `middleware.js` does exist under `frontend/.next/server/`, suggesting
-Next is picking the file up. The export at `proxy.tsx:6` is a **named** `proxy`;
-whether Next 16 wants that or a default export needs confirming against the
-Next 16 docs, not assumed.
-
-Cause 3 is unaffected and is on its own sufficient: the guard reads a cookie
-while the token is in `localStorage`, which the server cannot read. So the bug is
-real and the severity stands — but **anyone fixing this must re-establish which
-of the three causes actually applies** rather than working from the list above.
-Found while grounding the `frontend` agent definition, which is exactly the class
-of stale claim that would otherwise have been repeated with confidence.
-
-**Fix direction:** decide token transport first. Server-side route protection
-requires the JWT in an **httpOnly cookie**, which is also what
-`.claude/claude.md` calls for ("Persistent login using secure cookies"). Moving
-off localStorage additionally removes an XSS token-theft path. If the token stays
-in localStorage, delete `proxy.tsx` and guard client-side instead — a half-wired
-middleware is worse than none, because it looks like protection exists.
-
-**Affected files**
-- `frontend/proxy.tsx` (entire file)
-- `frontend/app/lib/api.tsx:3-18` (token storage), `:22-30` (`apiFetch` auth header)
-- Backend counterpart if switching to cookies: `com.campusvibe.jwt` / security config
-
-**Affected tests:** none — there is no test covering route protection. Add one
-with the fix.
 
 ---
 

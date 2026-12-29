@@ -41,18 +41,16 @@ deliberately — events carry formats and topics, not a category
 
 ## Authentication
 
-**Shipped.** Email + password and Google sign-in, both through one modal reached
-at `/?auth=<view>`; JWT issuing and per-request verification, bcrypt at a pinned
-cost, rate limiting and account lockout, password reset and email verification
-end to end — [`authentication.md`](architecture/authentication.md). Google
-sign-in works in production since 2026-09-15
-([BUG-057](bugs/fixed_bugs.md#bug-057)).
+**Shipped.** Google sign-in, or a 6-digit code sent by email, with no passwords;
+one path for joining and signing in, and no account until the code is accepted;
+Cloudflare Turnstile against bots; a browser stays signed in for 90 days after its
+last use, and can be remembered or forgotten on sign-out. Platform admins use
+Google only — [`authentication.md`](architecture/authentication.md). Live since
+2026-12-28.
 
-**Planned.** Passwordless email-code login and persistent login
-([todo.md › Backend / Features](TODO/todo.md#backend--features)). Route
-protection on the frontend is built but never executes
-([BUG-003](bugs/bugs.md#bug-003)) and the JWT transport decision —
-`localStorage` versus an httpOnly cookie — is still open.
+**Planned.** An alert when codes stop sending, and changing an account's address
+([todo.md](TODO/todo.md)). Passkeys are a revisit trigger, not a plan
+([ADR-031](decisions/ADR-031-passwordless-sign-in-google-or-emailed-code.md)).
 
 ## User features
 

@@ -6,6 +6,8 @@ Last updated: **2026-12-29**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-067](#bug-067) | Medium | 2026-12-28 | A club-admin invitation could be claimed by whoever registered its address first. Every sign-in now proves the address |
+| [BUG-003](#bug-003) | High | 2026-12-28 | Frontend route protection never executed, and the token sat in `localStorage`. The dead guard is deleted and the session is an httpOnly cookie |
 | [BUG-074](#bug-074) | Medium | 2026-12-29 | The first bot check after a start could time out on class loading alone, so a healthy Cloudflare was reported as down and that sign-in skipped the check; it also failed CI at random |
 | [BUG-073](#bug-073) | Low | 2026-12-29 | A failed query embedding stayed cached for an instant after `embed` returned, so an immediate retry could be served the failure; it also failed CI at random |
 | [BUG-072](#bug-072) | High | 2026-12-28 | Opening or refreshing the site while the API was down signed you out for good, so every backend deploy could sign people out: any failure of `/users/me` deleted the saved login, and a database failure answered 403, the same as a bad token |
@@ -60,6 +62,87 @@ Last updated: **2026-12-29**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-067
+**A club-admin invitation can be claimed by whoever registers its address first** · Medium · FIXED 2026-12-28
+
+**Found:** 2026-11-26, in the scheduled docs refresh (PR #87), reading
+`20b39bd` (2026-09-17) against
+[`club-administration.md`](../architecture/club-administration.md).
+
+**Cause.** `ClubAdminService.claimableBy` refuses an account with an
+unconfirmed address only when
+`campusvibe.auth.require-verified-email-for-invitations` is true
+(`ClubAdminService.java:489`), and that property defaults to false
+(`application.yml:119`, `AUTH_REQUIRE_VERIFIED_EMAIL_FOR_INVITATIONS`). It was
+switched off on purpose, because confirmation mail is not reliably delivered
+yet and the rule was refusing real invitees (`ClubAdminService.java:461-465`).
+Sign-up does not require confirming an address either
+(`campusvibe.auth.require-verified-email` is off by default).
+
+**Effect.** An invitation names an address that may have no account yet.
+Anyone who registers that address with email and password first can accept the
+invitation and becomes a club admin. Google accounts are not affected, since
+Google confirms the address. The `/invitations` page no longer warns about
+confirming an address (`invitations/page.tsx:53-58`).
+
+**Fix (2026-12-28, `2c3a9a9`).** The cause is gone rather than the switch turned
+back on. Passwords were removed, so every sign-in proves the address
+([ADR-031](../decisions/ADR-031-passwordless-sign-in-google-or-emailed-code.md)),
+and nobody can hold an account for an address they cannot read. `claimableBy` also
+refuses an unconfirmed address with no switch to turn that off
+(`ClubAdminService.java:471`). Covered by `InvitationRequiresVerifiedEmailIT`.
+Arpan tested an invitation and an ownership transfer on the live site.
+
+---
+
+### BUG-003
+**Frontend route protection never executes** · High · FIXED 2026-12-28
+
+**Found:** 2026-07-30, auditing where the JWT is stored during the secrets work.
+
+**Symptom:** protected routes are not actually guarded. Three independent
+reasons, each sufficient on its own:
+
+1. **Wrong filename.** The file is `frontend/proxy.tsx`. Next.js only runs
+   `middleware.ts` at the project root. Confirmed no `middleware.*` exists
+   anywhere under `frontend/`.
+2. **Wrong export name.** It exports `export function proxy(request)`; Next.js
+   requires an export named `middleware`.
+3. **Wrong token source.** Even if it ran, `proxy.tsx:7` reads
+   `request.cookies.get('token')`, but the JWT is stored in **localStorage**
+   under `cv_jwt` (`app/lib/api.tsx:3,12`). Middleware runs on the server and
+   cannot read localStorage, so the check would always redirect.
+
+There is also a `matcher` mismatch: `protectedPaths` lists only `/dashboard`
+(line 9) while `config.matcher` covers `/create-event/:path*` too (line 23), so
+`/create-event` would invoke the guard but never be treated as protected.
+
+**Re-audit 2026-08-06 — causes 1 and 2 above are probably wrong now.** They were
+written against Next.js 15 conventions. The project has since moved to
+**Next 16.2**, which renamed the middleware convention from `middleware.ts` to
+**`proxy.ts`** — so `frontend/proxy.tsx` may now be the *correct* filename, and a
+compiled `middleware.js` does exist under `frontend/.next/server/`, suggesting
+Next is picking the file up. The export at `proxy.tsx:6` is a **named** `proxy`;
+whether Next 16 wants that or a default export needs confirming against the
+Next 16 docs, not assumed.
+
+Cause 3 is unaffected and is on its own sufficient: the guard reads a cookie
+while the token is in `localStorage`, which the server cannot read. So the bug is
+real and the severity stands — but **anyone fixing this must re-establish which
+of the three causes actually applies** rather than working from the list above.
+Found while grounding the `frontend` agent definition, which is exactly the class
+of stale claim that would otherwise have been repeated with confidence.
+
+**Fix (2026-12-28, `2c3a9a9`).** `proxy.tsx` is deleted, because a guard that never
+runs only looks like protection. The token left `localStorage`: the session is an
+httpOnly cookie and the JWT lives in memory
+([ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md)). The cookie goes
+only to the API, so pages are guarded in the browser by `ProtectedRoute`, which is
+a convenience. **The API is the boundary**, and always was: it refused these
+requests throughout.
 
 ---
 

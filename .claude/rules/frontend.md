@@ -28,8 +28,11 @@ paths:
   (BUG-027)
 - **`NEXT_PUBLIC_*` values are baked in at Docker build time**, not read at
   runtime — an empty one at build time stays empty forever. (BUG-004)
-- **Client-side route protection does not execute.** Do not build anything that
-  depends on it until BUG-003 is fixed; authorise on the server.
+- **`ProtectedRoute` is a convenience, not a boundary.** It runs in the browser;
+  authorise on the server. (BUG-003)
+- **The access token lives in memory, in `lib/session.ts`, and nowhere else.**
+  Never write it, or any credential, to `localStorage`. A Server Component
+  cannot know who is signed in; needing that reopens ADR-032.
 - **Reuse before adding** — `ClubEventTabButtons`, `ProtectedRoute`.
 - **CSP headers are enforced** (`next.config.ts`). Inline scripts break them,
   and `unsafe-eval` is allowed in development only.

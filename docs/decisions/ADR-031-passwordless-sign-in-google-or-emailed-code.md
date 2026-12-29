@@ -3,7 +3,7 @@
 **Status:** Accepted 2026-12-27 by Arpan
 **Date:** 2026-12-27
 **Decided in:** [spec](../specs/2026-12-27-passwordless-sign-in.md). Arpan chose this direction in session.
-**Implemented in:** — not yet built
+**Implemented in:** `2c3a9a9` (PR #111)
 
 ## Context
 
@@ -15,7 +15,7 @@ accounts is off, and covers `login` only (`:94`).
 The same gap allows a takeover. A stranger registers someone's address with
 their own password; when the owner later uses Google, `googleSignIn` finds that
 account by email (`:159`) and signs them into it, and the stranger's password
-still works. [BUG-067](../bugs/bugs.md#bug-067) is a third effect.
+still works. [BUG-067](../bugs/fixed_bugs.md#bug-067) is a third effect.
 
 ## Options considered
 

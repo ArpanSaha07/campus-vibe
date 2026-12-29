@@ -4,7 +4,7 @@ A campus event platform to allow students to discover, get notified, plan and ke
 
 - **Frontend** — Next.js (App Router) + TypeScript + Tailwind CSS v4
 - **Backend** — Spring Boot REST API under `/api/v1`
-- **Auth** — Spring Security with JWT, email/password and Google sign-in
+- **Auth** — passwordless: Google, or a 6-digit code sent by email
 - **Database** — PostgreSQL with Flyway migrations
 - **Search** — hybrid semantic + keyword search over pgvector embeddings
 - **Storage** — AWS S3 client for event banners and club logos

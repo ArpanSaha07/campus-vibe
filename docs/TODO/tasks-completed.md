@@ -4,7 +4,7 @@ Finished work, moved out of [`todo.md`](todo.md) so the queue stays readable.
 Nothing here needs doing. It is kept because *what was already tried, and why it
 was done that way* is the expensive thing to rediscover.
 
-Last updated: **2026-11-07**
+Last updated: **2026-12-28**
 
 **Two halves, and they answer different questions:**
 
@@ -322,6 +322,8 @@ clubs into every environment it touched.
 
 ### Security
 
+- [x] **P1** ~~Passwordless sign-in, persistent login, and a session that can be revoked~~ — **done 2026-12-28**, PR #111 (`2c3a9a9`), [spec](../specs/2026-12-27-passwordless-sign-in.md), [ADR-031](../decisions/ADR-031-passwordless-sign-in-google-or-emailed-code.md), [ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md). Google or an emailed 6-digit code, no account until the code is accepted, Turnstile, and a 90-day httpOnly session cookie traded for a 15-minute JWT. V45 to V47. It closed nine queued items: passwordless and persistent login, route protection ([BUG-003](../bugs/fixed_bugs.md#bug-003)), the invitation check ([BUG-067](../bugs/fixed_bugs.md#bug-067)), the forgot-password limit, revocation, `AUTH_REQUIRE_VERIFIED_EMAIL`, SES, the leftover `/login` links, and the `authentication.md` rewrite. **What went wrong at release:** the Turnstile secret in Elastic Beanstalk was invalid, so sign-in by email answered 503 until it was corrected, and the spec's checks on real delivery and the admin's Google account were made after the merge instead of before. A follow-up reworded the message an admin gets after entering a code, which never said the account was an admin's, and moved the Junk folder hint to the moment the code is sent.
+- [x] **P2** ~~Wire up AWS SES~~ — **done 2026-12-28**, Arpan's on the AWS and DNS side, [runbook](../architecture/connecting-ses.md). Production access, DKIM, DMARC, SMTP credentials limited to the one domain, and MAIL FROM on `bounce.`. SPF, DKIM and DMARC pass at Gmail. McGill still files codes as Junk. Adding the `bounce` MX record at Namecheap meant leaving its automatic Private Email setup, which silently removes hidden records; they were added back by hand.
 - [x] **P2** ~~Move jjwt from 0.11.5 to 0.13~~ — **done 2026-12-28.** `JWTUtil` uses the 0.12+ builder and parser calls; claims, issuer, the 15-day expiry and HS256 are unchanged. HS256 is named explicitly because `signWith(key)` alone picks HS512 for a 64-character secret. Tokens issued by the real 0.11.5 were read by the new code, and the reverse, at five secret lengths, so signed-in users stay signed in and a rollback is safe. `JWTUtilTest` now covers a pre-upgrade token, the algorithm, and expired, unsigned and malformed tokens.
 - [x] **P1** ~~**Write the presigned-upload ADR — the next unit, agreed 2026-09-11.**~~
       [BUG-039](../bugs/fixed_bugs.md#bug-039) was closed by the narrow fix
@@ -585,7 +587,7 @@ implement → test → review → ship*.
 - **Three agents** in `.claude/agents/`, all Opus: `staff-eng` (read-only reviewer — it may write to nothing but its own member file, because a reviewer that fixes code cannot then review it), `backend`, `frontend`.
 - **`/ask`** — talk to one teammate. Continues an already-spawned agent via `SendMessage` so follow-ups are a real conversation, and relays the full answer, since agent reports are never shown to the user otherwise.
 - **Verified:** structure, frontmatter and every relative link resolve; and every factual claim baked into the agent definitions was spot-checked against the repo — `application.yml:26` migrations path, the deliberately empty `maven-failsafe-plugin` executions block, `application-test.yml:29-31`, and `components/ui/`.
-- **Found while grounding the `frontend` agent:** two of BUG-003's three stated causes are probably stale after the Next 16 upgrade. Recorded in [`bugs.md`](../bugs/bugs.md#bug-003).
+- **Found while grounding the `frontend` agent:** two of BUG-003's three stated causes are probably stale after the Next 16 upgrade. Recorded in [`bugs.md`](../bugs/fixed_bugs.md#bug-003).
 
 **2026-08-06 (a) — Knowledge base consolidated into `.claude/docs/`.** Project
 knowledge was spread across four loose files at `.claude/` root plus one file in

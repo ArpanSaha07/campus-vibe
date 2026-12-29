@@ -214,26 +214,22 @@ Configuration comes from environment variables:
 ```
 APP_BOOTSTRAP_ADMIN_ENABLED
 APP_BOOTSTRAP_ADMIN_EMAIL
-APP_BOOTSTRAP_ADMIN_PASSWORD     (only when the account must be created)
 ```
 
 Do NOT invent `_FIRST_NAME` / `_LAST_NAME` variables — `users` has a single
 `name` column.
 
-## Support both modes
+## It promotes, and never creates
 
-- **Promote an existing user** (the common case) — the account already exists
-  from sign-up or Google OAuth, so only grant the role. No password is involved;
-  OAuth accounts have none.
-- **Create, then grant** — only when the email does not exist yet. Hash the
-  password with the same encoder the real sign-up path uses.
+The account must already exist: sign in once with Google as that address, then
+restart. There are no passwords, and platform admins sign in with Google only
+(ADR-031), so there is nothing the runner could create an account with.
 
 ## Required behavior
 
 1. `ENABLED` false or `EMAIL` blank → no-op.
 2. Look up the user by email.
-3. Absent + password supplied → create the user (hashed). Absent + no password →
-   log a warning and stop; never create a password-less account.
+3. Absent → log a warning and stop.
 4. Grant `ROLE_ADMIN` idempotently. `user_roles` PK is `(user_id, role_id)`, so
    `ON CONFLICT DO NOTHING` is the correct guard.
 5. Log which email was elevated, so the action is auditable.

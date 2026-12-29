@@ -5,7 +5,7 @@
 **Status:** ✅ Live — every rule described here is enforced by code that runs,
 and the club half was exercised against the running stack.
 
-**Code as of:** `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths; the one change is `SecurityFilterChainConfig` pulling `/api/v1/clubs/*/instagram` back to `authenticated()`, now in the URL-rules paragraph, and the admin-only list below gains the Instagram import endpoints (outside the mapped paths, read in `AdminInstagramController.java`); no role or grant moved. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of `security/`, `clubadmin/` and `ProtectedRoute.tsx`; `security/` changed only in `ratelimit/` (the right-to-left `X-Forwarded-For` read), the social-links comments and `@Size` in `clubadmin/` are as below, and the invitation email-confirmation switch (`20b39bd`) is club-half behaviour, documented in [`club-administration.md`](club-administration.md); no role, grant or endpoint guard moved. Before that, `f7a4399`, re-stamped 2026-09-16: the club social links unit
+**Code as of:** `63b9fa1` — re-read `e81df9e..63b9fa1` of the mapped paths on 2026-12-28: passwords are gone, the JWT lasts 15 minutes, and platform admins sign in with Google only. No role or club check changed. Before that, `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths; the one change is `SecurityFilterChainConfig` pulling `/api/v1/clubs/*/instagram` back to `authenticated()`, now in the URL-rules paragraph, and the admin-only list below gains the Instagram import endpoints (outside the mapped paths, read in `AdminInstagramController.java`); no role or grant moved. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of `security/`, `clubadmin/` and `ProtectedRoute.tsx`; `security/` changed only in `ratelimit/` (the right-to-left `X-Forwarded-For` read), the social-links comments and `@Size` in `clubadmin/` are as below, and the invitation email-confirmation switch (`20b39bd`) is club-half behaviour, documented in [`club-administration.md`](club-administration.md); no role, grant or endpoint guard moved. Before that, `f7a4399`, re-stamped 2026-09-16: the club social links unit
 touched `ClubCreationRequest*` for two extra JSON keys and a raised `@Size`, and
 changes no role, no club-scoped check and no endpoint guard — nothing this
 document covers moved. Before that, `95418a1` plus the uncommitted planner backend unit — re-read on
@@ -129,13 +129,15 @@ collection is returned as an unmodifiable view with an `addRole` mutator, so
 Hibernate.
 
 **`jwt/JWTUtil.java`** — issues a token whose subject is the user id, with
-`email` and `roles` claims and a 15-day expiry. **No club ids, no permissions,
+`email`, `roles` and session id (`sid`) claims and a 15-minute expiry. **No club ids, no permissions,
 no profile data.** Ownership is always checked against the database.
 
 **`bootstrap/AdminBootstrapRunner.java`** — how the first `ROLE_ADMIN` comes
 into existence, since every admin path is behind `hasRole('ADMIN')` and there is
-deliberately no unauthenticated endpoint to mint one. Grants only, never
-revokes. See [`club-administration.md`](club-administration.md) and the
+deliberately no unauthenticated endpoint to mint one. The account must already
+exist and be a Google one, because platform admins cannot use emailed codes
+([ADR-031](../decisions/ADR-031-passwordless-sign-in-google-or-emailed-code.md)).
+Grants only, never revokes. See [`club-administration.md`](club-administration.md) and the
 [`database-lifecycle`](../../.claude/skills/database-lifecycle/SKILL.md) skill.
 
 ### Club roles
@@ -279,10 +281,6 @@ grant would throw and take startup with it, so the runner checks first.
 2. **Audit platform-role changes.** `club_audit_logs` records club actions;
    granting `ROLE_ADMIN` — the most consequential change available — is recorded
    only in a startup log line. Blocked on nothing; worth doing with improvement 1.
-3. **Shorten the JWT lifetime.** Fifteen days is generous for a token whose
-   platform-role claims cannot be revoked before expiry. Trade-off is re-auth
-   frequency; wants the refresh-token decision in
-   [`authentication.md`](authentication.md) settled first ([BUG-003]).
 
 ## Change log
 
