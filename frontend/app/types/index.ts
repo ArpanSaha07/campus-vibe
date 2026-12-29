@@ -35,8 +35,8 @@ export type EventInstance = {
   formats: string[];
   /**
    * Set when the event was imported from Instagram: the post, the story while
-   * it is up, or the club's profile. The card still opens the event page; this
-   * link is offered there, as View on Instagram.
+   * it is up, or the club's profile. Only decides how the poster is framed: the
+   * link itself is never shown.
    */
   sourceUrl?: string | null;
   /**

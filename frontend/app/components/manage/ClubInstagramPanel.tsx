@@ -238,7 +238,7 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
               <StepLabel n={2} id="ig-auto" title="Auto-import" />
               <p className="mt-2 text-sm text-haze-200">
                 Twice a day, CampusVibe reads your new posts and stories and publishes the ones
-                that announce an event. Each event links back to the post on Instagram.
+                that announce an event.
               </p>
             </div>
             <Toggle

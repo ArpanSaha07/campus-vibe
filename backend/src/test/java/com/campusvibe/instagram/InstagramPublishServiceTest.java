@@ -64,14 +64,11 @@ class InstagramPublishServiceTest {
         InstagramEventCandidate c = new InstagramEventCandidate();
         c.setDescription("Make natural dyes with MOC.");
         c.setStartTimeKnown(false);
-        InstagramStory post = new InstagramStory();
-        post.setKind(InstagramStory.Kind.POST);
 
-        String text = InstagramPublishService.composeDescription(c, source(), post);
+        String text = InstagramPublishService.composeDescription(c);
 
         assertThat(text).startsWith("Make natural dyes with MOC.")
-                .contains("• Time not announced yet")
-                .endsWith("From @dsignlabmcgill's Instagram post.");
+                .endsWith("• Time not announced yet: check Instagram for updates");
     }
 
     @Test
@@ -83,10 +80,8 @@ class InstagramPublishServiceTest {
         c.setHighlights(new java.util.ArrayList<>(java.util.List.of("Materials provided", "Free")));
         c.setCollaborators(new java.util.ArrayList<>(java.util.List.of("@mcgilloutdoorsclub")));
         c.setStartTimeKnown(true);
-        InstagramStory post = new InstagramStory();
-        post.setKind(InstagramStory.Kind.POST);
 
-        String text = InstagramPublishService.composeDescription(c, source(), post);
+        String text = InstagramPublishService.composeDescription(c);
 
         assertThat(text).isEqualTo("""
                 Dye your own tote with plants.
@@ -96,9 +91,17 @@ class InstagramPublishServiceTest {
                 • For: All McGill students
                 • Materials provided
                 • Free
-                • With @mcgilloutdoorsclub
+                • With @mcgilloutdoorsclub""");
+    }
 
-                From @dsignlabmcgill's Instagram post.""");
+    @Test
+    void theOldCreditLineComesOffAndNothingElseDoes() {
+        assertThat(InstagramPublishService.withoutCreditLine(
+                "A hackathon.\n\n• Hosted by The Factory\n\nFrom @mcgillhacks's Instagram story."))
+                .isEqualTo("A hackathon.\n\n• Hosted by The Factory");
+        assertThat(InstagramPublishService.withoutCreditLine("From @a.b_c's Instagram post.")).isEmpty();
+        String written = "From @mcgillhacks's Instagram story. Bring a laptop.";
+        assertThat(InstagramPublishService.withoutCreditLine(written)).isEqualTo(written);
     }
 
     @Test

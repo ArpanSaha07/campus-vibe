@@ -2,6 +2,7 @@ package com.campusvibe.event;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
 import java.util.List;
@@ -59,4 +60,13 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     /** Events starting in a window; the Instagram import checks these for duplicates. */
     @EntityGraph(attributePaths = "organizer")
     List<Event> findByDateTimeBetween(Instant from, Instant to);
+
+    /** Imported events whose description may still name its Instagram account; see InstagramCreditLineBackfill. */
+    @Query("""
+            select e.id from Event e
+            where e.sourceUrl is not null
+              and (e.description like '%From @%''s Instagram post.%'
+                or e.description like '%From @%''s Instagram story.%')
+            """)
+    List<Long> findIdsNamingAnInstagramAccount();
 }

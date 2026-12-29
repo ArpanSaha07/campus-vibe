@@ -1,4 +1,4 @@
-import { CalendarPlus, ExternalLink } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import SpotButton from "@/app/components/event/SpotButton";
 import Button from "@/app/components/ui/Button";
 import { buildGoogleCalendarUrl } from "@/app/lib/google-calendar";
@@ -10,13 +10,7 @@ function spotsLeft(event: EventInstance): number | null {
 }
 
 /** Desktop: the ticket card in the side column. */
-export function EventActionsCard({
-  event,
-  instagramUrl,
-}: {
-  event: EventInstance;
-  instagramUrl: string | null;
-}) {
+export function EventActionsCard({ event }: { event: EventInstance }) {
   const left = spotsLeft(event);
   return (
     <section
@@ -41,12 +35,6 @@ export function EventActionsCard({
         <CalendarPlus className="h-5 w-5" aria-hidden="true" />
         Add to Google Calendar
       </Button>
-      {instagramUrl && (
-        <Button tone="ghost" size="lg" href={instagramUrl} external>
-          View on Instagram
-          <ExternalLink className="h-[18px] w-[18px]" aria-hidden="true" />
-        </Button>
-      )}
     </section>
   );
 }

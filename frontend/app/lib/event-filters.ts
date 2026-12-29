@@ -119,7 +119,7 @@ const hasPhoto = (event: EventInstance) =>
  * The hero's events, soonest first. Ones with a photo come before ones without,
  * because the hero is mostly photo.
  */
-export function heroEvents(events: EventInstance[], count = 4): EventInstance[] {
+export function heroEvents(events: EventInstance[], count = 3): EventInstance[] {
   return [...events]
     .sort((a, b) => hasPhoto(b) - hasPhoto(a))
     .slice(0, count)

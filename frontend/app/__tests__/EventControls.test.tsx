@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import EventFacts from "@/app/components/event-page/EventFacts";
 import EventPhotoCard from "@/app/components/event/EventPhotoCard";
 import InvitePanel from "@/app/components/event/InvitePanel";
 import SpotButton from "@/app/components/event/SpotButton";
@@ -41,6 +42,20 @@ beforeEach(() => {
   api.unsaveEvent.mockResolvedValue(undefined);
   api.rsvpToEvent.mockResolvedValue(undefined);
   api.cancelRsvp.mockResolvedValue(undefined);
+});
+
+describe("an imported event that names no price", () => {
+  const unpriced = { ...event, price: "" };
+
+  it("has no price on its card, rather than an empty box", () => {
+    renderWith(<EventPhotoCard event={unpriced} />);
+    screen.getAllByRole("listitem").forEach((item) => expect(item).not.toBeEmptyDOMElement());
+  });
+
+  it("says so on its page", () => {
+    render(<EventFacts event={unpriced} />);
+    expect(screen.getByText("Not listed")).toBeInTheDocument();
+  });
 });
 
 describe("the heart on an event card", () => {

@@ -37,7 +37,7 @@ export function HomeEventsSkeleton() {
   return (
     <div role="status" className="flex flex-col gap-2 px-[5px] lg:px-0">
       <span className="sr-only">Loading events</span>
-      <div className="hidden h-[524px] rounded-3xl bg-night-800 motion-safe:animate-pulse lg:block" />
+      <div className="hidden h-[460px] rounded-3xl bg-night-800 motion-safe:animate-pulse lg:block" />
       <div className="mx-[11px] mt-10 h-[330px] rounded-card bg-night-800 motion-safe:animate-pulse lg:mx-0 lg:mt-20 lg:h-[620px]" />
     </div>
   );

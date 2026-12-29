@@ -35,7 +35,7 @@ export default function EventFacts({ event }: { event: EventInstance }) {
         {place}
       </Fact>
       <Fact name="Price" hue="pink" Icon={Ticket} note={isFree(event) ? undefined : "Entry"}>
-        {event.price}
+        {event.price || "Not listed"}
       </Fact>
     </dl>
   );
