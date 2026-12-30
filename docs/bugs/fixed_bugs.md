@@ -6,6 +6,8 @@ Last updated: **2026-12-29**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-068](#bug-068) | Low | 2026-12-29 | A profile accepted at most 76 interests while the picker offered 92 and never stopped you; both now stop at 20 |
+| [BUG-042](#bug-042) | Low | 2026-12-29 | Event photos and profile avatars had no read path: events fixed 2026-09-12, avatars dropped because there will be no profile photos |
 | [BUG-076](#bug-076) | Medium | 2026-12-29 | A database credential probe inside the container could accept a wrong password through loopback trust; it now uses the same db network host as the backend |
 | [BUG-075](#bug-075) | Low | 2026-12-29 | The older pages showed the system font: the font variables sat on `<body>` while the tokens resolve on `<html>` |
 | [BUG-061](#bug-061) | Low | 2026-12-29 | The navbar logo was broken on every page: it named a file that is not in `public/` |
@@ -65,6 +67,88 @@ Last updated: **2026-12-29**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-068
+**A profile accepts at most 76 interests, but the picker offers 92** · Low · FIXED 2026-12-29
+
+**Found:** 2026-11-26, in the scheduled docs refresh (PR #87), reading the code.
+Not reproduced in a browser or a test.
+
+**Cause.** `UserProfileService.MAX_INTERESTS` is `76`
+(`UserProfileService.java:43`), the size of the catalogue V20 seeded. Its own
+javadoc says a person's interests have no cap, so 76 stood for every interest
+there was. V27 added sixteen interests, and the catalogue now offers 92 to pick
+from (104 rows including the twelve groups, `InterestCatalogueIT.java:77`).
+The profile page passes no `max` to `InterestPicker`
+(`interests/page.tsx:39-42`), so the picker never stops the student.
+
+**Symptom.** A student who picks more than 76 interests gets a 400, *interest
+takes at most 76 values*, from `TaxonomyService.checked` when saving
+(`TaxonomyService.java:146-149`).
+
+**Fix.** Arpan set the limit at 20 (2026-12-29), on the server
+(`UserProfileService.java`) and in the picker (`MAX_INTERESTS` in
+`profile-options.ts`), which now stops at it. Every section of the editor saves
+the whole profile, so someone who already stored more keeps them and can only
+remove: otherwise they could not save their bio either. `UserProfileIT` covers
+both.
+
+---
+
+### BUG-042
+**Event banners and profile avatars have no read path** · Low · CLOSED 2026-12-29 — events fixed 2026-09-12, avatars dropped
+
+**Found:** 2026-09-09, while building the club media read path for
+[BUG-040](fixed_bugs.md#bug-040).
+
+`EventController` stores an S3 object key in `events.images` exactly as
+`ClubController` did for `clubs.logo`, and `ProfileAvatar` notes there is no
+upload anywhere for avatars. Clubs now have `GET /clubs/{id}/logo` and
+`/images/{index}`; **events and avatars have nothing**, so an uploaded event
+banner could never be displayed.
+
+Latent today for the same reason BUG-040 was latent until this week: no UI
+uploads an event image yet (the unwired `POST /events/{id}/images` is the P2
+under Frontend / Features). It stops being latent the moment that is wired.
+
+**The shape when it is built** is the club one, and should not be reinvented:
+index addressing so no caller names an object key, raster-only content types
+with `nosniff` so an uploaded SVG cannot execute, and the same `/media/**`
+rewrite. Replacing all of it with presigned or CDN URLs is an ADR, not a
+per-feature choice — see [`s3-media/SKILL.md`](../../.claude/skills/s3-media/SKILL.md).
+
+**Update 2026-09-12:** an uploaded event banner now reaches a real bucket —
+MinIO locally, `campusvibe-prod-media` in production — under
+`events/{id}/banners/{uuid}.{ext}`, verified on the compose stack. Nothing
+serves it back, so this bug is unchanged, and one step more reachable
+([ADR-011](../decisions/ADR-011-minio-replaces-fakes3.md),
+[ADR-012](../decisions/ADR-012-one-media-bucket-with-prefixes.md)).
+
+**Update 2026-09-12, later:** worse than a missing read path. `adapters.ts:65`
+passes `events.images` through untouched, so an uploaded key reaches
+`next/image` at `events/[eventId]/page.tsx:88`, `EventCard.tsx:31` and
+`MyEventCard.tsx:31` and throws during render — the BUG-040 crash, for events.
+**The events half is specced and approved:**
+[`specs/2026-09-12-event-images-served-and-eb-upload-limit.md`](../specs/2026-09-12-event-images-served-and-eb-upload-limit.md).
+Arpan also ruled that there is no banner prefix: event photos move to
+`events/{id}/images/`, and a banner becomes a photo a club asks the platform
+owner to feature, queued separately. Avatars stay in this bug.
+
+**Events half fixed 2026-09-12.** `GET /api/v1/events/{id}/images/{index}`
+serves an event photo in the club shape — by index, public, streamed — and
+`eventImageUrls` in `adapters.ts` maps keys to `/media/events/{id}/images/{index}`
+behind a new `next.config.ts` rewrite. The response itself, with its raster-only
+content types and `nosniff`, now lives once in `s3/StoredImageResponses` for
+clubs and events alike. Verified by `EventMediaIT` and `adapters.test.ts`, and
+on a compose stack: upload, read back byte-identical through the API and the
+rewrite, and the event page rendering the `/media` path with no raw key. Kept
+open, downgraded to Low, for **profile avatars**, which still have no upload,
+column or read path.
+
+**Closed 2026-12-29.** Arpan decided there is no profile photo feature, so there
+is no avatar to read back.
 
 ---
 

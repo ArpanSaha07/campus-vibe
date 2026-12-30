@@ -120,3 +120,6 @@ Kept deliberately short: this loads on every backend Java read.
   mail after the commit, not inside the transaction. **Reopen ADR-031** if codes
   arrive late often enough that people complain, or passkeys are wanted.
 - **The IT suites need Testcontainers:** `node scripts/verify.mjs --full`.
+- **A new table that names a person cascades from `users`, or is cleared in
+  `AccountClosureService`.** Closing an account deletes everything about them.
+  (ADR-035)

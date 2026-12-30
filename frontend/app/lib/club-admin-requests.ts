@@ -136,6 +136,14 @@ export async function removeClubAdmin(clubId: string, assignmentId: number): Pro
   );
 }
 
+/** Stops being an administrator of a club. The server refuses its owner. */
+export async function leaveClub(clubId: string): Promise<void> {
+  await apiFetch<void>(`/api/v1/users/me/managed-clubs/${encodeURIComponent(clubId)}`, {
+    method: "DELETE",
+    auth: true,
+  });
+}
+
 /** Invitations waiting on the signed-in user, across every club. */
 export async function listMyClubInvitations(): Promise<ClubInvitation[]> {
   return apiFetch<ClubInvitation[]>(`/api/v1/users/me/club-invitations`, { auth: true });

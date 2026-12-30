@@ -2,10 +2,14 @@ package com.campusvibe.user;
 
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -13,9 +17,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
 	private final UserService userService;
+	private final AccountClosureService closureService;
 
-	public UserController(UserService userService) {
+	public UserController(UserService userService, AccountClosureService closureService) {
 		this.userService = userService;
+		this.closureService = closureService;
 	}
 
 	@GetMapping("/me")
@@ -30,5 +36,12 @@ public class UserController {
 	public UserDTO updateMe(Authentication authentication,
 	                        @Valid @RequestBody UserUpdateRequest request) {
 		return userService.updateMe(authentication, request);
+	}
+
+	/** Closes the account for good. 400 with what to do first, if it cannot be closed yet. */
+	@DeleteMapping("/me")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void closeMe(@AuthenticationPrincipal User user) {
+		closureService.close(user.getId());
 	}
 }

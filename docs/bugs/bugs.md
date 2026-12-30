@@ -12,10 +12,8 @@ Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 | ID | Severity | Summary |
 |---|---|---|
 | [BUG-069](#bug-069) | Low | `verify.mjs` cannot run its frontend build on a Windows machine with Hyper-V: every port it probes for a dead API URL is reserved, so it throws before the build |
-| [BUG-068](#bug-068) | Low | A profile accepts at most 76 interests, but the picker offers 92 and sets no limit, so picking more than 76 fails on save with a 400 |
 | [BUG-065](#bug-065) | Low | A planner reply that fails after its agent acted, and after some intro already streamed, shows the fallback summary glued onto the partial intro until a reload |
 | [BUG-044](#bug-044) | High | `Club.images` and `Event.images` lose every write if the CodeQL autofix is accepted on them |
-| [BUG-042](#bug-042) | Low | Profile avatars have no read path — the events half was fixed 2026-09-12 |
 | [BUG-001](#bug-001) | High | Semantic-only search match returns 0 results — **root cause found and fixed 2026-09-14** (weights formatted into SQL under a `fr_CA` locale); open until a GitHub run |
 | [BUG-071](#bug-071) | Low | Malformed requests answer 500 instead of a 4xx: bad or empty JSON, wrong content type, a missing parameter or upload part, a wrong method |
 | [BUG-053](#bug-053) | Low | A URL with no handler answers 500 and logs an ERROR stack trace, instead of 404 — `/actuator/env` included |
@@ -51,30 +49,6 @@ empty `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 `server.address().port`, close. The point of the probe holds, since nothing listens
 on the port once it is closed. Held meanwhile by
 [`rules/ci-and-build.md`](../../.claude/rules/ci-and-build.md).
-
----
-
-### BUG-068
-**A profile accepts at most 76 interests, but the picker offers 92** · Low · OPEN
-
-**Found:** 2026-11-26, in the scheduled docs refresh (PR #87), reading the code.
-Not reproduced in a browser or a test.
-
-**Cause.** `UserProfileService.MAX_INTERESTS` is `76`
-(`UserProfileService.java:43`), the size of the catalogue V20 seeded. Its own
-javadoc says a person's interests have no cap, so 76 stood for every interest
-there was. V27 added sixteen interests, and the catalogue now offers 92 to pick
-from (104 rows including the twelve groups, `InterestCatalogueIT.java:77`).
-The profile page passes no `max` to `InterestPicker`
-(`interests/page.tsx:39-42`), so the picker never stops the student.
-
-**Symptom.** A student who picks more than 76 interests gets a 400, *interest
-takes at most 76 values*, from `TaxonomyService.checked` when saving
-(`TaxonomyService.java:146-149`).
-
-**Fix.** Raise the cap to match the catalogue, or derive it from the catalogue
-size, so the javadoc stays true. Queued in [`todo.md`](../TODO/todo.md) under
-*Backend / Features*.
 
 ---
 
@@ -482,58 +456,6 @@ later `addImages` call, which is what pins it as a view rather than a copy.
 `setCategories(...)` rather than mutating, though it inherits the same trap the
 moment anyone writes `getCategories().add(...)`.
 
-
----
-
-### BUG-042
-**Event banners and profile avatars have no read path** · ~~Medium~~ Low · OPEN — **events fixed 2026-09-12; avatars remain**
-
-**Found:** 2026-09-09, while building the club media read path for
-[BUG-040](fixed_bugs.md#bug-040).
-
-`EventController` stores an S3 object key in `events.images` exactly as
-`ClubController` did for `clubs.logo`, and `ProfileAvatar` notes there is no
-upload anywhere for avatars. Clubs now have `GET /clubs/{id}/logo` and
-`/images/{index}`; **events and avatars have nothing**, so an uploaded event
-banner could never be displayed.
-
-Latent today for the same reason BUG-040 was latent until this week: no UI
-uploads an event image yet (the unwired `POST /events/{id}/images` is the P2
-under Frontend / Features). It stops being latent the moment that is wired.
-
-**The shape when it is built** is the club one, and should not be reinvented:
-index addressing so no caller names an object key, raster-only content types
-with `nosniff` so an uploaded SVG cannot execute, and the same `/media/**`
-rewrite. Replacing all of it with presigned or CDN URLs is an ADR, not a
-per-feature choice — see [`s3-media/SKILL.md`](../../.claude/skills/s3-media/SKILL.md).
-
-**Update 2026-09-12:** an uploaded event banner now reaches a real bucket —
-MinIO locally, `campusvibe-prod-media` in production — under
-`events/{id}/banners/{uuid}.{ext}`, verified on the compose stack. Nothing
-serves it back, so this bug is unchanged, and one step more reachable
-([ADR-011](../decisions/ADR-011-minio-replaces-fakes3.md),
-[ADR-012](../decisions/ADR-012-one-media-bucket-with-prefixes.md)).
-
-**Update 2026-09-12, later:** worse than a missing read path. `adapters.ts:65`
-passes `events.images` through untouched, so an uploaded key reaches
-`next/image` at `events/[eventId]/page.tsx:88`, `EventCard.tsx:31` and
-`MyEventCard.tsx:31` and throws during render — the BUG-040 crash, for events.
-**The events half is specced and approved:**
-[`specs/2026-09-12-event-images-served-and-eb-upload-limit.md`](../specs/2026-09-12-event-images-served-and-eb-upload-limit.md).
-Arpan also ruled that there is no banner prefix: event photos move to
-`events/{id}/images/`, and a banner becomes a photo a club asks the platform
-owner to feature, queued separately. Avatars stay in this bug.
-
-**Events half fixed 2026-09-12.** `GET /api/v1/events/{id}/images/{index}`
-serves an event photo in the club shape — by index, public, streamed — and
-`eventImageUrls` in `adapters.ts` maps keys to `/media/events/{id}/images/{index}`
-behind a new `next.config.ts` rewrite. The response itself, with its raster-only
-content types and `nosniff`, now lives once in `s3/StoredImageResponses` for
-clubs and events alike. Verified by `EventMediaIT` and `adapters.test.ts`, and
-on a compose stack: upload, read back byte-identical through the API and the
-rewrite, and the event page rendering the `/media` path with no raw key. Kept
-open, downgraded to Low, for **profile avatars**, which still have no upload,
-column or read path.
 
 ---
 

@@ -6,7 +6,6 @@ import EventRow from "@/app/components/event/EventRow";
 import SaveHeart from "@/app/components/event/SaveHeart";
 import ProfileClubs from "@/app/components/profile/ProfileClubs";
 import ProfileHeader from "@/app/components/profile/ProfileHeader";
-import VibeTiles from "@/app/components/profile/VibeTiles";
 import Button from "@/app/components/ui/Button";
 import Page from "@/app/components/ui/Page";
 import SectionTitle from "@/app/components/ui/SectionTitle";
@@ -81,17 +80,14 @@ export default function ProfilePage() {
         </p>
       )}
 
-      {profile && (
-        <Section title="My vibe" moreHref="/profile/edit/interests" moreLabel="Edit interests">
-          {profile.interests.length > 0 ? (
-            <VibeTiles slugs={profile.interests} />
-          ) : (
-            <Prompt
-              text="Pick what you are into and we'll suggest events and clubs to match."
-              href="/profile/edit/interests"
-              label="Pick interests"
-            />
-          )}
+      {/* Picked interests are in the header. */}
+      {profile?.interests.length === 0 && (
+        <Section title="My vibe" moreHref="/profile/edit/interests" moreLabel="Pick interests">
+          <Prompt
+            text="Pick what you are into and we'll suggest events and clubs to match."
+            href="/profile/edit/interests"
+            label="Pick interests"
+          />
         </Section>
       )}
 

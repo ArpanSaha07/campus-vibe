@@ -210,6 +210,19 @@ export async function signOut(forget = false): Promise<void> {
   channel?.postMessage("signed-out");
 }
 
+/**
+ * After an account is closed. The cookie is already worthless, so a failure to
+ * clear it is not reported. A full page load rather than a state change, so
+ * nothing about the person is left in this tab's memory.
+ */
+export async function leaveClosedAccount(): Promise<void> {
+  await callSession<void>("/sign-out?forget=true").catch(() => {});
+  setReturning(false);
+  openChannel();
+  channel?.postMessage("signed-out");
+  window.location.replace("/account-closed");
+}
+
 /** Replaces the account shown, after an edit. */
 export function updateUser(user: User): void {
   if (state.status === "signed-in") setState({ status: "signed-in", user });

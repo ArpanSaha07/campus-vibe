@@ -43,7 +43,6 @@ queue. Every item that was in this section is filed under its topic below.
 
 ## Backend / Features
 
-- [ ] **P2** **Raise the profile interest cap to match the catalogue** ([BUG-068](../bugs/bugs.md#bug-068)). `UserProfileService.MAX_INTERESTS` is `76` (`UserProfileService.java:43`), but since V27 the picker offers 92 interests and sets no limit (`interests/page.tsx:39-42`), so picking more than 76 fails on save with a 400. The javadoc says a person's interests have no cap, so derive the cap from the catalogue size, or raise it to 92 and add a test that fails when the catalogue outgrows it.
 - [ ] **P1** Apply the `User.java` collection pattern to `Club.images` and `Event.images` — unmodifiable view plus an `addImages` mutator — and add the tests neither path has. **Do not accept Copilot Autofix on CodeQL alerts 14 and 15**: it returns a copy, which detaches `getImages().addAll(keys)` from Hibernate and loses every uploaded logo and banner silently. That exact fix already broke saving events for a day ([BUG-022](../bugs/fixed_bugs.md#bug-022)). ([BUG-044](../bugs/bugs.md#bug-044))
 - [ ] **P1** **Event lifecycle status — `DRAFT` / `PUBLISHED` / `ARCHIVED`.** `events` has no status column today (`Event.java`), so the club dashboard can only split by `date_time` into upcoming and past, and there is no way to draft an event before announcing it or to retire one without deleting it. Deliberately kept out of the club-governance work on 2026-08-17 so that feature stayed scoped; it is the next thing the club dashboard's Events tab needs.
 
@@ -51,9 +50,10 @@ queue. Every item that was in this section is filed under its topic below.
 
   **The trap that makes this P1 rather than P2:** *every* public read path must filter to `PUBLISHED`, or drafts leak onto the homepage, the club page, and search. That means `EventRepository` list queries, `SearchRepository.hybridSearchEventIds`, and `SearchIndexService` (a draft should not be indexed at all, and archiving should evict it). Getting the column in without covering all four is worse than not having it. The update path it needed exists since 2026-09-15 (`PUT /api/v1/events/{id}`, [BUG-006](../bugs/fixed_bugs.md#bug-006)), so the status can be set through it.
 - [ ] **P2** Admin Dashboard API: ~~create clubs~~, manage users, moderate events. *(Creating clubs shipped 2026-09-09 — `POST /api/v1/clubs` is admin-only and makes the creator the owner, and the club-proposal queue approves the other path. Assigning the first club owner was already done. Setting `official_email` shipped in the same unit.)* What is left is **managing users** — there is still no way to grant or revoke `ROLE_ADMIN` through the product — and **moderating events**.
-- [ ] **P2** **Backend and database work behind My events, the profile and Settings** (2026-12-29): missing interests, a Tech club category, the 76 cap, changing an email address, closing an account, sending the email updates, photos, a public profile. The list, with what each page does meanwhile: [`todo-profile-settings-backend.md`](todo-profile-settings-backend.md).
+- [ ] **P2** **Hand the platform to another person.** A platform admin who tries to close their account is told to transfer platform ownership (2026-12-29), and nothing in the app does that: `ROLE_ADMIN` is granted only by the bootstrap runner at startup. Needs a screen in the admin dashboard and an audit entry ([`user-roles.md`](../architecture/user-roles.md), *Possible improvements*).
+- [ ] **P3** **Reduce the number of interests.** Queued by Arpan 2026-12-29. The catalogue offers 95 in twelve groups and a student may pick 20. The same list tags clubs and events and feeds the planner, and `user_interests` refuses to lose an interest someone picked (`ON DELETE RESTRICT`), so the migration that retires one has to move or remove those choices first. Arpan picks the list.
+- [ ] **P2** **Backend and database work behind My events, the profile and Settings** (2026-12-29): changing an email address and sending the email updates are left. The list, with what each page does meanwhile: [`todo-profile-settings-backend.md`](todo-profile-settings-backend.md).
 - [ ] **P2** **Nothing can change an account's email address.** `/profile/edit/account` shows the address read-only and says it cannot be changed yet ([list](todo-profile-settings-backend.md)). Needs a confirm-the-new-address round trip, not a straight update — the emailed-code machinery (`auth/code/`) can prove the new address, and the address is the login identifier, so an unverified change locks the account out. *(The other half of that screen now works: `PATCH /api/v1/users/me` renames an account, 2026-08-20.)*
-- [ ] **P2** **Account closure has no endpoint.** The confirmation panel on `/profile/edit/account` is built and its destructive button is deliberately `disabled` with a note, because the nearest wired action is sign-out and that would tell someone their data was gone while every row of it remained. Overlaps the GDPR item under Security. An owner cannot leave a club without handing it on, so closure has to refuse or force a transfer first.
 - [ ] **P2** **Make `Club` implement `Persistable` so `save()` stops silently merging.** `Club.id` is an assigned slug with no `@GeneratedValue`, so Spring Data's `isNew()` answers false for a brand-new club and `SimpleJpaRepository.save` takes the `em.merge()` branch — which returns a *different* managed instance and leaves the caller holding a detached copy. That has now cost two bugs in the same method: [BUG-034](../bugs/fixed_bugs.md#bug-034) (when the INSERT ran) and [BUG-037](../bugs/fixed_bugs.md#bug-037) (which object you are holding). Both were fixed at the call site; the trap is still armed for the next caller. `Persistable` with a `@Transient` new-flag makes `save()` take `persist()` and hand the same instance back. P2 rather than P1 because it changes the write path for every club, so it wants its own commit and its own test — not a rider on a fix. The three options are written up in [ADR-002](../decisions/ADR-002-club-id-is-an-assigned-slug.md), which recommends this one and is waiting on approval.
 - [ ] **P2** **Nothing can delete, archive or deactivate a club** (CEM-04, from the [2026-09-10 review](../reviews/2026-09-10-club-and-event-management.md)). There is no club delete at any level, platform admin included, so a duplicate approved by mistake or a club that folded stays public and in search. Blocked on **D-4** — who may, and what happens to its events, followers and audit log; §22 forbids deleting audit history, which points at archive rather than delete. Likely an ADR.
 - [ ] **P3** Notifications.
@@ -154,12 +154,6 @@ log. The rest, in the spec's order:
       a cost of putting club creation behind review, on the explicit condition
       that it stops being a consequence and becomes a **bug** the day
       notifications exist. Whoever builds notifications owns this.
-- [ ] **P2** **Nothing can display an uploaded profile avatar** — the half of
-      [BUG-042](../bugs/bugs.md#bug-042) left after events got their read path
-      on 2026-09-12. There is no avatar upload or column yet either (see the
-      profile photo item). When it is built, serve it through
-      `s3/StoredImageResponses` and the `/media/**` rewrite like clubs and
-      events; do not invent a third shape.
 - [ ] **P3** **A club proposal never expires**, so an unreviewed one holds its
       slug reservation forever and that name is unavailable to everyone. Same
       shape as the stale-invitation and stale-handover sweeps under Club
@@ -221,7 +215,7 @@ taxonomy is currently write-only. Ordered by how visible the gap is.
       intent cards again** (`CategoriesSectionMainPage.tsx`), linking to
       `/events?q=` by Arpan's choice with no superseding ADR; point each at the
       tag filter once it exists.
-- [x] **P2** ~~A profile never shows its own interests~~ — **done 2026-12-29**: `VibeTiles` on `/profile`. `showInterests` still has no reader until a public profile exists.
+- [x] **P2** ~~A profile never shows its own interests~~ — **done 2026-12-29**: under the degree line on `/profile`, unless `showInterests` is off.
 - [ ] **P2** **Every seeded club is unclassified and every seeded event
       untagged.** V6 inserted **eight** mock clubs (not sixteen — corrected
       2026-09-09; it is the first of its two INSERT statements), all with
@@ -244,8 +238,6 @@ taxonomy is currently write-only. Ordered by how visible the gap is.
 - [ ] **P2** Wire the rest of the Admin Dashboard UI to the backend. *(The club-creation half shipped 2026-09-09: a Create a club control, and one merged Pending requests list reading both the club-admin-request and club-creation-request queues. User management and event moderation have no endpoints to wire yet.)*
 - [ ] **P2** Bookmark UI. `EventLikeButton` posts to `/saved-events` but starts from `initiallySaved={false}` unless the caller knows better, so a saved event still shows an empty heart on the events listing. Same fix as the follow button: a provider holding the saved ids, filled from `GET /api/v1/users/me/events`.
 - [ ] **P3** Show the live follower count on club cards and the club page. `Club.followers` is accurate now that follows move it, but `ClubCard` has its count commented out and the club page's number never refreshes after a follow — the provider only tracks ids.
-- [ ] **P2** **Profile photo upload.** `ProfileHeader` draws initials. There is no avatar column on `users` or on `user_profiles` to fall back from. S3 is already wired for club logos and event banners, so this is the same path with a different owner.
-- [ ] **P2** **The public profile view does not exist.** `showInterests` and `showSocialLinks` persist as of 2026-08-20 and govern how a profile looks *to other people* — but `/profile` only ever shows you your own, where you always see everything. **Both switches therefore still control nothing.** Decide the route (`/users/[id]`?), what a visitor may see, and add the public read endpoint. Note that its `permitAll` matcher has to sit *above* the broad public-GET block in `SecurityFilterChainConfig`, the way `/api/v1/interests` does — first match wins.
 - [ ] **P2** **Build the club and event taxonomies.** Fully specified as of 2026-08-20 in [ADR-001](../decisions/ADR-001-three-taxonomy-vocabularies.md) — seven decisions, **no open questions**, content settled down to the word lists. **Read it before starting**; the summary below is not enough to build from.
 
   **Three vocabularies, and only three.** `interest_catalogue` plus its groups is the shared topic vocabulary — students pick interests from it, clubs are tagged from it, and events are tagged from it. `club_categories` is 13 organisation types, one per club. `event_formats` is 22 words (*Workshop*, *Panel*, *Screening*) that are genuinely events-only. **There is no event category and no separate event-topic list.**
@@ -261,6 +253,12 @@ taxonomy is currently write-only. Ordered by how visible the gap is.
 - [ ] **P3** Restrict club title input to alphanumeric + spaces on create. *(from `frontend/README.md`)*
 - [ ] **P3** `images` and `categories` are still N+1 on the events list — two statements per event, from the `@ElementCollection` copies in `EventMapper`. Pre-dates the `organizerName` work and is the whole remaining per-event cost (2 of the 13 statements above, times the event count). A batch size or a second entity graph would flatten it.
 - [ ] **P3** Event detail page still shows a static "Save your spot" button and no recurrence. RSVP wiring is tracked above; recurrence has no field in the model at all, so the old hardcoded "Every week on Sunday" line was dropped rather than faked.
+
+## Friends feature
+
+Not started. What being friends means is still open: [`product.md`](../product.md), *Adding friends*.
+
+- [ ] **P3** **A profile other people can see.** `/profile` only ever shows you your own. Needs a route, a decision on what a visitor sees, and a public read endpoint that honours `showInterests` and `showSocialLinks`, which so far act on your own page only. Its `permitAll` matcher goes above the broad public-GET block in `SecurityFilterChainConfig`: first match wins.
 
 ## AI & Search
 

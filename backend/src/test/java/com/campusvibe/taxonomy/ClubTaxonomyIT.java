@@ -68,7 +68,7 @@ class ClubTaxonomyIT extends AbstractIntegrationTest {
 		// with nothing to authenticate as.
 		mockMvc.perform(get("/api/v1/club-categories"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(13)))
+				.andExpect(jsonPath("$", hasSize(14)))
 				.andExpect(jsonPath("$[0].slug", is("athletic-and-recreational-sports")));
 
 		mockMvc.perform(get("/api/v1/event-formats"))

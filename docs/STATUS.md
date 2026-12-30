@@ -34,7 +34,7 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 
 - [BUG-044](bugs/bugs.md#bug-044) High: accepting the CodeQL autofix loses every write to `Club.images` and `Event.images`.
 - [BUG-001](bugs/bugs.md#bug-001), [BUG-002](bugs/bugs.md#bug-002) High: fixed in code, open pending a green GitHub run. Backend CI now passes on PRs, so check whether both can close.
-- Lower: [BUG-004](bugs/bugs.md#bug-004), [BUG-007](bugs/bugs.md#bug-007), [BUG-018](bugs/bugs.md#bug-018), [BUG-042](bugs/bugs.md#bug-042), [BUG-053](bugs/bugs.md#bug-053), [BUG-071](bugs/bugs.md#bug-071). The rest are in [`bugs.md`](bugs/bugs.md).
+- Lower: [BUG-004](bugs/bugs.md#bug-004), [BUG-007](bugs/bugs.md#bug-007), [BUG-018](bugs/bugs.md#bug-018), [BUG-053](bugs/bugs.md#bug-053), [BUG-071](bugs/bugs.md#bug-071). The rest are in [`bugs.md`](bugs/bugs.md).
 
 ## Watch out
 

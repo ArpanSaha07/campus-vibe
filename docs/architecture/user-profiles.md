@@ -15,15 +15,14 @@ The link rule moved out of this package on 2026-09-10 — `ProfileLinks` became
 And the interest catalogue moved out of `user/profile` into the `taxonomy`
 package with the club and event vocabularies (`d1d915f`), gaining its twelve
 groups as real rows (V26) and sixteen new interests (V27). `InterestPicker` is
-now shared with the club and event forms; its `title` and
-`max` props exist for them, and **this page passes no `max`**
-(`app/(protected)/profile/edit/interests/page.tsx:30-33`).
+now shared with the club and event forms, which allow eight; this page allows 20
+(`MAX_INTERESTS` in `profile-options.ts`, and the same number in
+`UserProfileService`).
 
 **State:** live. Profile content and email preferences persist end to end.
-**Two things are deliberately still missing** and are written up in
-*Known gaps*: nobody can view anybody else's profile, so the two visibility
-toggles govern nothing yet; and there is no photo upload. Interests are now
-read, but only by the AI planner.
+Nobody can view anybody else's profile yet, so the two visibility switches act
+on your own page only (*Known gaps*). There is no profile photo, by Arpan's
+decision of 2026-12-29.
 
 ---
 
@@ -165,7 +164,7 @@ a self-referencing `parent_slug`
 rows of their own so an event can be tagged with a group, and dropped the old
 column. A group has a null parent; an interest names its group. V27 added
 sixteen interests the event vocabulary exposed as missing. The table now holds
-104 rows: V20's 76, the twelve groups and V27's sixteen
+107 rows: V20's 76, the twelve groups, V27's sixteen and V48's three
 (`InterestCatalogueIT.java:77`). The profile picker offers only the leaves —
 groups are headings and filter options there
 (`InterestPicker.tsx:71`, `InterestPicker.tsx:84`) — but the server does not
@@ -211,11 +210,10 @@ decides what the caller is told. The check is no longer the profile's own:
 `UserProfileService` calls `TaxonomyService.requireKnownInterests`
 (`UserProfileService.java:94-95`), the one validator every slug-accepting write
 path shares (`TaxonomyService.java:111-116`, `:133-158`). It also deduplicates,
-drops blanks and enforces a cap; the profile passes `MAX_INTERESTS = 76`
-(`UserProfileService.java:36-43`), whose comment says a profile has no cap.
-**That number predates V27 and is now smaller than the 92 pickable interests**,
-so a profile choosing more than 76 is refused with *interest takes at most 76
-values* while the picker, given no `max`, lets it be chosen.
+drops blanks and enforces a cap. A student may pick 20 (Arpan, 2026-12-29). The
+limit was 76, and because every section saves the whole profile, a student who
+stored more than 20 would then be unable to save even a bio. So
+`UserProfileService.interestCap` lets a save through when it adds no interest.
 
 ---
 
@@ -300,7 +298,7 @@ app/(protected)/profile/
     ├── program/page.tsx    degree, faculty, subjects
     ├── interests/page.tsx  the picker
     ├── notifications/page.tsx   loads on its own; each switch saves at once
-    └── account/page.tsx    email (read-only), sign-out, how to close
+    └── account/page.tsx    email (read-only), sign-out, close account
 ```
 
 `ProfileProvider` is mounted at `(protected)/profile/layout.tsx` rather than at
@@ -364,6 +362,8 @@ than quietly stopping checking something.
 | `GET` | `/api/v1/users/me/notification-preferences` | required | Defaults when no row exists |
 | `PUT` | `/api/v1/users/me/notification-preferences` | required | Full replace |
 | `PATCH` | `/api/v1/users/me` | required | `{ name }` only; answers with `UserDTO` |
+| `DELETE` | `/api/v1/users/me` | required | Closes the account. 400 with what to do first for anyone who runs a club or the platform |
+| `DELETE` | `/api/v1/users/me/managed-clubs/{clubId}` | required | An administrator leaves a club. 400 for its owner |
 | `GET` | `/api/v1/interests` | **public** | The catalogue, both levels, already in order — `TaxonomyController` |
 
 Everything under `/api/v1/users/me` needed **no** `SecurityFilterChainConfig`
@@ -386,35 +386,47 @@ through `DefaultExceptionHandler`, not something specific to these routes.
 
 ---
 
+## Closing an account
+
+`AccountClosureService` deletes the `users` row, and nearly every table that
+belongs to a person cascades from it. The rest is written out there: the follower
+count of each followed club, invitations and sign-in codes keyed on the address,
+and the club activity log, which keeps each entry with the name replaced by
+*Deleted account*
+([ADR-035](../decisions/ADR-035-closing-an-account-deletes-the-person.md)).
+
+Three roles are refused, each with Arpan's wording: a platform admin, a club
+owner and a club admin. The page works the same thing out on arrival
+(`lib/account-closure.ts`) and offers the way through: an owner gets a link to
+hand the club over, an admin a Leave button. The server decides either way.
+
+On success the browser loads `/account-closed` in full, so nothing about the
+person stays in that tab's memory (`leaveClosedAccount` in `session.ts`).
+
+---
+
 ## Known gaps
 
-1. **Nobody can view anybody else's profile.** `showInterests` and
-   `showSocialLinks` are stored, editable, and govern how a profile looks *to
-   other people* — and `/profile` only ever shows you your own, where you always
-   see everything. **Both switches currently control nothing.** Closing this
-   needs a route, a decision about what a visitor may see, and a public read
-   endpoint; the visibility flags are already in place for it.
+1. **Nobody can view anybody else's profile.** `/profile` only ever shows you
+   your own. `showInterests` and `showSocialLinks` do hide those two on it
+   (`ProfileHeader.tsx`), so the switch shows what it does. A profile other
+   people can see is queued under *Friends feature* in
+   [`todo.md`](../TODO/todo.md).
 2. **Interests are read only by the AI planner.** `PlannerCandidateRepository`
    loads them and `PlannerRetrievalService.java:105` feeds them to the ranker
    ([`ai-planner.md`](ai-planner.md)). Nothing else uses them yet — there is no
    *clubs you might like* or interest-ranked feed — so the picker's own copy,
    *we'll use these to suggest clubs and events worth your time*, is kept only
    inside the planner.
-3. **No photo upload.** `ProfileHeader` draws initials. There is no avatar
-   column on `users` or on the profile. S3 is already wired for club logos and
-   event banners, so it is the same path with a different owner.
-4. **The email address cannot be changed.** `/profile/edit/account` shows
+3. **The email address cannot be changed.** `/profile/edit/account` shows
    it read-only and says so. It is the login
    identifier, so it needs a confirm-by-mail round trip — `AuthTokenPurpose`
    would gain an `EMAIL_CHANGE` member and `auth_tokens` (V11) already has the
    machinery.
-5. **Account closure has no endpoint.** *Close account* explains that and
-   points to the contact address in the privacy policy. A club owner cannot simply leave, so
-   closure has to refuse or force a transfer first.
-6. **The catalogue and the faculty list have had no product review.** 92
+4. **The catalogue and the faculty list have had no product review.** 95
    interests in twelve groups, invented for a campus audience, and 12 faculties
    transcribed by hand — and faculties do get renamed.
-7. **The catalogue is shared now, while its ADR is still Proposed.**
+5. **The catalogue is shared now, while its ADR is still Proposed.**
    [ADR-001](../decisions/ADR-001-three-taxonomy-vocabularies.md) says clubs
    carry tags drawn from this same `interest_catalogue` and events take their
    topics from it too, with a separate events-only format list. That is what

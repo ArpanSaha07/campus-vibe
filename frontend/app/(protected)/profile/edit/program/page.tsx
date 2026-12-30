@@ -4,12 +4,14 @@ import { useEffect } from "react";
 import { useEditableForm } from "@/app/hooks/useEditableForm";
 import { useProfile } from "@/app/lib/profile-context";
 import { emptyProfile } from "@/app/lib/profile";
-import { DEGREES, MCGILL_FACULTIES } from "@/app/lib/profile-options";
+import { DEGREES, MCGILL_FACULTIES, withStored } from "@/app/lib/profile-options";
 import SettingsPanel from "@/app/components/profile/edit/SettingsPanel";
 import SubjectPicker from "@/app/components/profile/edit/SubjectPicker";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
 import FormField, { selectClasses } from "@/app/components/ui/FormField";
+
+const FACULTIES = MCGILL_FACULTIES.map((faculty) => ({ value: faculty, label: faculty }));
 
 /**
  * Degree, faculty and subjects.
@@ -38,7 +40,7 @@ export default function ProgramInfoPage() {
 
   const selects = [
     { key: "degree", label: "Degree", empty: "Select a degree", options: DEGREES },
-    { key: "faculty", label: "Faculty", empty: "Select a faculty", options: MCGILL_FACULTIES },
+    { key: "faculty", label: "Faculty", empty: "Select a faculty", options: FACULTIES },
   ] as const;
 
   return (
@@ -57,9 +59,9 @@ export default function ProgramInfoPage() {
                   className={selectClasses}
                 >
                   <option value="">{empty}</option>
-                  {options.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
+                  {withStored(options, draft[key]).map(({ value, label: text }) => (
+                    <option key={value} value={value}>
+                      {text}
                     </option>
                   ))}
                 </select>

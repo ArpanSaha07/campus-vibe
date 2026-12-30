@@ -34,7 +34,7 @@ the bucket and grant already match it.
 | Versioning, lifecycle | Neither | §4 |
 | Environment | `AWS_S3_BUCKET=campusvibe-prod-media`, `AWS_REGION=ca-central-1`; `S3_BUCKET_NAME` removed | ✅ 2026-09-12, §1 |
 | Proxy | Elastic Beanstalk's **nginx**, default body limit **1 MB**, under the 5 MB upload cap | ✅ raised to `10M` in the bundle, 2026-09-12 — proved by §5 after a deploy |
-| Event photos | `events/{id}/images/`, served by `GET /events/{id}/images/{index}` | ✅ 2026-09-12, [BUG-042](../bugs/bugs.md#bug-042) events half — verified on compose |
+| Event photos | `events/{id}/images/`, served by `GET /events/{id}/images/{index}` | ✅ 2026-09-12, [BUG-042](../bugs/fixed_bugs.md#bug-042) events half — verified on compose |
 | Instagram story frames | `instagram-imports/{handle}/{storyId}`, staged by the import before any event exists (`MediaKeys.java:67`, written at `InstagramImportService.java:502`); inside the existing `campusvibe-prod-media/*` grant | Not verified in production — the import is off unless `INSTAGRAM_IMPORT_ENABLED` (`application.yml:212`); [`instagram-import.md`](instagram-import.md) |
 
 **Why `ListBucket`, when nothing lists.** Without it S3 answers a key that does
@@ -136,7 +136,7 @@ deleting an object is Arpan's.
 
 ## Known gaps — not needed to connect
 
-- **Profile avatars** have no upload or read path — what is left of [BUG-042](../bugs/bugs.md#bug-042); event photos got theirs 2026-09-12. **There is no banner prefix:** an event's banner is its first photo, chosen by the club since 2026-09-15 ([ADR-015](../decisions/ADR-015-event-banner-is-the-first-photo.md))
+- **Profile avatars** will not be built (Arpan, 2026-12-29; [BUG-042](../bugs/fixed_bugs.md#bug-042)). **There is no banner prefix:** an event's banner is its first photo, chosen by the club since 2026-09-15 ([ADR-015](../decisions/ADR-015-event-banner-is-the-first-photo.md))
 - **Objects outlive their rows**: deleting a club or event deletes none of its objects — queued in [`todo.md`](../TODO/todo.md). Removing one event photo does delete its object since 2026-09-15, after the row commits and only under `events/{id}/`, within the existing `DeleteObject` grant
 
 ## Appendix — how this was read

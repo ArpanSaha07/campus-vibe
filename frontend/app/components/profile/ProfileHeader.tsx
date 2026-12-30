@@ -4,12 +4,20 @@ import BackButton from "@/app/components/ui/BackButton";
 import Button from "@/app/components/ui/Button";
 import Chip from "@/app/components/ui/Chip";
 import InitialsTile from "@/app/components/ui/InitialsTile";
+import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
 import { titleSize } from "@/app/lib/event-text";
+import { hueAt } from "@/app/lib/hues";
+import { degreeLabel } from "@/app/lib/profile-options";
+import { labelFor } from "@/app/lib/taxonomy";
 import type { User, UserProfile } from "@/app/types";
 
 const present = (value: string | null | undefined): value is string => Boolean(value?.trim());
 
-/** Who this is: initials, name, studies, bio and links. */
+/**
+ * Who this is: initials, name, studies, interests, bio and links. Interests and
+ * links obey the two switches in Edit profile, here as well as wherever other
+ * people will see a profile, so the switch shows what it does.
+ */
 export default function ProfileHeader({
   user,
   profile,
@@ -20,8 +28,14 @@ export default function ProfileHeader({
 }) {
   // Broadest to narrowest, so the row reads as an answer to what they study.
   const studies = profile
-    ? [profile.degree, profile.faculty, ...profile.subjects].filter(present)
+    ? [degreeLabel(profile.degree), profile.faculty, ...profile.subjects].filter(present)
     : [];
+  const { interests: catalogue, failed } = useInterestCatalogue();
+  // Held back until the names arrive, or `board-games` would flash by first.
+  const interests =
+    profile?.showInterests && (catalogue || failed)
+      ? profile.interests.map((slug) => labelFor(catalogue ?? [], slug))
+      : [];
   const bio = profile?.bio?.trim();
   // Pinned to en-US because the word beside it is hardcoded English (BUG-025).
   const joined = new Date(user.createdAt).toLocaleDateString("en-US", {
@@ -65,6 +79,15 @@ export default function ProfileHeader({
               ))}
             </ul>
           )}
+          {interests.length > 0 && (
+            <ul aria-label="Interests" className="-mt-2 flex flex-wrap gap-1.5 lg:gap-2">
+              {interests.map((label, index) => (
+                <li key={label}>
+                  <Chip hue={hueAt(index)}>{label}</Chip>
+                </li>
+              ))}
+            </ul>
+          )}
           {/* whitespace-pre-line keeps the line breaks someone typed. */}
           {bio && (
             <p className="max-w-[720px] text-[17px] leading-normal break-words whitespace-pre-line lg:text-xl">
@@ -76,7 +99,9 @@ export default function ProfileHeader({
               Nothing here yet. Add a bio and what you study.
             </p>
           )}
-          <ProfileSocialLinks links={profile?.socialLinks} name={user.name} />
+          {profile?.showSocialLinks && (
+            <ProfileSocialLinks links={profile.socialLinks} name={user.name} />
+          )}
         </div>
 
         <div className="col-span-2 mt-5 flex flex-col text-base text-haze-200 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:items-end lg:gap-3">

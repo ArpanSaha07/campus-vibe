@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useEditableForm } from "@/app/hooks/useEditableForm";
 import { useProfile } from "@/app/lib/profile-context";
 import { emptyProfile } from "@/app/lib/profile";
+import { MAX_INTERESTS } from "@/app/lib/profile-options";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
@@ -22,13 +23,14 @@ export default function InterestsPage() {
   }, [profile, reinitialise]);
 
   return (
-    <SettingsPanel title="Interests" intro="We use these to suggest clubs and events you'd like.">
+    <SettingsPanel title="Interests" intro={`Pick up to ${MAX_INTERESTS}. We use these to suggest clubs and events you'd like.`}>
       <ProfileSectionState profile={profile} failed={failed} />
 
       {profile && (
         <>
           <InterestPicker
             selected={draft.interests}
+            max={MAX_INTERESTS}
             onChange={(interests) => setField("interests", interests)}
           />
           <SaveChangesBar

@@ -83,8 +83,7 @@ My events  (protected)/my-events/page.tsx
 └── EmptyFloor
 
 Profile  (protected)/profile/page.tsx
-├── ProfileHeader                  InitialsTile · ProfileSocialLinks
-├── VibeTiles                      interests
+├── ProfileHeader                  InitialsTile · Chip (studies, interests) · ProfileSocialLinks
 ├── event/EventPhotoCard, or event/EventRow on a phone
 └── ProfileClubs
 
@@ -97,6 +96,8 @@ My clubs, dashboard, club dashboards, forms  (protected)/
 
 Terms, privacy  (main)/terms-of-service, (main)/privacy-policy
 └── legal/LegalSections            LegalPage · LegalContents · Section
+
+Account closed  (main)/account-closed
 
 Page not found  not-found.tsx      ui/DiscoBall, turning
 
@@ -115,7 +116,7 @@ Sign up  over any page
 | `BackLink`, `BackButton` | To a named page, or back to where you came from |
 | `Button` | Every button and button-like link. `buttonClasses` gives the look alone |
 | `FilterChip`, `ChipRow` | One filter, and the row that scrolls on a phone and wraps on desktop |
-| `Chip` | A plain fact, not pressable |
+| `Chip` | A plain fact, not pressable. Lit with `hue`, for interests |
 | `FormField` | Label, hint and error around a field, and the classes for each kind of field |
 | `Toggle` | An on or off switch |
 | `SideNav` | The menu of a settings area: a column on desktop, a row on a phone |
@@ -176,8 +177,8 @@ Sign up  over any page
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
 | `my-events/` | `MyEventsList` · `NextEventCard` · `EventDateFilter` · `EmptyFloor` |
-| `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
-| `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `SaveChangesBar` |
+| `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `ProfileClubs` |
+| `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
 | `manage/` | `ManageSidebar` · `ClubEditForm` · `ClubInstagramPanel` · `TransferOwnershipPanel` · `ClubRoleBadge` |
 | `admin/` | `AdminInstagramImport` |
 | `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |

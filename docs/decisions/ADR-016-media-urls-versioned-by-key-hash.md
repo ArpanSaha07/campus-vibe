@@ -64,7 +64,7 @@ stored key, and each `/media` rewrite has a versioned form that ignores it.
 - A changed photo or logo appears at once, and caching still works.
 - The hash is deterministic on server and client, so `src` agrees across
   hydration.
-- A new media route — profile avatars, [BUG-042](../bugs/bugs.md#bug-042) —
+- A new media route — profile avatars, [BUG-042](../bugs/fixed_bugs.md#bug-042) —
   needs its versioned rewrite or its URLs 404. `rules/frontend.md` carries it.
 - Two keys hashing alike would pin a stale image. Over unique UUID keys that is
   negligible, not impossible.

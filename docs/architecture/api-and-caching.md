@@ -419,7 +419,7 @@ paths.
 **Event photos go through the same boundary since 2026-09-12.**
 `events.images` was passed through untouched until then, so an uploaded photo's
 key reached `next/image` on the event page, `EventCard` and `MyEventCard` and
-threw exactly as a club logo had ([BUG-042](../bugs/bugs.md#bug-042)).
+threw exactly as a club logo had ([BUG-042](../bugs/fixed_bugs.md#bug-042)).
 `eventImageUrls` maps a key to `/media/events/{id}/images/{index}`. It differs
 from `clubImageUrls` in one respect: a **root-relative path also passes
 through**, because event pictures in the demo data live in the frontend's own
@@ -804,7 +804,7 @@ Prioritised, each with the trigger for doing it.
   Corrected the stale claim that no API response carries `Cache-Control`. No DTO
   field or cache policy moved. Implementing agent.
 - **2026-09-12** — Event photos can be displayed
-  ([BUG-042](../bugs/bugs.md#bug-042), events half). New endpoint
+  ([BUG-042](../bugs/fixed_bugs.md#bug-042), events half). New endpoint
   `GET /events/{id}/images/{index}`, public under the existing
   `GET /api/v1/events/**` matcher and addressed by index like the club one.
   `ClubController`'s image response — the raster-only content types,
