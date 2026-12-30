@@ -50,6 +50,13 @@ public class InstagramSource {
     @Column(name = "club_opted_in", nullable = false)
     private Boolean clubOptedIn = false;
 
+    /**
+     * Set when a platform admin deleted this account's club (V52). No run checks
+     * the account and no club is made for it, until a club connects it again.
+     */
+    @Column(name = "club_deleted_at")
+    private Instant clubDeletedAt;
+
     @Column(name = "last_fetch_at")
     private Instant lastFetchAt;
 

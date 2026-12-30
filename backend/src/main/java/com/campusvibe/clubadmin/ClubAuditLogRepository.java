@@ -4,6 +4,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Reads and appends audit entries. There is deliberately no update or delete
@@ -22,7 +23,10 @@ public interface ClubAuditLogRepository extends JpaRepository<ClubAuditLog, Long
      */
     List<ClubAuditLog> findByClubIdOrderByIdDesc(String clubId, Limit limit);
 
-    /** The next page — everything older than the last id the caller saw. */
-    List<ClubAuditLog> findByClubIdAndIdLessThanOrderByIdDesc(
-            String clubId, Long id, Limit limit);
+    /** A page between two ids, both excluded: the last deletion, and the last entry already seen. */
+    List<ClubAuditLog> findByClubIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(
+            String clubId, Long after, Long before, Limit limit);
+
+    /** The last time a club at this address was deleted, if ever. */
+    Optional<ClubAuditLog> findFirstByClubIdAndActionOrderByIdDesc(String clubId, ClubAuditAction action);
 }

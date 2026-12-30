@@ -218,6 +218,13 @@ export async function updateClub(clubId: string, club: ClubUpdate): Promise<Club
   return toClub(updated);
 }
 
+export async function deleteClub(clubId: string): Promise<void> {
+  await apiFetch<void>(`/api/v1/clubs/${encodeURIComponent(clubId)}`, {
+    method: "DELETE",
+    auth: true,
+  });
+}
+
 export interface ClubMedia {
   logo: File | null;
   socialLinks: ClubSocialLinks;

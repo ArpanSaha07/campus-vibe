@@ -38,15 +38,18 @@ public class ClubController {
     private final S3Service s3Service;
     private final MediaBucket mediaBucket;
     private final StoredImageResponses storedImages;
+    private final ClubDeletionService clubDeletionService;
 
     public ClubController(ClubService clubService, SearchService searchService,
                           S3Service s3Service, MediaBucket mediaBucket,
-                          StoredImageResponses storedImages) {
+                          StoredImageResponses storedImages,
+                          ClubDeletionService clubDeletionService) {
         this.clubService = clubService;
         this.searchService = searchService;
         this.s3Service = s3Service;
         this.mediaBucket = mediaBucket;
         this.storedImages = storedImages;
+        this.clubDeletionService = clubDeletionService;
     }
 
     @GetMapping
@@ -115,6 +118,21 @@ public class ClubController {
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #id)")
     public ClubDTO update(@PathVariable String id, @RequestBody ClubUpdateRequest request) {
         return clubService.update(id, request);
+    }
+
+    /**
+     * Deletes a club, its events and their pictures, for good (ADR-036).
+     *
+     * <p>{@code hasRole('ADMIN')}, not {@code canManageClub}: an owner cannot
+     * delete their own club. The objects go after the row has committed.
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> delete(@PathVariable String id, Authentication authentication) {
+        for (String key : clubDeletionService.delete(id, (User) authentication.getPrincipal())) {
+            deleteObject(id, key);
+        }
+        return ResponseEntity.noContent().build();
     }
 
     /**
@@ -200,11 +218,15 @@ public class ClubController {
         if (!MediaKeys.belongsToClub(previousKey, clubId)) {
             return;
         }
+        deleteObject(clubId, previousKey);
+    }
+
+    private void deleteObject(String clubId, String key) {
         try {
-            s3Service.deleteObject(mediaBucket.name(), previousKey);
+            s3Service.deleteObject(mediaBucket.name(), key);
         } catch (RuntimeException e) {
-            log.warn("Could not delete the replaced logo {} of club {}; the object is orphaned",
-                    Logs.safe(previousKey), Logs.safe(clubId), e);
+            log.warn("Could not delete {} of club {}; the object is orphaned",
+                    Logs.safe(key), Logs.safe(clubId), e);
         }
     }
 

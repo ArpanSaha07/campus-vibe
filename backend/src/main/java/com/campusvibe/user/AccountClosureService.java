@@ -120,6 +120,15 @@ public class AccountClosureService {
 		}
 		eraseName("fromName", "CLUB_OWNERSHIP_TRANSFER",
 				"SELECT id::text FROM club_ownership_transfers WHERE from_user_id = ?", userId);
+
+		// A deleted club's assignments and transfers are gone, so
+		// ClubDeletionService left the account's id beside each name.
+		for (String who : List.of("target", "to", "from")) {
+			jdbc.update("""
+					UPDATE club_audit_logs SET metadata = jsonb_set(metadata, ARRAY[?::text], to_jsonb(?::text)) - ?::text
+					WHERE metadata ->> ? = ?
+					""", who + "Name", GONE, who + "UserId", who + "UserId", String.valueOf(userId));
+		}
 	}
 
 	private void eraseName(String key, String entityType, String entityIds, Object... idArguments) {

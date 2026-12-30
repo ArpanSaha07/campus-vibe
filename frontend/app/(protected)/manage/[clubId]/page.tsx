@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useManageClub } from "@/app/lib/manage-club-context";
 import { listClubAdmins, setClubOfficialEmail } from "@/app/lib/club-admin-requests";
 import { useAuth } from "@/app/lib/auth-context";
@@ -11,6 +12,7 @@ import SectionTitle from "@/app/components/ui/SectionTitle";
 import StatTile from "@/app/components/ui/StatTile";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import DeleteClub from "@/app/components/admin/DeleteClub";
 import EventGrid from "@/app/components/event/EventGrid";
 import { inputClasses } from "@/app/components/ui/FormField";
 import { hasEnded } from "@/app/lib/event-time";
@@ -32,6 +34,8 @@ export default function ClubOverviewPage({
   // From the layout, which already resolved it — including for a platform admin
   // who holds no assignment here and so appears in no managed-clubs list.
   const { club } = useManageClub();
+  const { user } = useAuth();
+  const router = useRouter();
 
   const [events, setEvents] = useState<EventInstance[] | null>(null);
   const [adminCount, setAdminCount] = useState<number | null>(null);
@@ -119,6 +123,20 @@ Next up
 
       <OfficialEmailPanel clubId={clubId} club={club} />
 
+      {isAdmin(user) && (
+        <section className="rounded-card bg-night-800 p-6">
+          <SectionTitle size="md">Delete this club</SectionTitle>
+          <p className="mt-2 mb-4 text-haze-200">
+            Only the CampusVibe team sees this. It removes the club and all its events for good.
+          </p>
+          <DeleteClub
+            clubId={clubId}
+            name={club.clubName}
+            followers={club.followers}
+            onDeleted={() => router.replace("/admin")}
+          />
+        </section>
+      )}
     </div>
   );
 }

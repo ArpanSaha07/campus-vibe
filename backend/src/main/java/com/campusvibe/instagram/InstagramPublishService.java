@@ -256,7 +256,8 @@ public class InstagramPublishService {
     /**
      * Moves an event published before V44 from the club that reposted it to
      * its host's club, once. Checks the host against the story the same way a
-     * new candidate is checked. Leaves alone an event someone already moved.
+     * new candidate is checked. Leaves alone an event someone already moved,
+     * or one whose host's club was deleted.
      *
      * @return true when the event moved
      */
@@ -270,7 +271,9 @@ public class InstagramPublishService {
                 story.getMentions(), story.getOcrText(), story.getCaption());
         c.setHostHandle(handle);
         boolean moved = false;
-        if (handle != null && c.getStatus() == InstagramEventCandidate.Status.PUBLISHED && c.getEventId() != null) {
+        boolean hostDeleted = handle != null && sources.findByHandle(handle)
+                .filter(host -> host.getClubDeletedAt() != null).isPresent();
+        if (handle != null && !hostDeleted && c.getStatus() == InstagramEventCandidate.Status.PUBLISHED && c.getEventId() != null) {
             Event event = eventRepository.findById(c.getEventId()).orElse(null);
             Club posting = source.getClub();
             if (event != null && posting != null && posting.getId().equals(event.getOrganizer().getId())) {
@@ -294,6 +297,9 @@ public class InstagramPublishService {
         if (source.getClub() != null) {
             return source.getClub();
         }
+        if (source.getClubDeletedAt() != null) {
+            throw new RequestValidationException("The club of @%s was deleted".formatted(source.getHandle()));
+        }
         Club club = findClubByInstagram(source.getHandle()).orElseGet(() -> createClub(source));
         source.setClub(club);
         return club;
@@ -306,7 +312,7 @@ public class InstagramPublishService {
                 .findFirst();
     }
 
-    static String instagramHandleOf(String socialLinksJson) {
+    public static String instagramHandleOf(String socialLinksJson) {
         if (socialLinksJson == null) return null;
         Matcher m = INSTAGRAM_HANDLE.matcher(socialLinksJson);
         return m.find() ? m.group(1).toLowerCase(Locale.ROOT) : null;

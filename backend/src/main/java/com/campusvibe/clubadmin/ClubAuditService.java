@@ -90,10 +90,12 @@ public class ClubAuditService {
      */
     @Transactional(readOnly = true)
     public List<ClubAuditLogDTO> page(String clubId, Long before, Integer limit) {
-        Limit size = Limit.of(clampLimit(limit));
-        List<ClubAuditLog> rows = before == null
-                ? repository.findByClubIdOrderByIdDesc(clubId, size)
-                : repository.findByClubIdAndIdLessThanOrderByIdDesc(clubId, before, size);
+        // A deleted club's address can be used again, and the new club's team
+        // must not read the old one's history.
+        long after = repository.findFirstByClubIdAndActionOrderByIdDesc(clubId, ClubAuditAction.CLUB_DELETED)
+                .map(ClubAuditLog::getId).orElse(0L);
+        List<ClubAuditLog> rows = repository.findByClubIdAndIdGreaterThanAndIdLessThanOrderByIdDesc(
+                clubId, after, before == null ? Long.MAX_VALUE : before, Limit.of(clampLimit(limit)));
         return rows.stream().map(ClubAuditService::toDto).toList();
     }
 

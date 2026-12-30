@@ -111,6 +111,7 @@ public class ClubInstagramService {
         }
         boolean alreadyOurs = source.getClub() != null && clubId.equals(source.getClub().getId());
         source.setClub(club);
+        source.setClubDeletedAt(null);
         if (request.autoImport() != null) {
             source.setEnabled(request.autoImport());
             source.setClubOptedIn(request.autoImport());

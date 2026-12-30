@@ -596,6 +596,7 @@ export interface OwnershipTransfer {
  * typo in the sentence does not mean redeploying the API.
  */
 export type ClubAuditAction =
+  | "CLUB_DELETED"
   | "CLUB_ADMIN_INVITED"
   | "CLUB_ADMIN_ADDED"
   | "CLUB_ADMIN_DECLINED"

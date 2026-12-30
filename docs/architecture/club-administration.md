@@ -79,6 +79,12 @@ a club's `official_email`, which had been unwritable since the column landed.
   closing an account replaces the person's name in the entries and changes
   nothing else ([ADR-035](../decisions/ADR-035-closing-an-account-deletes-the-person.md)). The table has no foreign
   keys, so the history outlives the club and the accounts it names.
+- **A platform admin can delete a club, and only through `ClubDeletionService`**
+  ([ADR-036](../decisions/ADR-036-a-platform-admin-deletes-a-club-for-good.md)). A bare `DELETE FROM clubs` would leave names
+  in the log that closing an account can no longer remove, and let the
+  Instagram import create the club again. `ClubAuditService.page` starts after
+  the last `CLUB_DELETED`, so a new club at the same address does not show the
+  old one's history.
 - **The ordering inside `ClubOwnershipService.accept` is deliberate.** The old
   owner is demoted *and flushed* before the new one is promoted, because
   `one_active_owner_per_club` is a partial unique index and PostgreSQL checks
@@ -612,6 +618,8 @@ list must not make the app believe the user manages nothing.
 
 ## Change log
 
+- 2026-12-30 — **a platform admin can delete a club** (CEM-04), from `/admin` or
+  the club's Overview.
 - 2026-09-16 — **events have an end time.** The overview's upcoming count and
   the Events tab split on it, and the create and edit form requires it, in
   Montreal time.

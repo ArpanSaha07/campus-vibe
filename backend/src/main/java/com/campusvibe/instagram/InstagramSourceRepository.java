@@ -22,15 +22,16 @@ public interface InstagramSourceRepository extends JpaRepository<InstagramSource
 
     /**
      * The ranked account list in CSV order, minus accounts whose club turned
-     * auto-import off (enabled false on a club-linked source). A run takes the
+     * auto-import off (enabled false on a club-linked source) and accounts whose
+     * club was deleted. A run takes the
      * first N of these, N being the admin's account count.
      */
     @EntityGraph(attributePaths = "club")
-    @Query("SELECT s FROM InstagramSource s WHERE NOT (s.enabled = false AND s.club IS NOT NULL) ORDER BY s.priority ASC")
+    @Query("SELECT s FROM InstagramSource s WHERE s.clubDeletedAt IS NULL AND NOT (s.enabled = false AND s.club IS NOT NULL) ORDER BY s.priority ASC")
     List<InstagramSource> findRanked(Limit limit);
 
     /** How many ranked accounts sit ahead of this priority; under N means it is checked. */
-    @Query("SELECT COUNT(s) FROM InstagramSource s WHERE s.priority < :priority AND NOT (s.enabled = false AND s.club IS NOT NULL)")
+    @Query("SELECT COUNT(s) FROM InstagramSource s WHERE s.priority < :priority AND s.clubDeletedAt IS NULL AND NOT (s.enabled = false AND s.club IS NOT NULL)")
     long countRankedAhead(@Param("priority") int priority);
 
     /** Switches back on every account that is off but linked to no club: see InstagramSourceSeeder. */
