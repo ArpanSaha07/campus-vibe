@@ -60,8 +60,13 @@ A row stuck on `CLAIMED` is a server that stopped mid-send. It is not retried,
 because the email may have gone out. After five failures in a row the run stops,
 so an SES outage does not use up everyone's three tries.
 
-`EmailTemplate` writes every email twice, as HTML and as plain text, with no
-images, since many mail apps block them.
+`EmailTemplate` writes every email twice, as HTML and as plain text. The look is
+light, unlike the site: white, thin lines, a date tile and one pink button. Arpan
+approved it on 2026-12-29 in place of a dark one. An email about one event leads
+with its title, day and place; one about several is a list. The logo and the pin
+are the only images, since many mail apps block them. They are served from
+`frontend/public/email/`, so **do not move or rename those files**: emails already
+sent point at them.
 
 ## Unsubscribing
 
