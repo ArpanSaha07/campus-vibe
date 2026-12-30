@@ -152,7 +152,7 @@ decision is a new ADR, and only Arpan flips a status.
   **above** the broad public-GET block in `SecurityFilterChainConfig`.
 - **A club whose proposal nobody reviews holds its slug forever**
   ([ADR-005](../../docs/decisions/ADR-005-club-proposal-is-its-own-table.md)), and
-  nothing tells the requester anything at all
-  ([ADR-004](../../docs/decisions/ADR-004-two-paths-create-a-club.md)). Both are
-  queued in [`todo.md`](../../docs/TODO/todo.md); the second stops being a consequence
-  and becomes a bug the day notifications exist.
+  they cannot see it while it waits. Both are queued in
+  [`todo.md`](../../docs/TODO/todo.md). The answer is emailed by
+  `ClubRequestMailer`, called from the controllers so it goes out after the commit
+  ([ADR-004](../../docs/decisions/ADR-004-two-paths-create-a-club.md)).

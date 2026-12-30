@@ -56,7 +56,9 @@ queue. Every item that was in this section is filed under its topic below.
 - [ ] **P2** **Nothing can change an account's email address.** `/profile/edit/account` shows the address read-only and says it cannot be changed yet ([list](todo-profile-settings-backend.md)). Needs a confirm-the-new-address round trip, not a straight update — the emailed-code machinery (`auth/code/`) can prove the new address, and the address is the login identifier, so an unverified change locks the account out. *(The other half of that screen now works: `PATCH /api/v1/users/me` renames an account, 2026-08-20.)*
 - [ ] **P2** **Make `Club` implement `Persistable` so `save()` stops silently merging.** `Club.id` is an assigned slug with no `@GeneratedValue`, so Spring Data's `isNew()` answers false for a brand-new club and `SimpleJpaRepository.save` takes the `em.merge()` branch — which returns a *different* managed instance and leaves the caller holding a detached copy. That has now cost two bugs in the same method: [BUG-034](../bugs/fixed_bugs.md#bug-034) (when the INSERT ran) and [BUG-037](../bugs/fixed_bugs.md#bug-037) (which object you are holding). Both were fixed at the call site; the trap is still armed for the next caller. `Persistable` with a `@Transient` new-flag makes `save()` take `persist()` and hand the same instance back. P2 rather than P1 because it changes the write path for every club, so it wants its own commit and its own test — not a rider on a fix. The three options are written up in [ADR-002](../decisions/ADR-002-club-id-is-an-assigned-slug.md), which recommends this one and is waiting on approval.
 - [ ] **P2** **Nothing can delete, archive or deactivate a club** (CEM-04, from the [2026-09-10 review](../reviews/2026-09-10-club-and-event-management.md)). There is no club delete at any level, platform admin included, so a duplicate approved by mistake or a club that folded stays public and in search. Blocked on **D-4** — who may, and what happens to its events, followers and audit log; §22 forbids deleting audit history, which points at archive rather than delete. Likely an ADR.
-- [ ] **P3** Notifications.
+- [ ] **P1** **Turn the notification emails on.** Arpan's: the steps are in [`email-notifications.md`](../architecture/email-notifications.md#turning-it-on). The digest also waits for AWS to approve the Marketing mail type.
+- [ ] **P3** **Refine the weekly digest.** Arpan, 2026-12-30: later. What it picks and how it looks.
+- [ ] **P3** **Club announcements and Product news** have a stored preference and no email, because nothing in the app writes either. Settings hides both switches until something does.
 - [ ] **P3** Ticket purchasing flow.
 - [ ] **P3** Move `application-test.yml` from `src/main/resources` to `src/test/resources` so test config stops shipping in the production jar. ([BUG-007](../bugs/bugs.md#bug-007))
 
@@ -131,7 +133,8 @@ log. The rest, in the spec's order:
 - [ ] **P3** *(items 11–13)* **Notification separation.** Club-operational mail
   to the official club email, personal mail to the user, optional personal
   copies for admins, and the §17 security notices that cannot be opted out of.
-  Blocked on the notification system generally, which does not exist.
+  Student email exists since 2026-12-29
+  ([`email-notifications.md`](../architecture/email-notifications.md)); this half does not.
 - [ ] **P3** *(item 14)* **Annual administrator review.** Prompt only — never
   auto-remove anyone on a date (§43).
 - [ ] **P3** *(item 15)* **Platform-admin ownership recovery.** Needs
@@ -146,14 +149,10 @@ log. The rest, in the spec's order:
       deliberately, for now: Arpan, 2026-09-09, it belongs in the notifications
       tab rather than getting a screen of its own. `GET
       /api/v1/club-creation-requests` is admin-only, so this needs either a
-      me-scoped endpoint or a filter. **Fold into the notifications work under
-      Backend / Features**, and note that nothing tells the requester when a
-      proposal is approved or rejected either.
-      **This is [ADR-004](../decisions/ADR-004-two-paths-create-a-club.md)'s
-      third revisit trigger.** That ADR accepted *nothing tells the requester* as
-      a cost of putting club creation behind review, on the explicit condition
-      that it stops being a consequence and becomes a **bug** the day
-      notifications exist. Whoever builds notifications owns this.
+      me-scoped endpoint or a filter. The answer itself is emailed since
+      2026-12-29 (`ClubRequestMailer`), which was
+      [ADR-004](../decisions/ADR-004-two-paths-create-a-club.md)'s third revisit
+      trigger.
 - [ ] **P3** **A club proposal never expires**, so an unreviewed one holds its
       slug reservation forever and that name is unavailable to everyone. Same
       shape as the stale-invitation and stale-handover sweeps under Club

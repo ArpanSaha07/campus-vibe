@@ -25,9 +25,11 @@ import java.util.List;
 public class ClubCreationRequestController {
 
     private final ClubCreationRequestService requestService;
+    private final ClubRequestMailer requestMailer;
 
-    public ClubCreationRequestController(ClubCreationRequestService requestService) {
+    public ClubCreationRequestController(ClubCreationRequestService requestService, ClubRequestMailer requestMailer) {
         this.requestService = requestService;
+        this.requestMailer = requestMailer;
     }
 
     @PostMapping
@@ -56,7 +58,7 @@ public class ClubCreationRequestController {
     @PreAuthorize("hasRole('ADMIN')")
     public ClubCreationRequestDTO approve(@PathVariable Long id, Authentication authentication) {
         User actor = (User) authentication.getPrincipal();
-        return requestService.approve(id, actor);
+        return requestMailer.answered(requestService.approve(id, actor));
     }
 
     /** Rejecting creates nothing and carries no reason, matching a club-admin request. */
@@ -64,6 +66,6 @@ public class ClubCreationRequestController {
     @PreAuthorize("hasRole('ADMIN')")
     public ClubCreationRequestDTO reject(@PathVariable Long id, Authentication authentication) {
         User actor = (User) authentication.getPrincipal();
-        return requestService.reject(id, actor);
+        return requestMailer.answered(requestService.reject(id, actor));
     }
 }

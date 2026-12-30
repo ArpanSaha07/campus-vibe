@@ -183,6 +183,18 @@
       ]
     },
 
+    "email-notifications.md": {
+      "covers": "Event reminders, new club events, the weekly digest and club request answers: when each is due, the claim that honours the switches and stops duplicates, unsubscribe links, and how to turn them on",
+      "paths": [
+        "backend/src/main/java/com/campusvibe/notification/",
+        "backend/src/main/java/com/campusvibe/mail/",
+        "backend/src/main/java/com/campusvibe/clubadmin/ClubRequestMailer.java",
+        "frontend/app/(main)/unsubscribe/",
+        "frontend/app/components/unsubscribe/",
+        "frontend/app/lib/unsubscribe.ts"
+      ]
+    },
+
     "user-profiles.md": {
       "covers": "Profile content and email preferences: the user_profiles / user_interests / user_notification_preferences tables, the full-replace PUT, the slug-keyed interest catalogue (now the taxonomy package), and the shared profile load the editor depends on",
       "paths": [

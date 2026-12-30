@@ -418,6 +418,12 @@ clubs into every environment it touched.
 
 ## Completed work log
 
+**2026-12-29 — notification emails built, off until Arpan turns them on.**
+Event reminders, a daily note of new events from followed clubs, the weekly
+digest, and answers to club requests, which closes ADR-004's trigger. Every
+switch in Settings now stops its email. How, and how to turn it on:
+[`email-notifications.md`](../architecture/email-notifications.md).
+
 ### Infisical local runtime injection — 2026-12-29
 
 Implemented and verified on a feature branch from `main`; the next PR still

@@ -133,6 +133,11 @@ services:
       MAIL_FROM: ${MAIL_FROM:-no-reply@campusvibe.local}
       # Links point at the frontend, so this is a browser-reachable address.
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
+      # Reminders, new club events and the weekly digest. Off unless true.
+      EMAIL_NOTIFICATIONS_ENABLED: ${EMAIL_NOTIFICATIONS_ENABLED:-false}
+      EMAIL_NOTIFICATIONS_ONLY_TO: ${EMAIL_NOTIFICATIONS_ONLY_TO:-}
+      EMAIL_MAILING_ADDRESS: ${EMAIL_MAILING_ADDRESS:-}
+      EMAIL_DIGEST_FROM: ${EMAIL_DIGEST_FROM:-}
 
       # Grants ROLE_ADMIN to one existing account at startup. Off by default:
       # with it enabled and an email set, sign in with Google first, then

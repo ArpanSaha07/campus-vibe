@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "What CampusVibe collects, how it is used, and how your information is protected.",
 };
 
-const LAST_UPDATED = "December 28, 2026";
+const LAST_UPDATED = "December 29, 2026";
 const CONTACT_EMAIL = "sahaarpan550@gmail.com";
 
 const SECTION_TITLES = [
@@ -123,6 +123,7 @@ export default function PrivacyPolicyPage() {
             "Provide CampusVibe's features and services;",
             "Personalize event recommendations and search results;",
             "Remember your interests, followed clubs, bookmarks, and preferences;",
+            "Email you about events, such as reminders and a weekly digest, unless you turn those emails off;",
             "Improve the functionality and user experience of the platform;",
             "Maintain the security and reliability of CampusVibe; and",
             "Understand how users interact with the platform so we can improve it.",
@@ -176,6 +177,10 @@ export default function PrivacyPolicyPage() {
       <Section number={6} title={title(6)}>
         <p>You may choose what information you add to your CampusVibe profile.</p>
         <p>Where supported by the platform, you may also update or remove information associated with your account.</p>
+        <p>
+          You can turn off each kind of email in Settings, under Email updates, or with the link at the bottom
+          of the email.
+        </p>
         <p>
           If you would like to request access to, correction of, or deletion of your personal information, you may
           contact us using the contact information provided below.

@@ -45,9 +45,17 @@ it("sends a second change after the first, with both in it", async () => {
   mockSave.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
   render(<NotificationsPage />);
   await userEvent.click(await digest());
-  await userEvent.click(screen.getByRole("switch", { name: "Product news" }));
+  await userEvent.click(screen.getByRole("switch", { name: "Event reminders" }));
   expect(mockSave).toHaveBeenCalledTimes(1);
   await act(async () => finish());
   await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
-  expect(mockSave).toHaveBeenLastCalledWith({ ...ALL_ON, weeklyDigest: false, productNews: false });
+  expect(mockSave).toHaveBeenLastCalledWith({ ...ALL_ON, weeklyDigest: false, eventReminders: false });
+});
+
+it("offers only the emails that exist, and keeps the others as they were stored", async () => {
+  mockGet.mockResolvedValue({ ...ALL_ON, clubAnnouncements: false });
+  render(<NotificationsPage />);
+  await userEvent.click(await digest());
+  expect(screen.getAllByRole("switch")).toHaveLength(3);
+  expect(mockSave).toHaveBeenCalledWith({ ...ALL_ON, clubAnnouncements: false, weeklyDigest: false });
 });

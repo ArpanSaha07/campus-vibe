@@ -70,7 +70,11 @@ public class SecurityFilterChainConfig {
                                 // controller checks it.
                                 "/api/v1/auth/session",
                                 "/api/v1/auth/session/continue",
-                                "/api/v1/auth/session/sign-out"
+                                "/api/v1/auth/session/sign-out",
+                                // The signed token in the link is the
+                                // credential: unsubscribing must work signed
+                                // out, and from the mail app's own button.
+                                "/api/v1/email/unsubscribe"
                         ).permitAll()
                         // MUST precede the permitAll block below — matchers are
                         // evaluated in order and the first match wins, so

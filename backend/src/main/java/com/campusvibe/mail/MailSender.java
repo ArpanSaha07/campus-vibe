@@ -15,4 +15,12 @@ package com.campusvibe.mail;
 public interface MailSender {
 
     void send(String to, String subject, String body);
+
+    /**
+     * Sends a formatted message.
+     *
+     * @return whether it was handed over, so a caller that keeps a record can
+     *         try again. Like {@link #send}, it never throws.
+     */
+    boolean deliver(OutgoingMail mail);
 }

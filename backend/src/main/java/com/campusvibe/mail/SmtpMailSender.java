@@ -1,10 +1,15 @@
 package com.campusvibe.mail;
 
 import com.campusvibe.common.Logs;
+import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 /**
  * Real delivery through whatever {@code spring.mail.*} points at.
@@ -42,6 +47,27 @@ public class SmtpMailSender implements MailSender {
             // scrubbed before it reaches the log: see Logs.safe.
             log.error("Failed to send mail to {} (subject: {})",
                     Logs.safe(to), Logs.safe(subject), e);
+        }
+    }
+
+    @Override
+    public boolean deliver(OutgoingMail mail) {
+        try {
+            MimeMessage message = javaMailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+            helper.setFrom(mail.from() == null ? from : mail.from());
+            helper.setTo(mail.to());
+            helper.setSubject(mail.subject());
+            helper.setText(mail.text(), mail.html());
+            for (Map.Entry<String, String> header : mail.headers().entrySet()) {
+                message.setHeader(header.getKey(), header.getValue());
+            }
+            javaMailSender.send(message);
+            return true;
+        } catch (Exception e) {
+            log.error("Failed to send mail to {} (subject: {})",
+                    Logs.safe(mail.to()), Logs.safe(mail.subject()), e);
+            return false;
         }
     }
 }

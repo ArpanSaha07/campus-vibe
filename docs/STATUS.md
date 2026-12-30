@@ -59,6 +59,7 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2026-12-29 | Notification emails: reminders, new club events, weekly digest; **off until Arpan sets the properties** ([how](architecture/email-notifications.md#turning-it-on)) |
 | 2026-12-29 | Infisical local runtime injection and safe DB credential checks; both health URLs and Watch reloads verified on the feature branch ([spec](specs/2026-12-29-infisical-local-development.md)) |
 | 2026-12-28 | SES connected, and clearer sign-in messages for admins and for Junk folders ([runbook](architecture/connecting-ses.md)) |
 | 2026-12-28 | Passwordless sign-in and revocable cookie sessions, PR #111 ([spec](specs/2026-12-27-passwordless-sign-in.md)), deployed |
@@ -68,4 +69,3 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-27 | Spring Boot 4.1.4 and Jackson 3 ([spec](specs/2026-12-27-spring-boot-4.md)), deployed |
 | 2026-12-27 | Backend continuous deployment merged (PR #95), first green deploy on attempt 5 of run 52140444439 |
 | 2026-11-30 | Terraform `fmt` and `validate` in CI |
-| 2026-11-29 | Terraform foundation, media bucket imported ([ADR-027](decisions/ADR-027-infrastructure-as-code-with-terraform.md)) |
