@@ -65,7 +65,8 @@ Proposed here, approved with this spec:
 - **Unsubscribe without signing in.** A signed link in each footer and the
   `List-Unsubscribe` one-click headers. It turns off that one switch. The link
   opens a page with a button, because mail scanners open links on their own.
-- **Verified addresses only**, HTML with a plain-text copy, in the site's look.
+- **Verified addresses only**, HTML with a plain-text copy, in a light look
+  (changed from the site's dark one by Arpan, 2026-12-29).
 - **Off by default.** `EMAIL_NOTIFICATIONS_ENABLED` turns it on, and
   `EMAIL_NOTIFICATIONS_ONLY_TO` limits it to listed addresses for a first try.
 

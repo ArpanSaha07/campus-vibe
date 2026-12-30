@@ -1,7 +1,6 @@
 package com.campusvibe.notification;
 
 import com.campusvibe.mail.MailSender;
-import com.campusvibe.notification.EmailTemplate.Button;
 import com.campusvibe.notification.EmailTemplate.Content;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -112,13 +111,8 @@ public class NotificationJobs {
                     // The start is part of the key, so an event that moves gets
                     // a second reminder with the right time.
                     batch.send(due.getKey(), event.id() + "@" + event.start().getEpochSecond(),
-                            "You get this because you said you are going.",
-                            new Content(
-                                    "Reminder: " + event.title(),
-                                    "See you at " + event.title(),
-                                    "It starts " + template.formatted(event.start()) + ".",
-                                    List.of(event),
-                                    new Button("See the event", "/events/" + event.id())));
+                            "You are getting this because you said you are going.",
+                            Content.about(event, "Reminder: " + event.title(), "See you at"));
                 });
         batch.report();
     }
@@ -148,18 +142,14 @@ public class NotificationJobs {
             boolean one = events.size() == 1;
             int more = events.size() - MOST_CLUB_EVENTS;
             batch.send(person, slot.toLocalDate().toString(),
-                    "You get this because you follow these clubs.",
-                    new Content(
-                            one ? first.clubName() + ": " + first.title()
-                                    : events.size() + " new events from your clubs",
-                            one ? "A new event from " + first.clubName() : "New from your clubs",
-                            one ? "Added in the last day."
-                                    : more > 0 ? "Here are the first " + MOST_CLUB_EVENTS + ". There are "
+                    "You are getting this because you follow these clubs.",
+                    one ? Content.about(first, first.clubName() + ": " + first.title(),
+                                    "New from " + first.clubName())
+                            : Content.list(events.size() + " new events from your clubs", "New from your clubs",
+                                    more > 0 ? "Here are the first " + MOST_CLUB_EVENTS + ". There are "
                                             + more + " more on CampusVibe."
-                                    : "Added in the last day.",
-                            events.subList(0, Math.min(events.size(), MOST_CLUB_EVENTS)),
-                            one ? new Button("See the event", "/events/" + first.id())
-                                    : new Button("See all events", "/events")));
+                                            : "Added in the last day.",
+                                    events.subList(0, Math.min(events.size(), MOST_CLUB_EVENTS))));
         });
         batch.report();
     }
@@ -194,14 +184,13 @@ public class NotificationJobs {
             List<EventLine> events = digestFor(person.id(), now, slot.plusDays(7).toInstant());
             if (events.isEmpty()) continue;
             batch.send(person, key,
-                    "You get this once a week because you have a CampusVibe account.",
-                    new Content(
+                    "You are getting this once a week because you have a CampusVibe account.",
+                    Content.list(
                             "This week on campus: " + events.getFirst().title()
                                     + (events.size() == 1 ? "" : " and " + (events.size() - 1) + " more"),
                             "This week on campus",
                             "Picked from the clubs you follow, your interests and what is popular.",
-                            events,
-                            new Button("See all events", "/events")));
+                            events));
         }
         batch.report();
     }
