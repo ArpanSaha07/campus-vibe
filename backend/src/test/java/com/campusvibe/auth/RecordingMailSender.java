@@ -1,6 +1,7 @@
 package com.campusvibe.auth;
 
 import com.campusvibe.mail.MailSender;
+import com.campusvibe.mail.OutgoingMail;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,12 +29,35 @@ public class RecordingMailSender implements MailSender {
         sent.add(new Message(to, subject, body));
     }
 
+    /** Formatted mail, also listed in {@link #sent()} by its plain text. */
+    private final List<OutgoingMail> delivered = new CopyOnWriteArrayList<>();
+    private volatile boolean failing;
+
+    @Override
+    public boolean deliver(OutgoingMail mail) {
+        if (failing) return false;
+        delivered.add(mail);
+        send(mail.to(), mail.subject(), mail.text());
+        return true;
+    }
+
+    public List<OutgoingMail> delivered() {
+        return List.copyOf(delivered);
+    }
+
+    /** Makes {@link #deliver} report failure until {@link #clear()}. */
+    public void failDeliveries(boolean failing) {
+        this.failing = failing;
+    }
+
     public List<Message> sent() {
         return List.copyOf(sent);
     }
 
     public void clear() {
         sent.clear();
+        delivered.clear();
+        failing = false;
     }
 
     public Optional<Message> lastTo(String recipient) {

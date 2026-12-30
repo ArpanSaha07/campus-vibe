@@ -1,0 +1,313 @@
+package com.campusvibe.notification;
+
+import com.campusvibe.mail.MailSender;
+import com.campusvibe.notification.EmailTemplate.Button;
+import com.campusvibe.notification.EmailTemplate.Content;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Service;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Works out which emails are due and sends them.
+ *
+ * <p>{@link #run} is called every 15 minutes and asks what is due now, rather
+ * than being called at 17:00 and sending. A deploy at 17:00 therefore makes an
+ * email late instead of losing it, and {@link EmailDeliveries#claim} makes
+ * asking again harmless.
+ *
+ * <p>Not transactional, on purpose: see {@code claim}.
+ */
+@Service
+public class NotificationJobs {
+
+    private static final Logger log = LoggerFactory.getLogger(NotificationJobs.class);
+
+    private static final Duration REMIND_BEFORE = Duration.ofHours(24);
+    /** Closer than this and a reminder is no use to anyone. */
+    private static final Duration TOO_LATE_TO_REMIND = Duration.ofHours(3);
+
+    private static final LocalTime SEND_AT = LocalTime.of(17, 0);
+    /** How late the day's new events may still go out: 22:00. */
+    private static final Duration CLUB_EVENTS_GRACE = Duration.ofHours(5);
+    private static final int MOST_CLUB_EVENTS = 10;
+
+    private static final DayOfWeek DIGEST_DAY = DayOfWeek.SUNDAY;
+    private static final Duration DIGEST_GRACE = Duration.ofHours(24);
+    private static final int MOST_DIGEST_EVENTS = 8;
+
+    /** This many failures in a row is the mail server, not the addresses. */
+    private static final int GIVE_UP_AFTER = 5;
+
+    private static final String EVENT_COLUMNS =
+            "e.id AS event_id, e.title, e.date_time, e.location, c.name AS club_name";
+
+    private static final RowMapper<EventLine> EVENT = (rs, row) -> eventLine(rs);
+
+    private final JdbcTemplate jdbc;
+    private final EmailDeliveries deliveries;
+    private final EmailTemplate template;
+    private final MailSender mailSender;
+    private final NotificationProperties properties;
+
+    public NotificationJobs(JdbcTemplate jdbc, EmailDeliveries deliveries, EmailTemplate template,
+                            MailSender mailSender, NotificationProperties properties) {
+        this.jdbc = jdbc;
+        this.deliveries = deliveries;
+        this.template = template;
+        this.mailSender = mailSender;
+        this.properties = properties;
+    }
+
+    private record Person(long id, String email) {}
+
+    /** Sends everything due at {@code now}. One kind failing does not stop the next. */
+    public void run(Instant now) {
+        attempt("event reminders", () -> sendReminders(now));
+        attempt("new club events", () -> sendClubEvents(now));
+        attempt("weekly digest", () -> sendDigests(now));
+    }
+
+    private static void attempt(String name, Runnable job) {
+        try {
+            job.run();
+        } catch (RuntimeException e) {
+            log.error("Sending {} stopped early; the next run carries on", name, e);
+        }
+    }
+
+    // ------------------------------------------------------------- reminders
+
+    private void sendReminders(Instant now) {
+        Batch batch = new Batch(EmailKind.EVENT_REMINDER);
+        jdbc.query("""
+                SELECT u.id AS user_id, u.email, %s
+                FROM user_event_rsvps r
+                JOIN users u ON u.id = r.user_id
+                JOIN events e ON e.id = r.event_id
+                JOIN clubs c ON c.id = e.organizer_id
+                WHERE e.date_time > ? AND e.date_time <= ?
+                ORDER BY e.date_time, u.id
+                """.formatted(EVENT_COLUMNS),
+                (rs, row) -> Map.entry(person(rs), eventLine(rs)),
+                utc(now.plus(TOO_LATE_TO_REMIND)), utc(now.plus(REMIND_BEFORE)))
+                .forEach(due -> {
+                    EventLine event = due.getValue();
+                    // The start is part of the key, so an event that moves gets
+                    // a second reminder with the right time.
+                    batch.send(due.getKey(), event.id() + "@" + event.start().getEpochSecond(),
+                            "You get this because you said you are going.",
+                            new Content(
+                                    "Reminder: " + event.title(),
+                                    "See you at " + event.title(),
+                                    "It starts " + template.formatted(event.start()) + ".",
+                                    List.of(event),
+                                    new Button("See the event", "/events/" + event.id())));
+                });
+        batch.report();
+    }
+
+    // ------------------------------------------------- new events from clubs
+
+    private void sendClubEvents(Instant now) {
+        ZonedDateTime slot = now.atZone(properties.zone()).with(SEND_AT);
+        if (!isDue(slot, CLUB_EVENTS_GRACE, now)) return;
+
+        Map<Person, List<EventLine>> byPerson = new LinkedHashMap<>();
+        jdbc.query("""
+                SELECT u.id AS user_id, u.email, %s
+                FROM events e
+                JOIN clubs c ON c.id = e.organizer_id
+                JOIN user_followed_clubs f ON f.club_id = c.id
+                JOIN users u ON u.id = f.user_id
+                WHERE e.created_at >= ? AND e.created_at < ? AND e.date_time > ?
+                ORDER BY u.id, e.date_time, e.id
+                """.formatted(EVENT_COLUMNS),
+                (rs, row) -> byPerson.computeIfAbsent(person(rs), p -> new ArrayList<>()).add(eventLine(rs)),
+                utc(slot.minusDays(1).toInstant()), utc(slot.toInstant()), utc(now));
+
+        Batch batch = new Batch(EmailKind.CLUB_EVENTS);
+        byPerson.forEach((person, events) -> {
+            EventLine first = events.getFirst();
+            boolean one = events.size() == 1;
+            int more = events.size() - MOST_CLUB_EVENTS;
+            batch.send(person, slot.toLocalDate().toString(),
+                    "You get this because you follow these clubs.",
+                    new Content(
+                            one ? first.clubName() + ": " + first.title()
+                                    : events.size() + " new events from your clubs",
+                            one ? "A new event from " + first.clubName() : "New from your clubs",
+                            one ? "Added in the last day."
+                                    : more > 0 ? "Here are the first " + MOST_CLUB_EVENTS + ". There are "
+                                            + more + " more on CampusVibe."
+                                    : "Added in the last day.",
+                            events.subList(0, Math.min(events.size(), MOST_CLUB_EVENTS)),
+                            one ? new Button("See the event", "/events/" + first.id())
+                                    : new Button("See all events", "/events")));
+        });
+        batch.report();
+    }
+
+    // ---------------------------------------------------------------- digest
+
+    private void sendDigests(Instant now) {
+        ZonedDateTime slot = now.atZone(properties.zone())
+                .with(TemporalAdjusters.previousOrSame(DIGEST_DAY)).with(SEND_AT);
+        // No postal address, no digest: Canada's anti-spam law wants one in it.
+        // NotificationScheduler says so in the log at startup.
+        if (!isDue(slot, DIGEST_GRACE, now) || !properties.hasMailingAddress()) return;
+
+        String key = slot.toLocalDate().toString();
+        // Only to save work: claim() is what decides.
+        List<Person> people = jdbc.query("""
+                SELECT u.id AS user_id, u.email
+                FROM users u
+                LEFT JOIN user_notification_preferences p ON p.user_id = u.id
+                WHERE u.email_verified AND COALESCE(p.weekly_digest, TRUE)
+                  AND NOT EXISTS (
+                      SELECT 1 FROM email_deliveries d
+                      WHERE d.user_id = u.id AND d.kind = ? AND d.dedupe_key = ?
+                        AND (d.status <> 'FAILED' OR d.attempts >= ?))
+                ORDER BY u.id
+                """, (rs, row) -> person(rs),
+                EmailKind.WEEKLY_DIGEST.name(), key, EmailDeliveries.MAX_ATTEMPTS);
+
+        Batch batch = new Batch(EmailKind.WEEKLY_DIGEST);
+        for (Person person : people) {
+            if (batch.stopped() || !properties.allows(person.email())) continue;
+            List<EventLine> events = digestFor(person.id(), now, slot.plusDays(7).toInstant());
+            if (events.isEmpty()) continue;
+            batch.send(person, key,
+                    "You get this once a week because you have a CampusVibe account.",
+                    new Content(
+                            "This week on campus: " + events.getFirst().title()
+                                    + (events.size() == 1 ? "" : " and " + (events.size() - 1) + " more"),
+                            "This week on campus",
+                            "Picked from the clubs you follow, your interests and what is popular.",
+                            events,
+                            new Button("See all events", "/events")));
+        }
+        batch.report();
+    }
+
+    /**
+     * Followed clubs first, then shared interests, then the most saved and
+     * joined; what is chosen is then listed by date. Events the person is
+     * already going to are left out, because those have a reminder.
+     */
+    private List<EventLine> digestFor(long userId, Instant from, Instant until) {
+        return jdbc.query("""
+                SELECT * FROM (
+                    SELECT %s
+                    FROM events e
+                    JOIN clubs c ON c.id = e.organizer_id
+                    WHERE e.date_time > ? AND e.date_time < ?
+                      AND NOT EXISTS (SELECT 1 FROM user_event_rsvps r
+                                      WHERE r.event_id = e.id AND r.user_id = ?)
+                    ORDER BY
+                      EXISTS (SELECT 1 FROM user_followed_clubs f
+                              WHERE f.club_id = c.id AND f.user_id = ?) DESC,
+                      EXISTS (SELECT 1 FROM event_topic_assignments t
+                              JOIN user_interests i ON i.interest_slug = t.interest_slug
+                              WHERE t.event_id = e.id AND i.user_id = ?) DESC,
+                      (SELECT COUNT(*) FROM user_event_rsvps r WHERE r.event_id = e.id)
+                        + (SELECT COUNT(*) FROM user_saved_events s WHERE s.event_id = e.id) DESC,
+                      e.date_time, e.id
+                    LIMIT ?
+                ) chosen
+                ORDER BY date_time, event_id
+                """.formatted(EVENT_COLUMNS), EVENT,
+                utc(from), utc(until), userId, userId, userId, MOST_DIGEST_EVENTS);
+    }
+
+    // --------------------------------------------------------------- sending
+
+    /** One run of one kind of email. */
+    private final class Batch {
+        private final EmailKind kind;
+        private int sent;
+        private int failed;
+        private int failedInARow;
+
+        Batch(EmailKind kind) {
+            this.kind = kind;
+        }
+
+        /** The mail server looks down. Nobody else is claimed, so the next run gets to them. */
+        boolean stopped() {
+            return failedInARow >= GIVE_UP_AFTER;
+        }
+
+        void send(Person person, String key, String reason, Content content) {
+            if (stopped() || !properties.allows(person.email())
+                    || !deliveries.claim(person.id(), kind, key)) {
+                return;
+            }
+            boolean ok = false;
+            try {
+                ok = mailSender.deliver(
+                        template.notification(person.email(), person.id(), kind, reason, content));
+            } finally {
+                deliveries.finish(person.id(), kind, key, ok);
+            }
+            if (ok) {
+                sent++;
+                failedInARow = 0;
+            } else {
+                failed++;
+                failedInARow++;
+            }
+            pause();
+        }
+
+        void report() {
+            if (sent + failed > 0) log.info("Email {}: {} sent, {} failed", kind, sent, failed);
+        }
+    }
+
+    private void pause() {
+        try {
+            Thread.sleep(properties.pause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Stopped while sending email", e);
+        }
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private static boolean isDue(ZonedDateTime slot, Duration grace, Instant now) {
+        Instant start = slot.toInstant();
+        return !now.isBefore(start) && now.isBefore(start.plus(grace));
+    }
+
+    private static Person person(ResultSet rs) throws SQLException {
+        return new Person(rs.getLong("user_id"), rs.getString("email"));
+    }
+
+    private static EventLine eventLine(ResultSet rs) throws SQLException {
+        return new EventLine(rs.getLong("event_id"), rs.getString("title"),
+                rs.getObject("date_time", OffsetDateTime.class).toInstant(),
+                rs.getString("location"), rs.getString("club_name"));
+    }
+
+    private static OffsetDateTime utc(Instant instant) {
+        return instant.atOffset(ZoneOffset.UTC);
+    }
+}

@@ -11,32 +11,26 @@ import type { NotificationPreferences } from "@/app/types";
  * including the digest. There is deliberately no switch for sign-in codes: you
  * asked for each one, and a preference that could silence them would lock
  * people out of their own accounts.
+ *
+ * clubAnnouncements and productNews have no row, because nothing in the app can
+ * write either email yet. Their stored values are sent back unchanged. Add the
+ * row in the same change that adds the email.
  */
 const ROWS: { key: keyof NotificationPreferences; title: string; description: string }[] = [
   {
     key: "eventReminders",
     title: "Event reminders",
-    description: "Before an event you said you are going to.",
-  },
-  {
-    key: "clubAnnouncements",
-    title: "Club announcements",
-    description: "When a club you follow posts something.",
+    description: "The day before an event you said you are going to.",
   },
   {
     key: "newFollowerEvents",
     title: "New events from your clubs",
-    description: "When a club you follow puts a new event up.",
+    description: "At most one email a day, when clubs you follow add events.",
   },
   {
     key: "weeklyDigest",
     title: "Weekly digest",
-    description: "One email a week with what is coming up on campus.",
-  },
-  {
-    key: "productNews",
-    title: "Product news",
-    description: "A few words about new features, now and then.",
+    description: "Every Sunday, up to eight events for the week ahead.",
   },
 ];
 

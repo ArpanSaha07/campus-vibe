@@ -88,6 +88,23 @@ campusvibe.mail:
   # request: it arrives from the frontend server, not the browser.
   app-base-url: ${APP_BASE_URL:http://localhost:3000}
 
+# Reminders, new events from followed clubs and the weekly digest
+# (docs/architecture/email-notifications.md). Sign-in codes and club notices do
+# not depend on any of this.
+campusvibe.notifications:
+  enabled: ${EMAIL_NOTIFICATIONS_ENABLED:false}
+  # Comma-separated addresses. When set, nobody else is sent anything: for a
+  # first try in production.
+  only-to: ${EMAIL_NOTIFICATIONS_ONLY_TO:}
+  # The postal address in the footer. The digest is not sent without one.
+  mailing-address: ${EMAIL_MAILING_ADDRESS:}
+  # Blank sends the digest from campusvibe.mail.from, like everything else.
+  digest-from: ${EMAIL_DIGEST_FROM:}
+
+# Two threads: an Instagram import can hold one for many minutes, and a reminder
+# must not wait for it.
+spring.task.scheduling.pool.size: 2
+
 # NOTE: spring.mail.host is deliberately NOT declared here.
 #
 # Unset or blank both mean off (MailConfig).

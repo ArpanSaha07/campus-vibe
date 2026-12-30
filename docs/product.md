@@ -67,9 +67,12 @@ program, interests, notifications, account), persisted through a full-replace
 [`user-profiles.md`](architecture/user-profiles.md). The planner ranks events by
 a person's saved interests.
 
-**Planned.** Notifications, and with them the notification preferences: the
-switches on `/profile/edit/notifications` are saved, but nothing reads them and
-no reminder, announcement or digest email is ever sent. Changing an account's
+Emails: event reminders, a daily note of new events from followed clubs, and a
+weekly digest, each with a switch in Settings and an unsubscribe link —
+[`email-notifications.md`](architecture/email-notifications.md). Built, and off
+in production until Arpan turns them on.
+
+**Planned.** Club announcements. Changing an account's
 email address (needs a confirm-the-new-address round trip, since the address is
 the login identifier); account closure, which has no endpoint and cannot simply
 delete an owner's rows — its confirmation panel is built with the button

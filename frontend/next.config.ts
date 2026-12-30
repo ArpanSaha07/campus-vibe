@@ -162,6 +162,12 @@ const nextConfig: NextConfig = {
         source: "/media/events/:eventId/images/:index",
         destination: `${apiInternal}/api/v1/events/:eventId/images/:index`,
       },
+      // The List-Unsubscribe header in notification emails. A mail app POSTs
+      // here itself; the footer link opens the /unsubscribe page instead.
+      {
+        source: "/email/unsubscribe",
+        destination: `${apiInternal}/api/v1/email/unsubscribe`,
+      },
     ];
   },
 

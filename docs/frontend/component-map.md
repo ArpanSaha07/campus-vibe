@@ -100,6 +100,9 @@ Terms, privacy  (main)/terms-of-service, (main)/privacy-policy
 
 Account closed  (main)/account-closed
 
+Unsubscribe  (main)/unsubscribe, from the link in an email
+└── unsubscribe/Unsubscribe
+
 Page not found  not-found.tsx      ui/DiscoBall, turning
 
 Sign up  over any page

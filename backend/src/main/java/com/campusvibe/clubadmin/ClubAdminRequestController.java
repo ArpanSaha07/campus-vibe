@@ -13,9 +13,11 @@ import java.util.List;
 public class ClubAdminRequestController {
 
     private final ClubAdminRequestService requestService;
+    private final ClubRequestMailer requestMailer;
 
-    public ClubAdminRequestController(ClubAdminRequestService requestService) {
+    public ClubAdminRequestController(ClubAdminRequestService requestService, ClubRequestMailer requestMailer) {
         this.requestService = requestService;
+        this.requestMailer = requestMailer;
     }
 
     @PostMapping
@@ -41,12 +43,12 @@ public class ClubAdminRequestController {
     @PreAuthorize("hasRole('ADMIN')")
     public ClubAdminRequestDTO approve(@PathVariable Long id, Authentication authentication) {
         User actor = (User) authentication.getPrincipal();
-        return requestService.approve(id, actor.getId());
+        return requestMailer.answered(requestService.approve(id, actor.getId()));
     }
 
     @PostMapping("/{id}/reject")
     @PreAuthorize("hasRole('ADMIN')")
     public ClubAdminRequestDTO reject(@PathVariable Long id) {
-        return requestService.reject(id);
+        return requestMailer.answered(requestService.reject(id));
     }
 }

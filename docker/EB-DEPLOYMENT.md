@@ -85,6 +85,10 @@ The application refuses to start without these.
 | `SPRING_MAIL_USERNAME` | | SES SMTP user name (ADR-013) |
 | `SPRING_MAIL_PASSWORD` | | **Secret.** SES SMTP password (ADR-013) |
 | `MAIL_FROM` | `no-reply@campusvibe.local` | Must be an address at the verified SES domain |
+| `EMAIL_NOTIFICATIONS_ENABLED` | `false` | `true` sends event reminders, new club events and the weekly digest |
+| `EMAIL_NOTIFICATIONS_ONLY_TO` | *(blank)* | Comma-separated addresses; when set, only they are sent those emails. Clear it to reach everyone |
+| `EMAIL_MAILING_ADDRESS` | *(blank)* | The postal address in the footer. The digest is not sent while it is blank |
+| `EMAIL_DIGEST_FROM` | `MAIL_FROM` | Only if the digest should come from another address |
 | `APP_BOOTSTRAP_ADMIN_ENABLED` | `false` | Set `true` once, with `APP_BOOTSTRAP_ADMIN_EMAIL`, to grant the first administrator; switch it back off after |
 
 There is no S3 mock flag any more. The client is always real; setting

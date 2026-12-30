@@ -37,4 +37,11 @@ public class LoggingMailSender implements MailSender {
                 -------------------------------------------------------------------""",
                 Logs.safe(to), Logs.safe(subject), Logs.safeBlock(body));
     }
+
+    /** Logs the plain-text half; the HTML says the same and is unreadable here. */
+    @Override
+    public boolean deliver(OutgoingMail mail) {
+        send(mail.to(), mail.subject(), mail.text());
+        return true;
+    }
 }

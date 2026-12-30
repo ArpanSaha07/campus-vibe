@@ -1,7 +1,7 @@
 # Backend and database work behind My events, the profile and Settings
 
 **Found:** 2026-12-29, while those pages were rebuilt in design C. **Most of it
-was settled the same day**, by Arpan's decisions below. Two items are left.
+was settled the same day**, by Arpan's decisions below. What is left is marked below.
 
 | What | State |
 |---|---|
@@ -13,7 +13,7 @@ was settled the same day**, by Arpan's decisions below. Two items are left.
 | A profile other people can see | Moved to *Friends feature* in [`todo.md`](todo.md), P3 |
 | Degree names | Stay in the frontend for now, see below |
 | Change your email address | **Left**, P2 |
-| Send the email updates | **Left**, P2 |
+| Send the email updates | Done, off until Arpan turns it on ([`email-notifications.md`](../architecture/email-notifications.md)) |
 | Two club category names | **Left**, P3 |
 
 ## Change your email address
