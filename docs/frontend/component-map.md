@@ -132,6 +132,7 @@ Sign up  over any page
 |---|---|
 | `SiteShell` | Header, page, footer and tab bar, in order |
 | `SiteHeader` | The top bar, both sizes |
+| `LogoIntro` | The logo writing itself over the first page of the day, on every page. `lib/logo-intro.ts` decides when |
 | `TabBar` | Home, Events, the disco ball, Clubs, You |
 | `SearchBox` | The search field with suggestions |
 | `AccountMenu`, `AccountMenuItems` | The avatar panel, and its contents shared with the You sheet |
