@@ -31,8 +31,9 @@ These are Elastic Beanstalk properties, which reach the app when it restarts.
    starts in 4 to 23 hours; the reminder comes within 15 minutes.
 2. Clear `EMAIL_NOTIFICATIONS_ONLY_TO`. Reminders and club events now go to
    everyone.
-3. For the digest, first set `EMAIL_MAILING_ADDRESS`, a postal address where
-   CampusVibe can be reached. **The digest is not sent while it is blank**, because
+3. For the digest, first set `EMAIL_MAILING_ADDRESS` to
+   `853 Sherbrooke St W, Montreal, Quebec H3A 2A7`, the McGill Arts Building, which Arpan
+   chose on 2026-12-29. Mail sent there has to reach CampusVibe. **The digest is not sent while it is blank**, because
    Canada's anti-spam law asks for one in commercial email. Arpan asked AWS to
    change the account's mail type to Marketing on 2026-12-29; wait for that to be
    approved.

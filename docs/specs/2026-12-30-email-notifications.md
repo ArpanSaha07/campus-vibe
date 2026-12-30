@@ -73,7 +73,8 @@ Proposed here, approved with this spec:
 
 1. **A mailing address for the footer.** Canada's anti-spam law asks for a postal
    address in commercial messages; an email address does not count. It does not
-   have to be a home address. Blocks turning the digest on, not building it.
+   have to be a home address. **Answered 2026-12-29:** 853 Sherbrooke St W, Montreal, Quebec H3A 2A7
+   (the McGill Arts Building).
 
 ## Risk: sign-in codes
 
