@@ -1,29 +1,32 @@
 import { CalendarPlus } from "lucide-react";
+import { buttonClasses } from "@/app/components/ui/Button";
 import { buildGoogleCalendarUrl } from "@/app/lib/google-calendar";
 import type { EventInstance } from "@/app/types";
 
-// Plain anchor to a prefilled Google Calendar form. Keep it outside any card
-// wrapping <Link> — an <a> inside an <a> is invalid HTML and React will warn.
-
+/**
+ * Opens Google Calendar with the event filled in. Keep it outside any card
+ * wrapping <Link>: an <a> inside an <a> is invalid HTML and React will warn.
+ */
 export default function AddToCalendarLink({
   event,
+  iconOnPhone = false,
   className = "",
 }: {
   event: EventInstance;
+  /** Drops the words below lg, for a row with no room for them. */
+  iconOnPhone?: boolean;
   className?: string;
 }) {
-  const href = buildGoogleCalendarUrl(event, event.organizerName);
-
   return (
     <a
-      href={href}
+      href={buildGoogleCalendarUrl(event, event.organizerName)}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Add ${event.title} to Google Calendar`}
-      className={`inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-neon-lavender transition-colors hover:text-white ${className}`}
+      className={buttonClasses("ghost", "sm", `whitespace-nowrap lg:text-base ${className}`)}
     >
-      <CalendarPlus className="h-4 w-4" aria-hidden="true" />
-      Add to calendar
+      <CalendarPlus className="h-5 w-5 flex-none" aria-hidden="true" />
+      <span className={iconOnPhone ? "hidden lg:inline" : ""}>Add to calendar</span>
     </a>
   );
 }

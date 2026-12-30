@@ -45,7 +45,7 @@ export default function ProfileSocialLinks({
   if (shown.length === 0) return null;
 
   return (
-    <ul className="mt-4 flex flex-wrap items-center gap-2">
+    <ul className="flex flex-wrap items-center gap-2">
       {shown.map(({ key, label, Icon, href }) => (
         <li key={key}>
           <a
@@ -56,7 +56,7 @@ export default function ProfileSocialLinks({
             // told which profile sent it.
             rel="noopener noreferrer"
             aria-label={`${name} on ${label}`}
-            className="flex h-11 w-11 items-center justify-center rounded-control bg-night-600 text-white transition-colors hover:bg-night-500"
+            className="flex h-12 w-12 items-center justify-center rounded-control bg-night-600 text-white transition-colors hover:bg-night-500"
           >
             <Icon className="h-5 w-5" aria-hidden="true" />
           </a>

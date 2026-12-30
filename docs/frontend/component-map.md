@@ -74,7 +74,25 @@ Club  (main)/clubs/[clubId]/page.tsx
 ├── club/FollowButton · ClubManageLink · ClubSocialLinks
 └── club/ClubEventTabs             ClubEventTabButtons · event/EventGrid
 
-My events, my clubs, profile, dashboard, club dashboards, forms  (protected)/
+My events  (protected)/my-events/page.tsx
+├── ui/ScreenTitle                 my-events/EventDateFilter
+├── club/ClubEventTabButtons       Going, Saved, Past
+├── MyEventsList                   days
+│   ├── NextEventCard              Going only: the next one, as a banner
+│   └── event/EventRow             AddToCalendarLink · SaveHeart · InviteIconButton
+└── EmptyFloor
+
+Profile  (protected)/profile/page.tsx
+├── ProfileHeader                  InitialsTile · ProfileSocialLinks
+├── VibeTiles                      interests
+├── event/EventPhotoCard, or event/EventRow on a phone
+└── ProfileClubs
+
+Settings  (protected)/profile/edit/    a phone starts at profile/settings/, the list
+├── SettingsNav                    ui/SideNav, desktop only. A phone has settings/ instead
+└── SettingsPanel                  one section: title, form, SaveChangesBar
+
+My clubs, dashboard, club dashboards, forms  (protected)/
 └── ui/Page                        PageTitle · SideNav · FormField · StatTile
 
 Terms, privacy  (main)/terms-of-service, (main)/privacy-policy
@@ -91,6 +109,7 @@ Sign up  over any page
 | Component | What it is |
 |---|---|
 | `Page` | The width and spacing of a page: `site`, `reading` or `bleed` |
+| `ScreenTitle` | The `h1` of a personal page. On a phone it is a bar with a back arrow |
 | `PageTitle` | The one `h1` of a page, with an optional line under it |
 | `SectionTitle` | A section heading, two sizes, with an optional link on the right |
 | `BackLink`, `BackButton` | To a named page, or back to where you came from |
@@ -125,6 +144,7 @@ Sign up  over any page
 | Component | What it is | Used by |
 |---|---|---|
 | `event/EventPhotoCard` | An event as a photo card, in three sizes | Home, event, `EventGrid` |
+| `event/EventRow` | An event as a row: photo, time, name, place, actions | My events, profile |
 | `event/SaveHeart` | The heart | Event cards, event page |
 | `event/SpotButton` | Save your spot, You're going, full, over | Home banner, event page |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
@@ -154,9 +174,9 @@ Sign up  over any page
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` |
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
-| `my-events/` | `MyEventsList` · `MyEventCard` · `EventDateFilter` |
-| `profile/` | `ProfileAvatar` · `ProfileAboutCard` · `ProfileLinkBlock` · `ProfileSocialLinks` |
-| `profile/edit/` | `ProfileEditSidebar` · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `SaveChangesBar` |
+| `my-events/` | `MyEventsList` · `NextEventCard` · `EventDateFilter` · `EmptyFloor` |
+| `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
+| `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `SaveChangesBar` |
 | `manage/` | `ManageSidebar` · `ClubEditForm` · `ClubInstagramPanel` · `TransferOwnershipPanel` · `ClubRoleBadge` |
 | `admin/` | `AdminInstagramImport` |
 | `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |

@@ -326,7 +326,6 @@ export default function ClubEditForm({ clubId }: { clubId: string }) {
             title="What is this club about?"
             description="Students who share these interests will find you."
             max={8}
-            capChoices
           />
         </div>
 

@@ -5,11 +5,11 @@ import { useEditableForm } from "@/app/hooks/useEditableForm";
 import { useProfile } from "@/app/lib/profile-context";
 import { emptyProfile } from "@/app/lib/profile";
 import { DEGREES, MCGILL_FACULTIES } from "@/app/lib/profile-options";
+import SettingsPanel from "@/app/components/profile/edit/SettingsPanel";
 import SubjectPicker from "@/app/components/profile/edit/SubjectPicker";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
 import FormField, { selectClasses } from "@/app/components/ui/FormField";
-import SectionTitle from "@/app/components/ui/SectionTitle";
 
 /**
  * Degree, faculty and subjects.
@@ -36,58 +36,41 @@ export default function ProgramInfoPage() {
     if (profile) reinitialise(profile);
   }, [profile, reinitialise]);
 
-  return (
-    <div>
-      <SectionTitle size="md">Program info</SectionTitle>
-      <p className="mt-1 text-haze-200">
-        What you study, so clubs in your field are easier to find.
-      </p>
+  const selects = [
+    { key: "degree", label: "Degree", empty: "Select a degree", options: DEGREES },
+    { key: "faculty", label: "Faculty", empty: "Select a faculty", options: MCGILL_FACULTIES },
+  ] as const;
 
+  return (
+    <SettingsPanel title="Program info">
       <ProfileSectionState profile={profile} failed={failed} />
 
       {profile && (
         <>
-          <div className="mt-8 space-y-6">
-            <FormField label="Degree" htmlFor="degree">
-              <select
-                id="degree"
-                value={draft.degree ?? ""}
-                onChange={(event) => setField("degree", event.target.value || null)}
-                className={selectClasses}
-              >
-                <option value="">Select a degree</option>
-                {DEGREES.map((degree) => (
-                  <option key={degree} value={degree}>
-                    {degree}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-
-            <FormField
-              label="Faculty"
-              htmlFor="faculty"
-              hint="Every McGill faculty and school."
-            >
-              <select
-                id="faculty"
-                value={draft.faculty ?? ""}
-                onChange={(event) => setField("faculty", event.target.value || null)}
-                className={selectClasses}
-              >
-                <option value="">Select a faculty</option>
-                {MCGILL_FACULTIES.map((faculty) => (
-                  <option key={faculty} value={faculty}>
-                    {faculty}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-
-            <SubjectPicker
-              subjects={draft.subjects}
-              onChange={(subjects) => setField("subjects", subjects)}
-            />
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-x-5 lg:gap-y-6">
+            {selects.map(({ key, label, empty, options }) => (
+              <FormField key={key} label={label} htmlFor={key}>
+                <select
+                  id={key}
+                  value={draft[key] ?? ""}
+                  onChange={(event) => setField(key, event.target.value || null)}
+                  className={selectClasses}
+                >
+                  <option value="">{empty}</option>
+                  {options.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            ))}
+            <div className="lg:col-span-2">
+              <SubjectPicker
+                subjects={draft.subjects}
+                onChange={(subjects) => setField("subjects", subjects)}
+              />
+            </div>
           </div>
 
           <SaveChangesBar
@@ -99,6 +82,6 @@ export default function ProgramInfoPage() {
           />
         </>
       )}
-    </div>
+    </SettingsPanel>
   );
 }

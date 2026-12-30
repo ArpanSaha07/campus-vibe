@@ -7,7 +7,10 @@ import type { ReactNode } from "react";
  * than the string they share.
  */
 export const inputClasses =
-  "min-h-12 w-full rounded-control bg-night-700 px-4 py-2.5 text-base text-white ring-1 ring-night-500 transition-colors ring-inset placeholder:text-haze-300 hover:bg-night-600 focus:bg-night-600 disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-12 w-full rounded-control bg-night-700 px-4 py-2.5 text-base text-white ring-1 ring-night-400 transition-colors ring-inset placeholder:text-haze-300 hover:bg-night-600 focus:bg-night-600 disabled:cursor-not-allowed disabled:opacity-60";
+
+/** The same with room for an icon laid over its start, at `left-4`. */
+export const iconInputClasses = inputClasses.replace("px-4", "pr-4 pl-12");
 
 /**
  * The same, plus the chevron a native select needs once `appearance-none` has
@@ -34,6 +37,7 @@ export default function FormField({
   hint,
   error,
   required = false,
+  optional = false,
   children,
 }: {
   label: string;
@@ -52,6 +56,8 @@ export default function FormField({
    * `clubValidator`. Pass `aria-required` on the control for that half.
    */
   required?: boolean;
+  /** Says so in the label, for a field that sits among ones people do fill in. */
+  optional?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -62,6 +68,7 @@ export default function FormField({
       >
         {label}
         {required && <span className="text-sm font-normal text-haze-200">Required</span>}
+        {optional && <span className="text-base font-normal text-haze-200">Optional</span>}
       </label>
       <div className="mt-2">{children}</div>
       {/* Hint is hidden once there is an error: two lines of small print under

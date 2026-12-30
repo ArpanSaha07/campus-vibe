@@ -1,12 +1,14 @@
+import { makeEvent } from "@/app/test-utils/fixtures";
 import {
   anchorRangeForTab,
   buildMonthGrid,
   defaultAnchorForTab,
-  formatDayLabel,
+  dayHeading,
   groupMyEventsByDay,
   isAnchorAllowed,
   isPastEvent,
   myEventStatus,
+  nextEventWhen,
   selectMyEvents,
 } from "@/app/lib/my-events";
 import type { EventInstance, MyEvent, MyEventsTab } from "@/app/types";
@@ -208,17 +210,42 @@ describe("groupMyEventsByDay", () => {
     expect(ids(groups[0].events)).toEqual(["running-now", "later-today"]);
     expect(ids(groups[1].events)).toEqual(["next-week"]);
   });
+
+  it("takes the day from the campus clock, not the browser's", () => {
+    // 10 PM on Friday in Montreal, already Saturday in UTC.
+    const [group] = groupMyEventsByDay([myEvent("late", new Date("2027-01-02T03:00:00Z"), {})]);
+    expect(group.date).toEqual(new Date(2027, 0, 1));
+  });
 });
 
-describe("formatDayLabel", () => {
-  it("names the days around today", () => {
-    expect(formatDayLabel(new Date(2026, 7, 9, 8, 0), NOW)).toBe("Today");
-    expect(formatDayLabel(new Date(2026, 7, 10, 8, 0), NOW)).toBe("Tomorrow");
-    expect(formatDayLabel(new Date(2026, 7, 8, 8, 0), NOW)).toBe("Yesterday");
+describe("dayHeading", () => {
+  it("names the days around today, and still gives the date", () => {
+    expect(dayHeading(new Date(2026, 7, 9, 8, 0), NOW)).toEqual({ name: "Today", date: "Aug 9" });
+    expect(dayHeading(new Date(2026, 7, 10, 8, 0), NOW).name).toBe("Tomorrow");
+    expect(dayHeading(new Date(2026, 7, 8, 8, 0), NOW).name).toBe("Yesterday");
   });
 
-  it("falls back to a weekday and date further out", () => {
-    expect(formatDayLabel(new Date(2026, 7, 25), NOW)).toContain("Aug");
+  it("falls back to the weekday further out, and adds another year", () => {
+    expect(dayHeading(new Date(2026, 7, 25), NOW)).toEqual({ name: "Tuesday", date: "Aug 25" });
+    expect(dayHeading(new Date(2025, 7, 25), NOW).date).toBe("Aug 25, 2025");
+  });
+});
+
+describe("nextEventWhen", () => {
+  // 1 PM in Montreal.
+  const now = new Date("2026-08-09T17:00:00Z");
+  const at = (dateTime: string) => nextEventWhen(makeEvent(1, dateTime), now);
+
+  it.each([
+    ["2026-08-09T16:00:00Z", "Happening now"],
+    ["2026-08-09T19:00:00Z", "Today, 3 PM"],
+    ["2026-08-09T23:30:00Z", "Tonight, 7:30 PM"],
+    // 10 PM on the 9th in Montreal, already the 10th in UTC.
+    ["2026-08-10T02:00:00Z", "Tonight, 10 PM"],
+    ["2026-08-10T14:00:00Z", "Tomorrow, 10 AM"],
+    ["2026-08-14T14:00:00Z", "Fri Aug 14, 10 AM"],
+  ])("%s reads %s", (dateTime, text) => {
+    expect(at(dateTime)).toBe(text);
   });
 });
 

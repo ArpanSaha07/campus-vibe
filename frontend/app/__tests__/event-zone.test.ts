@@ -12,7 +12,6 @@ import {
   fromEventInputValue,
   toEventInputValue,
 } from "@/app/lib/event-zone";
-import { formatEventDateTime } from "@/app/lib/my-events";
 
 // Every expectation here is Montreal time, whatever zone the machine running
 // the suite is in: the zone is pinned inside the formatters, not read from the
@@ -40,11 +39,9 @@ describe("event formatters", () => {
       formatEventTime(september),
       formatEventTime(december),
       formatEventDateLong(september),
-      formatEventDateTime(september),
       formatEventDateRange(september, new Date("2026-09-20T19:00:00Z")),
     ].join(" ");
     expect(printed).not.toMatch(/UTC|GMT|EDT|EST|ET\b/);
-    expect(formatEventDateTime(september)).toBe("Thu, Sep 17 · 3:00 PM");
   });
 
   it("prints a range, or one date when both ends fall on the same day", () => {

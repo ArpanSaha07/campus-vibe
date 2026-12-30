@@ -103,14 +103,6 @@ body {
   }
 }
 
-/* A capped scroll area whose bottom edge fades, so a row clipped mid-pill
-   reads as "there is more below" rather than as a rendering fault. The fade is
-   static — it stays once scrolled to the end — which is the accepted trade for
-   not running a scroll listener to animate it. */
-.scroll-fade {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent 100%);
-}
-
 /* The chevron on a native select.
    `selectClasses` sets appearance-none, and has always reserved the space and
    the background position for this — but never supplied the image, so every

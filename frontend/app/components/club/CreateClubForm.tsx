@@ -252,7 +252,6 @@ export default function CreateClubForm() {
               // and InterestPicker says so at the limit, where it matters.
               description="Students who share these interests will find you."
               max={8}
-              capChoices
             />
           </div>
 

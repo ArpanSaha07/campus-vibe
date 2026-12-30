@@ -8,38 +8,31 @@ import { useEditableForm } from "@/app/hooks/useEditableForm";
 import { emptyProfile } from "@/app/lib/profile";
 import { instagramHandle } from "@/app/lib/links";
 import { updateMyName } from "@/app/lib/user";
-import ProfileAvatar from "@/app/components/profile/ProfileAvatar";
-import ToggleRow from "@/app/components/profile/edit/ToggleRow";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
-import FormField, { inputClasses, textareaClasses } from "@/app/components/ui/FormField";
-import SectionTitle from "@/app/components/ui/SectionTitle";
+import SettingsPanel from "@/app/components/profile/edit/SettingsPanel";
+import FormField, {
+  checkClasses,
+  iconInputClasses,
+  inputClasses,
+  textareaClasses,
+} from "@/app/components/ui/FormField";
 
 const BIO_LIMIT = 500;
 
 const NETWORKS = [
-  {
-    key: "instagram" as const,
-    label: "Instagram",
-    Icon: Instagram,
-    hint: "Just the handle — we add instagram.com for you.",
-  },
-  {
-    key: "facebook" as const,
-    label: "Facebook",
-    Icon: Facebook,
-    hint: "facebook.com/your_name",
-  },
-  {
-    key: "linkedin" as const,
-    label: "LinkedIn",
-    Icon: Linkedin,
-    hint: "linkedin.com/in/your_name",
-  },
-];
+  { key: "instagram", label: "Instagram", Icon: Instagram, placeholder: "your handle" },
+  { key: "linkedin", label: "LinkedIn", Icon: Linkedin, placeholder: "linkedin.com/in/your_name" },
+  { key: "facebook", label: "Facebook", Icon: Facebook, placeholder: "facebook.com/your_name" },
+] as const;
+
+const SHOWN = [
+  { key: "showInterests", label: "My interests" },
+  { key: "showSocialLinks", label: "My social links" },
+] as const;
 
 /**
- * Name, photo, bio, links, and what of it other people get to see.
+ * Name, bio, links, and what of it other people get to see.
  *
  * Name is seeded from the account rather than the profile: it lives on `User`,
  * which the contract pins to the backend, while everything else here is
@@ -87,112 +80,91 @@ export default function EditProfilePage() {
   const bioLength = draft.bio?.length ?? 0;
 
   return (
-    <div>
-      <SectionTitle size="md">Edit profile</SectionTitle>
-      <p className="mt-1 text-haze-200">This is what other students see.</p>
-
+    <SettingsPanel title="Edit profile">
       <ProfileSectionState profile={profile} failed={failed} />
 
       {profile && (
         <>
-          <div className="mt-8 space-y-6">
-            <div className="flex items-center gap-5">
-              <ProfileAvatar name={draft.name || user.name} />
-              <div>
-                <p className="font-semibold text-white">Profile photo</p>
-                {/* Said plainly rather than shown as a disabled upload button: a
-                    control that cannot be used is a worse answer than a sentence. */}
-                <p className="mt-1 max-w-sm text-sm text-haze-200">
-                  Photo uploads aren&apos;t available yet. For now your profile shows the initials
-                  of your name, and it follows the name below.
-                </p>
-              </div>
+          <div className="grid gap-5 lg:grid-cols-2 lg:gap-y-7">
+            <div className="lg:col-span-2">
+              <FormField
+                label="Name"
+                htmlFor="name"
+                hint="Shown on your profile and anywhere you post."
+              >
+                <input
+                  id="name"
+                  type="text"
+                  autoComplete="name"
+                  value={draft.name}
+                  maxLength={80}
+                  onChange={(event) => setField("name", event.target.value)}
+                  className={inputClasses}
+                />
+              </FormField>
             </div>
 
-            <FormField label="Name" htmlFor="name" hint="Shown on your profile and anywhere you post.">
-              <input
-                id="name"
-                type="text"
-                value={draft.name}
-                maxLength={80}
-                onChange={(event) => setField("name", event.target.value)}
-                className={inputClasses}
-              />
-            </FormField>
+            <div className="lg:col-span-2">
+              <FormField
+                label="Bio"
+                htmlFor="bio"
+                hint={`${bioLength} of ${BIO_LIMIT} characters`}
+              >
+                <textarea
+                  id="bio"
+                  rows={5}
+                  maxLength={BIO_LIMIT}
+                  value={draft.bio ?? ""}
+                  onChange={(event) => setField("bio", event.target.value || null)}
+                  className={textareaClasses}
+                />
+              </FormField>
+            </div>
 
-            <FormField
-              label="Bio"
-              htmlFor="bio"
-              hint={`${bioLength} of ${BIO_LIMIT} characters. Line breaks are kept.`}
-            >
-              <textarea
-                id="bio"
-                rows={5}
-                maxLength={BIO_LIMIT}
-                value={draft.bio ?? ""}
-                onChange={(event) => setField("bio", event.target.value || null)}
-                placeholder="A programmer looking to expand his social circle"
-                className={textareaClasses}
-              />
-            </FormField>
+            {NETWORKS.map(({ key, label, Icon, placeholder }) => (
+              <FormField key={key} label={label} htmlFor={key} optional>
+                <div className="relative">
+                  <Icon
+                    className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-haze-200"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id={key}
+                    type="text"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={draft.socialLinks[key] ?? ""}
+                    placeholder={placeholder}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        socialLinks: { ...current.socialLinks, [key]: event.target.value || null },
+                      }))
+                    }
+                    className={iconInputClasses}
+                  />
+                </div>
+              </FormField>
+            ))}
           </div>
 
-          <section className="mt-10">
-            <h3 className="font-display text-lg leading-tight font-bold">Social media</h3>
-            <p className="mt-1 text-sm text-haze-200">
-              Any links you add appear as icons on your profile.
-            </p>
-
-            <div className="mt-4 space-y-5">
-              {NETWORKS.map(({ key, label, Icon, hint }) => (
-                <FormField key={key} label={label} htmlFor={key} hint={hint}>
-                  <div className="relative">
-                    <Icon
-                      className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-haze-200"
-                      aria-hidden="true"
-                    />
-                    <input
-                      id={key}
-                      type="text"
-                      value={draft.socialLinks[key] ?? ""}
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          socialLinks: {
-                            ...current.socialLinks,
-                            [key]: event.target.value || null,
-                          },
-                        }))
-                      }
-                      className={`${inputClasses} pl-11`}
-                    />
-                  </div>
-                </FormField>
-              ))}
-            </div>
-          </section>
-
-          <section className="mt-10">
-            <h3 className="font-display text-lg leading-tight font-bold">What people can see</h3>
-            {/* divide-y rather than a border on each row, so there is no hairline
-                above the first one or below the last. */}
-            <div className="mt-2 divide-y divide-night-500">
-              <ToggleRow
-                title="Show interests"
-                description="Anyone visiting your profile can see what you have picked."
-                checked={draft.showInterests}
-                onChange={(value) => setField("showInterests", value)}
-                linkHref="/profile/edit/interests"
-                linkLabel="Edit your interests"
-              />
-              <ToggleRow
-                title="Show social media"
-                description="Anyone visiting your profile see your social media links."
-                checked={draft.showSocialLinks}
-                onChange={(value) => setField("showSocialLinks", value)}
-              />
-            </div>
-          </section>
+          <fieldset className="mt-6">
+            <legend className="font-semibold">On your profile, show</legend>
+            {SHOWN.map(({ key, label }) => (
+              <label
+                key={key}
+                className="mt-1 flex min-h-11 w-fit cursor-pointer items-center gap-3.5 text-[17px] font-semibold"
+              >
+                <input
+                  type="checkbox"
+                  checked={draft[key]}
+                  onChange={(event) => setField(key, event.target.checked)}
+                  className={checkClasses}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
 
           <SaveChangesBar
             dirty={dirty}
@@ -211,6 +183,6 @@ export default function EditProfilePage() {
           />
         </>
       )}
-    </div>
+    </SettingsPanel>
   );
 }

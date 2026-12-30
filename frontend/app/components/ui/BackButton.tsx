@@ -3,13 +3,19 @@
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-/** Back to where the person was, or home when they arrived from a shared link. */
-export default function BackButton({ className = "" }: { className?: string }) {
+/** Back to where the person was, or to `fallback` when they arrived from a shared link. */
+export default function BackButton({
+  className = "",
+  fallback = "/",
+}: {
+  className?: string;
+  fallback?: string;
+}) {
   const router = useRouter();
   return (
     <button
       type="button"
-      onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
+      onClick={() => (window.history.length > 1 ? router.back() : router.push(fallback))}
       aria-label="Back"
       className={`flex cursor-pointer items-center justify-center rounded-xl hover:bg-night-600 ${className}`}
     >

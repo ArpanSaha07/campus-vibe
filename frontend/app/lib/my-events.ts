@@ -1,5 +1,11 @@
-import { hasEnded } from "@/app/lib/event-time";
-import { formatEventDateShort, formatEventTime } from "@/app/lib/event-zone";
+import { hasEnded, isOngoing } from "@/app/lib/event-time";
+import {
+  eventCalendarDay,
+  eventDaysBetween,
+  eventHour,
+  formatEventClock,
+  formatEventDay,
+} from "@/app/lib/event-zone";
 import type { EventInstance, MyEvent, MyEventStatus, MyEventsTab } from "@/app/types";
 
 // Pure helpers behind the My events page: tab selection, day grouping and the
@@ -9,6 +15,9 @@ import type { EventInstance, MyEvent, MyEventStatus, MyEventsTab } from "@/app/t
 export const WEEKDAY_INITIALS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
 const MS_PER_DAY = 86_400_000;
+
+/** Today on campus, which is not always today where the browser is. */
+export const campusToday = () => eventCalendarDay(new Date());
 
 export function isMyEventsTab(value: string | null | undefined): value is MyEventsTab {
   return value === "going" || value === "saved" || value === "past";
@@ -59,7 +68,7 @@ export function isPastEvent(
  */
 export function anchorRangeForTab(
   tab: MyEventsTab,
-  today: Date = new Date(),
+  today: Date = campusToday(),
 ): { min: Date | null; max: Date | null } {
   return tab === "past"
     ? { min: null, max: startOfDay(today) }
@@ -71,7 +80,7 @@ export function anchorRangeForTab(
  * or back. It is the edge of each tab's range, so the whole tab is visible
  * until the user narrows it.
  */
-export function defaultAnchorForTab(tab: MyEventsTab, today: Date = new Date()): Date {
+export function defaultAnchorForTab(tab: MyEventsTab, today: Date = campusToday()): Date {
   return startOfDay(today);
 }
 
@@ -79,7 +88,7 @@ export function defaultAnchorForTab(tab: MyEventsTab, today: Date = new Date()):
 export function isAnchorAllowed(
   date: Date,
   tab: MyEventsTab,
-  today: Date = new Date(),
+  today: Date = campusToday(),
 ): boolean {
   const { min, max } = anchorRangeForTab(tab, today);
   const day = startOfDay(date).getTime();
@@ -121,8 +130,8 @@ export function selectMyEvents(
 
   const selected = myEvents.filter((myEvent) => {
     const { event } = myEvent;
-    const startDay = startOfDay(event.dateTime).getTime();
-    const endDay = startOfDay(event.endTime).getTime();
+    const startDay = eventCalendarDay(event.dateTime).getTime();
+    const endDay = eventCalendarDay(event.endTime).getTime();
     const isPast = isPastEvent(event, now);
 
     if (tab === "past") return isPast && startDay <= anchorDay;
@@ -152,7 +161,7 @@ export function groupMyEventsByDay(myEvents: MyEvent[]): MyEventDayGroup[] {
   const groups: MyEventDayGroup[] = [];
 
   for (const item of myEvents) {
-    const date = startOfDay(item.event.dateTime);
+    const date = eventCalendarDay(item.event.dateTime);
     const key = date.toDateString();
     const current = groups[groups.length - 1];
 
@@ -166,36 +175,48 @@ export function groupMyEventsByDay(myEvents: MyEvent[]): MyEventDayGroup[] {
   return groups;
 }
 
-/** "Today" / "Tomorrow" / "Yesterday", falling back to "Tue, Aug 25". */
-export function formatDayLabel(date: Date, today: Date = new Date()): string {
+/**
+ * A day's heading in two parts: `Tomorrow` and `Jan 15`, or `Sunday` and
+ * `Jan 17`. The year is added once it is not this one's.
+ *
+ * The locale is pinned because the three words above it are hardcoded English,
+ * and an unpinned format mixed two languages on one page (BUG-025).
+ */
+export function dayHeading(
+  date: Date,
+  today: Date = campusToday(),
+): { name: string; date: string } {
   const dayDiff = Math.round(
     (startOfDay(date).getTime() - startOfDay(today).getTime()) / MS_PER_DAY,
   );
+  const near: Record<number, string> = { 0: "Today", 1: "Tomorrow", [-1]: "Yesterday" };
 
-  if (dayDiff === 0) return "Today";
-  if (dayDiff === 1) return "Tomorrow";
-  if (dayDiff === -1) return "Yesterday";
+  return {
+    name: near[dayDiff] ?? date.toLocaleDateString("en-US", { weekday: "long" }),
+    date: formatShortDay(date, today),
+  };
+}
 
-  // Pinned rather than following the host locale. The three labels above are
-  // hardcoded English, so an unpinned format produced a mixed-language list on
-  // a non-English machine — `Today` directly above `mar. 25 aout` — and made
-  // the test for this function pass only on an en-US host (BUG-025).
-  //
-  // If the UI is ever localised, this is one of the places to revisit, along
-  // with the Today/Tomorrow/Yesterday strings that make it necessary.
+/** `Jan 15`, or `Jan 15, 2027` in another year. */
+export function formatShortDay(date: Date, today: Date = campusToday()): string {
   return date.toLocaleDateString("en-US", {
-    weekday: "short",
     month: "short",
     day: "numeric",
+    ...(date.getFullYear() !== today.getFullYear() && { year: "numeric" }),
   });
 }
 
-/**
- * Ticket-style stamp for a card: "Sun, Aug 9 · 1:00 PM". Montreal time with no
- * zone label, since every event is in that one zone (lib/event-zone.ts).
- */
-export function formatEventDateTime(date: Date): string {
-  return `${formatEventDateShort(date)} · ${formatEventTime(date)}`;
+/** What the next event's tag says: `Tonight, 7:30 PM`, `Tomorrow, 10 AM`, `Fri Jan 15, 10 PM`. */
+export function nextEventWhen(
+  event: Pick<EventInstance, "dateTime" | "endTime">,
+  now: Date = new Date(),
+): string {
+  if (isOngoing(event, now)) return "Happening now";
+  const days = eventDaysBetween(now, event.dateTime);
+  const clock = formatEventClock(event.dateTime);
+  if (days === 0) return `${eventHour(event.dateTime) >= 17 ? "Tonight" : "Today"}, ${clock}`;
+  if (days === 1) return `Tomorrow, ${clock}`;
+  return `${formatEventDay(event.dateTime)}, ${clock}`;
 }
 
 /**

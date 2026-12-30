@@ -9,8 +9,17 @@ import type { EventInstance } from "@/app/types";
 
 const TITLE = "Bring your friends";
 
-/** The share icon on a card. Opens the invitation over the page. */
-export function InviteIconButton({ event }: { event: EventInstance }) {
+/** On a card or a row. Opens the invitation over the page. */
+export function InviteIconButton({
+  event,
+  labelled = false,
+  className = "h-11 w-11 bg-night-900 text-white hover:bg-night-600",
+}: {
+  event: EventInstance;
+  /** Prints Invite friends beside the icon. */
+  labelled?: boolean;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -18,9 +27,10 @@ export function InviteIconButton({ event }: { event: EventInstance }) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Invite friends to ${event.title}`}
-        className="flex h-11 w-11 cursor-pointer items-center justify-center bg-night-900 text-white hover:bg-night-600"
+        className={`flex cursor-pointer items-center justify-center gap-2.5 ${className}`}
       >
-        <Send className="h-5 w-5" aria-hidden="true" />
+        <Send className="h-5 w-5 flex-none" aria-hidden="true" />
+        {labelled && "Invite friends"}
       </button>
       {open && (
         <Sheet title={TITLE} onClose={() => setOpen(false)}>

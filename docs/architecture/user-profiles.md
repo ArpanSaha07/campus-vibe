@@ -15,9 +15,8 @@ The link rule moved out of this package on 2026-09-10 — `ProfileLinks` became
 And the interest catalogue moved out of `user/profile` into the `taxonomy`
 package with the club and event vocabularies (`d1d915f`), gaining its twelve
 groups as real rows (V26) and sixteen new interests (V27). `InterestPicker` is
-now shared with the club and event forms; its `title`, `description`, `max` and
-`capChoices` props exist for them, and **this page passes none of them**
-(`app/(protected)/profile/edit/interests/page.tsx:39-42`).
+now shared with the club and event forms; its `title` and
+`max` props exist for them, and **this page passes no `max`**.
 
 **State:** live. Profile content and email preferences persist end to end.
 **Two things are deliberately still missing** and are written up in
@@ -293,13 +292,14 @@ an attacker gets to aim at.
 app/(protected)/profile/
 ├── layout.tsx              mounts ProfileProvider over everything below
 ├── page.tsx                the read-only profile
+├── settings/page.tsx       phone: the list of sections. Desktop goes to edit/
 └── edit/
-    ├── layout.tsx          the settings rail (server component)
+    ├── layout.tsx          the settings menu, beside the section on desktop
     ├── page.tsx            name, bio, links, visibility  → 2 endpoints
     ├── program/page.tsx    degree, faculty, subjects
     ├── interests/page.tsx  the picker
-    ├── notifications/page.tsx   loads and saves independently
-    └── account/page.tsx    email (local only), sign-out, closure (disabled)
+    ├── notifications/page.tsx   loads on its own; each switch saves at once
+    └── account/page.tsx    email (read-only), sign-out, how to close
 ```
 
 `ProfileProvider` is mounted at `(protected)/profile/layout.tsx` rather than at
@@ -399,19 +399,16 @@ through `DefaultExceptionHandler`, not something specific to these routes.
    *clubs you might like* or interest-ranked feed — so the picker's own copy,
    *we'll use these to suggest clubs and events worth your time*, is kept only
    inside the planner.
-3. **No photo upload.** `ProfileAvatar` draws the first initial, and the editor
-   says so in words rather than showing a disabled button. There is no avatar
+3. **No photo upload.** `ProfileHeader` draws initials. There is no avatar
    column on `users` or on the profile. S3 is already wired for club logos and
    event banners, so it is the same path with a different owner.
-4. **The email address cannot be changed.** The field renders on
-   `/profile/edit/account` and its Save commits locally only. It is the login
+4. **The email address cannot be changed.** `/profile/edit/account` shows
+   it read-only and says so. It is the login
    identifier, so it needs a confirm-by-mail round trip — `AuthTokenPurpose`
    would gain an `EMAIL_CHANGE` member and `auth_tokens` (V11) already has the
    machinery.
-5. **Account closure has no endpoint.** The confirmation panel is built and its
-   destructive button is deliberately `disabled` with a note, because the
-   nearest wired action is sign-out and that would tell somebody their data was
-   gone while every row of it remained. A club owner cannot simply leave, so
+5. **Account closure has no endpoint.** *Close account* explains that and
+   points to the contact address in the privacy policy. A club owner cannot simply leave, so
    closure has to refuse or force a transfer first.
 6. **The catalogue and the faculty list have had no product review.** 92
    interests in twelve groups, invented for a campus audience, and 12 faculties
