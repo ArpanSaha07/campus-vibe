@@ -215,7 +215,7 @@ taxonomy is currently write-only. Ordered by how visible the gap is.
       intent cards again** (`CategoriesSectionMainPage.tsx`), linking to
       `/events?q=` by Arpan's choice with no superseding ADR; point each at the
       tag filter once it exists.
-- [x] **P2** ~~A profile never shows its own interests~~ — **done 2026-12-29**: under the degree line on `/profile`, unless `showInterests` is off.
+- [x] **P2** ~~A profile never shows its own interests~~ — **done 2026-12-29**: as the My vibe tiles on `/profile`, unless `showInterests` is off.
 - [ ] **P2** **Every seeded club is unclassified and every seeded event
       untagged.** V6 inserted **eight** mock clubs (not sixteen — corrected
       2026-09-09; it is the first of its two INSERT statements), all with

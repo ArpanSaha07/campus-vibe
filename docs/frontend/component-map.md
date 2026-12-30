@@ -83,7 +83,7 @@ My events  (protected)/my-events/page.tsx
 └── EmptyFloor
 
 Profile  (protected)/profile/page.tsx
-├── ProfileHeader                  InitialsTile · Chip (studies, interests) · ProfileSocialLinks
+├── ProfileHeader                  InitialsTile · Chip (studies) · ProfileSocialLinks
 ├── VibeTiles                      My vibe: interests as a lit floor
 ├── event/EventPhotoCard, or event/EventRow on a phone
 └── ProfileClubs
@@ -117,7 +117,7 @@ Sign up  over any page
 | `BackLink`, `BackButton` | To a named page, or back to where you came from |
 | `Button` | Every button and button-like link. `buttonClasses` gives the look alone |
 | `FilterChip`, `ChipRow` | One filter, and the row that scrolls on a phone and wraps on desktop |
-| `Chip` | A plain fact, not pressable. Lit with `hue`, for interests |
+| `Chip` | A plain fact, not pressable. |
 | `FormField` | Label, hint and error around a field, and the classes for each kind of field |
 | `Toggle` | An on or off switch |
 | `SideNav` | The menu of a settings area: a column on desktop, a row on a phone |

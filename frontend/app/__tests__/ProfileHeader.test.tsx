@@ -9,18 +9,14 @@ const user = { name: "Uma", email: "uma@campus.com", createdAt: "2026-09-01T00:0
 const profile = {
   ...emptyProfile(),
   degree: "Bachelor's",
-  interests: ["board-games"],
   socialLinks: { instagram: "https://instagram.com/uma", facebook: null, linkedin: null },
 };
 
 describe("ProfileHeader", () => {
-  it("names the degree in full and lists interests on their own line", () => {
-    render(<ProfileHeader user={user} profile={profile} interests={["Board games"]} />);
+  it("names the degree in full", () => {
+    render(<ProfileHeader user={user} profile={profile} />);
     expect(
       within(screen.getByRole("list", { name: "Studies" })).getByText("Bachelor's degree"),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("list", { name: "Interests" })).getByText("Board games"),
     ).toBeInTheDocument();
   });
 
@@ -29,10 +25,8 @@ describe("ProfileHeader", () => {
       <ProfileHeader
         user={user}
         profile={{ ...profile, showSocialLinks: false }}
-        interests={[]}
       />,
     );
-    expect(screen.queryByRole("list", { name: "Interests" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Uma on Instagram" })).not.toBeInTheDocument();
   });
 });

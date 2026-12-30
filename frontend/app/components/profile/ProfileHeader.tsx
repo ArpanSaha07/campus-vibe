@@ -5,27 +5,23 @@ import Button from "@/app/components/ui/Button";
 import Chip from "@/app/components/ui/Chip";
 import InitialsTile from "@/app/components/ui/InitialsTile";
 import { titleSize } from "@/app/lib/event-text";
-import { hueAt } from "@/app/lib/hues";
 import { degreeLabel } from "@/app/lib/profile-options";
 import type { User, UserProfile } from "@/app/types";
 
 const present = (value: string | null | undefined): value is string => Boolean(value?.trim());
 
 /**
- * Who this is: initials, name, studies, interests, bio and links. The
+ * Who this is: initials, name, studies, bio and links. The
  * links obey their switch in Edit profile on your own page too, so the switch
  * shows what it does.
  */
 export default function ProfileHeader({
   user,
   profile,
-  interests,
 }: {
   user: Pick<User, "name" | "email" | "createdAt">;
   /** Null while it loads. */
   profile: UserProfile | null;
-  /** The names to show, already empty when the person hides them. */
-  interests: string[];
 }) {
   // Broadest to narrowest, so the row reads as an answer to what they study.
   const studies = profile
@@ -70,15 +66,6 @@ export default function ProfileHeader({
               {studies.map((study) => (
                 <li key={study}>
                   <Chip>{study}</Chip>
-                </li>
-              ))}
-            </ul>
-          )}
-          {interests.length > 0 && (
-            <ul aria-label="Interests" className="-mt-2 flex flex-wrap gap-1.5 lg:gap-2">
-              {interests.map((label, index) => (
-                <li key={label}>
-                  <Chip hue={hueAt(index)}>{label}</Chip>
                 </li>
               ))}
             </ul>

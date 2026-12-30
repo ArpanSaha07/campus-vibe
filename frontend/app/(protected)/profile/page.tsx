@@ -82,14 +82,14 @@ export default function ProfilePage() {
 
   return (
     <Page className="page-width pb-10 lg:pt-9 lg:pb-20">
-      <ProfileHeader user={user} profile={profile} interests={interests} />
+      <ProfileHeader user={user} profile={profile} />
       {failed && (
         <p role="alert" className="mt-5 font-semibold text-neon-red">
           Your profile didn&apos;t load. Refresh to try again.
         </p>
       )}
 
-      {/* Hidden along with the header's interests by the switch in Edit profile. */}
+      {/* The My interests switch in Edit profile hides it, so the switch shows what it does. */}
       {profile?.showInterests && (
         <Section title="My vibe" moreHref="/profile/edit/interests" moreLabel="Edit interests">
           {profile.interests.length > 0 ? (
