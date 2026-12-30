@@ -6,15 +6,18 @@ import EventRow from "@/app/components/event/EventRow";
 import SaveHeart from "@/app/components/event/SaveHeart";
 import ProfileClubs from "@/app/components/profile/ProfileClubs";
 import ProfileHeader from "@/app/components/profile/ProfileHeader";
+import VibeTiles from "@/app/components/profile/VibeTiles";
 import Button from "@/app/components/ui/Button";
 import Page from "@/app/components/ui/Page";
 import SectionTitle from "@/app/components/ui/SectionTitle";
+import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
 import { useAuth } from "@/app/lib/auth-context";
 import { eventWhen } from "@/app/lib/event-text";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
 import { campusToday, selectMyEvents } from "@/app/lib/my-events";
 import { useMyEvents } from "@/app/lib/my-events-context";
 import { useProfile } from "@/app/lib/profile-context";
+import { labelFor } from "@/app/lib/taxonomy";
 
 // Sign-in is already enforced by (protected)/layout.tsx, which also supplies
 // the navbar and footer — this page renders the panel only.
@@ -60,6 +63,7 @@ export default function ProfilePage() {
   // Loaded by (protected)/profile/layout.tsx, so this page and the settings
   // behind it share one read.
   const { profile, failed } = useProfile();
+  const { interests: catalogue, failed: catalogueFailed } = useInterestCatalogue();
   const { ready: eventsReady, events } = useMyEvents();
   const { ready: clubsReady, clubs, failed: clubsFailed } = useFollowedClubs();
 
@@ -67,27 +71,36 @@ export default function ProfilePage() {
   // user — but the context type still admits null.
   if (!user) return null;
 
+  // Held back until the names arrive, or `board-games` would flash by first.
+  const interests =
+    profile?.showInterests && (catalogue || catalogueFailed)
+      ? profile.interests.map((slug) => labelFor(catalogue ?? [], slug))
+      : [];
   const going = selectMyEvents(events, "going", campusToday())
     .slice(0, EVENTS_SHOWN)
     .map(({ event }) => event);
 
   return (
     <Page className="page-width pb-10 lg:pt-9 lg:pb-20">
-      <ProfileHeader user={user} profile={profile} />
+      <ProfileHeader user={user} profile={profile} interests={interests} />
       {failed && (
         <p role="alert" className="mt-5 font-semibold text-neon-red">
           Your profile didn&apos;t load. Refresh to try again.
         </p>
       )}
 
-      {/* Picked interests are in the header. */}
-      {profile?.interests.length === 0 && (
-        <Section title="My vibe" moreHref="/profile/edit/interests" moreLabel="Pick interests">
-          <Prompt
-            text="Pick what you are into and we'll suggest events and clubs to match."
-            href="/profile/edit/interests"
-            label="Pick interests"
-          />
+      {/* Hidden along with the header's interests by the switch in Edit profile. */}
+      {profile?.showInterests && (
+        <Section title="My vibe" moreHref="/profile/edit/interests" moreLabel="Edit interests">
+          {profile.interests.length > 0 ? (
+            <VibeTiles labels={interests} />
+          ) : (
+            <Prompt
+              text="Pick what you are into and we'll suggest events and clubs to match."
+              href="/profile/edit/interests"
+              label="Pick interests"
+            />
+          )}
         </Section>
       )}
 

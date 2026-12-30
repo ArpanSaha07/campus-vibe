@@ -4,38 +4,33 @@ import BackButton from "@/app/components/ui/BackButton";
 import Button from "@/app/components/ui/Button";
 import Chip from "@/app/components/ui/Chip";
 import InitialsTile from "@/app/components/ui/InitialsTile";
-import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
 import { titleSize } from "@/app/lib/event-text";
 import { hueAt } from "@/app/lib/hues";
 import { degreeLabel } from "@/app/lib/profile-options";
-import { labelFor } from "@/app/lib/taxonomy";
 import type { User, UserProfile } from "@/app/types";
 
 const present = (value: string | null | undefined): value is string => Boolean(value?.trim());
 
 /**
- * Who this is: initials, name, studies, interests, bio and links. Interests and
- * links obey the two switches in Edit profile, here as well as wherever other
- * people will see a profile, so the switch shows what it does.
+ * Who this is: initials, name, studies, interests, bio and links. The
+ * links obey their switch in Edit profile on your own page too, so the switch
+ * shows what it does.
  */
 export default function ProfileHeader({
   user,
   profile,
+  interests,
 }: {
   user: Pick<User, "name" | "email" | "createdAt">;
   /** Null while it loads. */
   profile: UserProfile | null;
+  /** The names to show, already empty when the person hides them. */
+  interests: string[];
 }) {
   // Broadest to narrowest, so the row reads as an answer to what they study.
   const studies = profile
     ? [degreeLabel(profile.degree), profile.faculty, ...profile.subjects].filter(present)
     : [];
-  const { interests: catalogue, failed } = useInterestCatalogue();
-  // Held back until the names arrive, or `board-games` would flash by first.
-  const interests =
-    profile?.showInterests && (catalogue || failed)
-      ? profile.interests.map((slug) => labelFor(catalogue ?? [], slug))
-      : [];
   const bio = profile?.bio?.trim();
   // Pinned to en-US because the word beside it is hardcoded English (BUG-025).
   const joined = new Date(user.createdAt).toLocaleDateString("en-US", {

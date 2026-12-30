@@ -84,6 +84,7 @@ My events  (protected)/my-events/page.tsx
 
 Profile  (protected)/profile/page.tsx
 ├── ProfileHeader                  InitialsTile · Chip (studies, interests) · ProfileSocialLinks
+├── VibeTiles                      My vibe: interests as a lit floor
 ├── event/EventPhotoCard, or event/EventRow on a phone
 └── ProfileClubs
 
@@ -177,7 +178,7 @@ Sign up  over any page
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
 | `my-events/` | `MyEventsList` · `NextEventCard` · `EventDateFilter` · `EmptyFloor` |
-| `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `ProfileClubs` |
+| `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
 | `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
 | `manage/` | `ManageSidebar` · `ClubEditForm` · `ClubInstagramPanel` · `TransferOwnershipPanel` · `ClubRoleBadge` |
 | `admin/` | `AdminInstagramImport` |

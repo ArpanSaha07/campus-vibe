@@ -409,7 +409,7 @@ person stays in that tab's memory (`leaveClosedAccount` in `session.ts`).
 
 1. **Nobody can view anybody else's profile.** `/profile` only ever shows you
    your own. `showInterests` and `showSocialLinks` do hide those two on it
-   (`ProfileHeader.tsx`), so the switch shows what it does. A profile other
+   (`profile/page.tsx`, `ProfileHeader.tsx`), so the switch shows what it does. A profile other
    people can see is queued under *Friends feature* in
    [`todo.md`](../TODO/todo.md).
 2. **Interests are read only by the AI planner.** `PlannerCandidateRepository`
