@@ -1,4 +1,4 @@
-import { apiFetch } from "@/app/lib/api";
+import { apiFetch, apiFetchResponse } from "@/app/lib/api";
 import { clubSlug } from "@/app/lib/services/clubService";
 import type { ClubCreationRequest, NewClubProposal } from "@/app/types";
 
@@ -16,8 +16,7 @@ import type { ClubCreationRequest, NewClubProposal } from "@/app/types";
  */
 
 /**
- * Submits a proposal. No images — a logo or a banner needs a club id and an S3
- * key, and neither exists until approval.
+ * Submits a proposal. Its pictures follow, see `uploadProposalPictures`.
  *
  * The contact links do travel, as one JSON string in the shape
  * `clubs.social_links` holds, so approval can carry the value onto the club
@@ -45,9 +44,51 @@ export async function proposeClub(proposal: NewClubProposal): Promise<ClubCreati
       socialLinks: hasAnyLink(proposal.socialLinks)
         ? JSON.stringify(proposal.socialLinks)
         : null,
+      featured: proposal.featured,
     }),
     auth: true,
   });
+}
+
+/**
+ * Adds the pictures to a proposal, one request each because a request holds at
+ * most 10 MB. False when any of them did not arrive: the proposal is already
+ * with the reviewer by then, so that is not a failed submission.
+ */
+export async function uploadProposalPictures(
+  id: number,
+  logo: File | null,
+  photos: File[],
+): Promise<boolean> {
+  const upload = async (path: string, part: string, file: File) => {
+    const body = new FormData();
+    body.append(part, file);
+    await apiFetch<void>(`/api/v1/club-creation-requests/${id}/${path}`, {
+      method: "POST",
+      body,
+      auth: true,
+    });
+  };
+  try {
+    if (logo) await upload("logo", "file", logo);
+    // In turn, so they keep their order and the first stays the cover.
+    for (const photo of photos) await upload("images", "files", photo);
+    return true;
+  } catch (error) {
+    console.error("A picture of the proposal could not be uploaded:", error);
+    return false;
+  }
+}
+
+/** One picture of a proposal, as an object URL the caller revokes. Admin only. */
+export async function proposalPicture(
+  id: number,
+  picture: "logo" | `images/${number}`,
+): Promise<string> {
+  const response = await apiFetchResponse(`/api/v1/club-creation-requests/${id}/${picture}`, {
+    auth: true,
+  });
+  return URL.createObjectURL(await response.blob());
 }
 
 function hasAnyLink(links: NewClubProposal["socialLinks"]): boolean {

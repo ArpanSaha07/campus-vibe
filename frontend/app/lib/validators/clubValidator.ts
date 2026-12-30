@@ -4,11 +4,8 @@ import { ClubFormData, ClubSocialLinks, FormErrors } from '@/app/types';
 /**
  * Which of the two creation paths is being validated.
  *
- * `create` is a platform admin filling in the whole form, logo included.
- * `propose` is an ordinary user submitting for review, where the logo is not
- * rendered at all — so validating it would fail the form on an input the user
- * was never shown. The contact links are on both paths; only whether the email
- * is *required* differs.
+ * `create` is a platform admin making the club directly, `propose` is anyone else
+ * submitting it for review. Only `create` demands the contact email.
  */
 export type ClubFormMode = 'create' | 'propose';
 
@@ -98,9 +95,6 @@ export async function validateClubForm(
   if (!newErrors.social && instagram && instagramHandle(instagram) === null) {
     newErrors.social = 'Instagram should be your handle, like yourclub';
   }
-
-  // The logo exists only on the admin path. A proposal has no club id to hang
-  // an S3 key off, so the form renders no control for it.
 
   if (mode === 'propose' && formData.message.length > 2000) {
     newErrors.message = 'Message must be at most 2000 characters';

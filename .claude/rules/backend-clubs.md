@@ -53,6 +53,12 @@ reads.
   address by index precisely so no caller can name an arbitrary object. A key
   that reaches `next/image` throws during render and takes the page down.
   (BUG-040)
+- **Photo order is `sort_order`, an `@OrderColumn`, because the first photo is the
+  cover.** A raw insert into `club_images` or `club_creation_request_images` has
+  to set it. (V53)
+- **A proposal's pictures are private until approval.** Only a platform admin may
+  read them, with no-store. Whatever ends a proposal without a club deletes them.
+  ([ADR-004](../../docs/decisions/ADR-004-two-paths-create-a-club.md))
 - **Serving any stored image goes through `s3/StoredImageResponses`** — clubs and
   events both, since 2026-09-12. Do not build an image response in a controller
   again: the raster-only content types and `nosniff` are the SVG guard, and a
@@ -139,7 +145,8 @@ decision is a new ADR, and only Arpan flips a status.
   proposal entirely (fixed 2026-09-10), and `officialEmail` now sits on
   `ClubCreateRequest` alone — legitimately, since the proposal derives it from
   its stored `social_links`, but the shapes have diverged again. The next one
-  makes it two.
+  makes it two. `featured` is on both since 2026-12-30, and on a proposal it is
+  only a request: never copy it to the club on approval without Arpan's word.
 - **A reviewer wanting to preview a proposed club as a club page is ADR-005's
   first genuinely awkward requirement.** There is no `clubs` row to render, and
   the answer is to build the preview from the proposal — not to relax the rule

@@ -655,6 +655,19 @@ list must not make the app believe the user manages nothing.
   club's recovery channel where it points. Spec:
   [`2026-09-10-official-email-seeded-at-creation.md`](../specs/2026-09-10-official-email-seeded-at-creation.md).
   Implementing agent.
+- 2026-12-30 — **a proposal carries a logo and photos.** `V53` adds `logo` and
+  `featured` to `club_creation_requests`, a `club_creation_request_images`
+  table, and `sort_order` to both image tables: without it Hibernate treats the
+  list as a bag and the first photo, which is the club page's cover, was
+  whichever row came back first. Pictures go up after the proposal, one request
+  each because a request holds at most 10 MB, so one that fails does not lose
+  the proposal. They are stored under the reserved slug
+  (`clubs/{proposedSlug}/...`), so approval hands over keys and moves no object.
+  Reading them is for platform admins and is sent with no-store. `featured` is
+  only a request the reviewer sees. `ClubRequestMailer.submitted` emails each
+  platform admin, and the bell lists pending proposals for them. Spec:
+  [`2026-12-30-club-page-and-start-a-club-page.md`](../specs/2026-12-30-club-page-and-start-a-club-page.md).
+  Implementing agent.
 - 2026-09-10 — **a proposal carries the club's contact links.** `V33` adds one
   `social_links TEXT` column to `club_creation_requests`, mirroring
   `clubs.social_links` rather than splitting into four columns, and

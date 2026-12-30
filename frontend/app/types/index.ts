@@ -655,6 +655,11 @@ export interface ClubCreationRequest {
    * is here is always our JSON.
    */
   socialLinks: string | null;
+  /** Pictures are fetched one by one, by admins only, until the club is approved. */
+  hasLogo: boolean;
+  imageCount: number;
+  /** Asked to be under Featured clubs. Approving does not do it. */
+  featured: boolean;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   requestedAt: string;
   reviewedAt: string | null;
@@ -722,10 +727,10 @@ export interface NewClubProposal {
    *
    * Optional on this path, unlike the admin form where the contact email is
    * required — a student proposing a club may not have an address for it yet.
-   * The logo is still absent: it needs a club id and an S3 key, and a proposal
-   * has neither.
    */
   socialLinks: ClubSocialLinks;
+  /** Asks to be under Featured clubs. */
+  featured: boolean;
 }
 
 /**
@@ -755,32 +760,17 @@ export interface ClubSocialLinks {
 export interface ClubFormData {
   name: string;
   description: string;
-  /**
-   * Sent after the club exists, by `createClubWithMedia`. The upload goes
-   * through an endpoint guarded by `canManageClub`, which the creating admin
-   * now passes because ADR-004 makes them the club's owner.
-   *
-   * Absent entirely on the proposal path: a proposal has no club id and no S3
-   * key, so the form renders no image control for an ordinary user.
-   *
-   * Banner photos are deliberately NOT here. They are a club's own content
-   * rather than part of deciding it should exist, and ten file pickers made the
-   * first thing a new club sees a chore. They are set from `/manage/[clubId]`
-   * instead — `uploadClubImages` is the call, and `POST /clubs/{id}/images` has
-   * been reachable all along.
-   */
+  /** The pictures go up one by one, once there is a club or a proposal to hold them. */
   logo: File | null;
+  /** At most five. The first is the cover. */
+  photos: File[];
   /** A `club_categories` slug. */
   category: string | null;
   /** `interest_catalogue` slugs — what the club is about, capped at eight. */
   interests: string[];
   /** Sent as a `PUT` on the club once it exists, like the uploads above. */
   socialLinks: ClubSocialLinks;
-  /**
-   * Whether the club shows under Featured clubs on the homepage. Admin path
-   * only, like the logo: a proposal has no such field, so nobody promotes
-   * their own club.
-   */
+  /** Under Featured clubs on the homepage. In a proposal it is only a request. */
   featured: boolean;
   /**
    * Why the requester should run this club. Proposal path only — a platform
@@ -811,7 +801,9 @@ export interface ImageGalleryProps {
 export interface FormErrors {
   name?: string;
   description?: string;
+  category?: string;
   logo?: string;
+  photos?: string;
   social?: string;
   /** The proposal path's note to the reviewer. */
   message?: string;

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Image from "next/image";
+import { Suspense } from "react";
 import FollowButton from "@/app/components/club/FollowButton";
 import ClubEventTabs from "@/app/components/club/ClubEventTabs";
 import ClubSocialLinks from "@/app/components/club/ClubSocialLinks";
+import ClubHero from "@/app/components/club-page/ClubHero";
+import ClubPhotos from "@/app/components/club-page/ClubPhotos";
+import MoreClubs from "@/app/components/club-page/MoreClubs";
 import Chip from "@/app/components/ui/Chip";
-import InitialsTile from "@/app/components/ui/InitialsTile";
 import Page from "@/app/components/ui/Page";
-import PageTitle from "@/app/components/ui/PageTitle";
-import SectionTitle from "@/app/components/ui/SectionTitle";
 
 import type { ClubPageProps, EventInstance } from "@/app/types";
 import { getClubById } from "@/app/lib/club";
@@ -93,66 +93,44 @@ export default async function ClubPage({ params }: ClubPageProps) {
   const interestLabels = club.interests.map((slug) => labelFor(interests, slug));
 
   return (
-    <Page width="site">
-      <header className="flex flex-col gap-5 rounded-card bg-night-800 p-5 lg:p-10">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center lg:gap-7">
-          <InitialsTile
-            name={club.name}
-            image={club.logo}
-            className="h-20 w-20 text-2xl lg:h-28 lg:w-28 lg:text-4xl"
-          />
-          <PageTitle className="min-w-0 flex-1">{club.name}</PageTitle>
+    <Page>
+      <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pb-24">
+        <ClubHero club={club} interests={interestLabels} />
+
+        {/* Each decides for itself whether it appears, so an empty one leaves no gap. */}
+        <div className="flex flex-col gap-[18px] px-4 pt-3.5 lg:flex-row lg:items-start lg:justify-between lg:gap-12 lg:px-0 lg:pt-10">
           <FollowButton
             clubId={club.clubId}
             name={club.name}
-            className="self-start sm:self-center lg:min-w-[116px]"
+            main
+            className="h-12! w-full rounded-xl! text-[17px]! lg:hidden"
           />
+          {interestLabels.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 lg:hidden">
+              {interestLabels.map((label) => (
+                <Chip key={label}>{label}</Chip>
+              ))}
+            </div>
+          )}
+          {club.description && (
+            <p className="max-w-[820px] text-[17px] leading-normal break-words whitespace-pre-line text-haze-100 lg:text-[19px] lg:leading-relaxed">
+              {club.description}
+            </p>
+          )}
+          <div className="flex-none lg:ml-auto">
+            <ClubSocialLinks links={club.socialLinks} name={club.name} />
+          </div>
         </div>
 
-        {/* Each decides for itself whether it appears, so an empty one leaves no gap. */}
-        {club.description && (
-          <p className="max-w-3xl text-[17px] text-haze-100">{club.description}</p>
-        )}
-        {interestLabels.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {interestLabels.map((label) => (
-              <Chip key={label}>{label}</Chip>
-            ))}
-          </div>
-        )}
-        <ClubSocialLinks links={club.socialLinks} name={club.name} />
-      </header>
-
-      <ClubEventTabs clubName={club.name} upcomingEvents={upcoming} pastEvents={past} />
-
-      {/* The club's own photos, last: the events answer the question a visitor
-          arrived with. Already mapped to same-origin /media paths by toClub,
-          never the raw S3 keys, which next/image throws on during render. */}
-      {club.images.length > 0 && (
-        <section className="mt-12 lg:mt-20">
-          <SectionTitle>Photos</SectionTitle>
-          {/* auto-fill, not auto-fit: with one photo, auto-fit stretched it
-              across the whole row and cropped all but a band out of it. */}
-          <div className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-3 lg:gap-5">
-            {club.images.map((src, index) => (
-              // 4:3 is what a phone shoots, so most photos fit it exactly. Two
-              // photos can share a URL, so the index keeps the key unique.
-              <div
-                key={`${index}-${src}`}
-                className="relative aspect-[4/3] overflow-hidden rounded-card bg-night-700"
-              >
-                <Image
-                  src={src}
-                  alt={`${club.name} photo ${index + 1}`}
-                  fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 440px"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+        <div className="flex flex-col gap-10 pt-10 lg:gap-[72px] lg:pt-[72px]">
+          <ClubEventTabs clubName={club.name} upcomingEvents={upcoming} pastEvents={past} />
+          {/* The first photo is already across the top. */}
+          <ClubPhotos photos={club.images.slice(1)} name={club.name} />
+        </div>
+        <Suspense fallback={null}>
+          <MoreClubs club={club} />
+        </Suspense>
+      </div>
     </Page>
   );
 }

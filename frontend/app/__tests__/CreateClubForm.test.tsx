@@ -6,15 +6,10 @@ import { Role, type User } from "@/app/types";
 /**
  * The one club-creation form, on both of its paths.
  *
- * Written after the fact: the rebuild shipped with no coverage, and the two
- * things most worth pinning were both found by hand rather than by a test.
+ * Both see the same page. What differs is what submitting does: a proposal with
+ * its pictures for review, or a club at once for a platform admin (ADR-004).
  *
- * The first is that the paths differ in what they *render*, not merely in what
- * they submit — a proposal has no club id and no S3 key, so the logo and links
- * are absent rather than disabled (ADR-004). A regression there is invisible
- * until somebody uploads into a club that does not exist.
- *
- * The second is BUG-045: the success callback used to run inside the try that
+ * The last tests are about BUG-045: the success callback used to run inside the try that
  * wrapped the write, so a failure to navigate was reported as a failure to
  * create, on top of a club that had just been created. That one has its own
  * test at the bottom.
@@ -49,6 +44,10 @@ jest.mock("@/app/hooks/useClubCategories", () => ({
   }),
 }));
 
+jest.mock("@/app/hooks/useInterestCatalogue", () => ({
+  useInterestCatalogue: () => ({ interests: [], failed: false }),
+}));
+
 // Stubbed rather than rendered: it fetches the whole interest catalogue, and
 // nothing here is about interests — a change to the picker should not fail
 // nineteen tests about logos and required markers.
@@ -56,21 +55,17 @@ jest.mock("@/app/hooks/useClubCategories", () => ({
 // It is NOT an inert stub, though. It takes `selected` and `onChange` and
 // drives them, because stubbing the picker away entirely would leave nothing
 // proving that a chosen interest reaches the payload: the form could drop them
-// silently and every other test here would still pass. The heading is kept so
-// a test can prove the section is present on both paths.
+// silently and every other test here would still pass.
 jest.mock("@/app/components/profile/edit/InterestPicker", () => ({
   __esModule: true,
   default: ({
-    title,
     selected,
     onChange,
   }: {
-    title: string;
     selected: string[];
     onChange: (slugs: string[]) => void;
   }) => (
     <div>
-      <h2>{title}</h2>
       {/* type=button, or clicking it would submit the form it sits in. */}
       <button type="button" onClick={() => onChange([...selected, "chess"])}>
         stub: add chess
@@ -91,8 +86,10 @@ jest.mock("@/app/lib/services/clubService", () => ({
 }));
 
 const mockProposeClub = jest.fn();
+const mockUploadProposalPictures = jest.fn();
 jest.mock("@/app/lib/club-creation-requests", () => ({
   proposeClub: (...args: unknown[]) => mockProposeClub(...args),
+  uploadProposalPictures: (...args: unknown[]) => mockUploadProposalPictures(...args),
 }));
 
 function user(...roles: Role[]): User {
@@ -106,13 +103,23 @@ function user(...roles: Role[]): User {
   } as User;
 }
 
+/** There are two: beside the preview on desktop, at the bottom of a phone. */
+async function submit(name: string) {
+  await userEvent.click(screen.getAllByRole("button", { name })[0]);
+}
+
+function png(name: string) {
+  return new File(["x"], name, { type: "image/png" });
+}
+
 /** Fills the fields both paths share. */
 async function fillCommon(name = "Rooftop Astronomy Club") {
-  await userEvent.type(screen.getByLabelText(/Club name/), name);
+  await userEvent.type(screen.getByLabelText(/^Name/), name);
   await userEvent.type(
     screen.getByLabelText(/Description/),
     "Telescopes on the Burnside roof every clear Thursday night.",
   );
+  await userEvent.selectOptions(screen.getByLabelText(/Category/), "academic");
 }
 
 beforeEach(() => {
@@ -121,67 +128,127 @@ beforeEach(() => {
   mockCheckClubNameExists.mockResolvedValue(false);
   mockCreateClubWithMedia.mockResolvedValue({ clubId: "rooftop-astronomy-club" });
   mockProposeClub.mockResolvedValue({ id: 1 });
+  mockUploadProposalPictures.mockResolvedValue(true);
   mockRevalidateClubs.mockResolvedValue(undefined);
 });
 
-describe("CreateClubForm — which controls each path renders", () => {
-  it("gives a platform admin the logo and the contact links", () => {
-    currentUser = user(Role.USER, Role.ADMIN);
+describe("CreateClubForm — one page for everyone", () => {
+  it.each([
+    ["an admin", [Role.USER, Role.ADMIN], "Create club"],
+    ["an ordinary user", [Role.USER], "Send for review"],
+  ])("shows %s the same sections", (_label, roles, button) => {
+    currentUser = user(...roles);
     render(<CreateClubForm />);
 
-    expect(screen.getByRole("heading", { name: "Create a club" })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Logo/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Contact email/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Website/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Instagram/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Facebook/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Start a club page" })).toBeInTheDocument();
+    for (const name of ["The club", "Logo", "Photos", "What is the club about?", "Links and contact"]) {
+      expect(screen.getByRole("heading", { level: 2, name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("checkbox", { name: "Promoted" })).not.toBeChecked();
+    expect(screen.getAllByRole("button", { name: button })).toHaveLength(2);
+  });
+
+  it("asks only an ordinary user for a message to the reviewer", () => {
+    currentUser = user(Role.USER);
+    const { unmount } = render(<CreateClubForm />);
+    expect(screen.getByLabelText(/Message/)).toBeInTheDocument();
+    unmount();
+
+    currentUser = user(Role.USER, Role.ADMIN);
+    render(<CreateClubForm />);
+    expect(screen.queryByLabelText(/Message/)).not.toBeInTheDocument();
   });
 
   it("offers only the image types the server will store", () => {
     // `image/*` let the picker offer an SVG or a HEIC photo that the backend
-    // then refused (BUG-039). The picker now narrows to what will be kept.
-    currentUser = user(Role.USER, Role.ADMIN);
+    // then refused (BUG-039).
+    currentUser = user(Role.USER);
     render(<CreateClubForm />);
+    for (const label of ["Logo file", "Photo files"]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute(
+        "accept",
+        "image/png,image/jpeg,image/webp",
+      );
+    }
+  });
+});
 
-    expect(screen.getByLabelText(/Logo/)).toHaveAttribute(
-      "accept",
-      "image/png,image/jpeg,image/webp"
+describe("CreateClubForm — pictures", () => {
+  it("sends the logo and the photos after the proposal, in order", async () => {
+    currentUser = user(Role.USER);
+    render(<CreateClubForm />);
+    const [logo, first, second] = ["logo.png", "1.png", "2.png"].map(png);
+
+    await fillCommon();
+    await userEvent.upload(screen.getByLabelText("Logo file"), logo);
+    await userEvent.upload(screen.getByLabelText("Photo files"), [first, second]);
+    await screen.findByAltText("Photo 2");
+    await submit("Send for review");
+
+    await waitFor(() =>
+      expect(mockUploadProposalPictures).toHaveBeenCalledWith(1, logo, [first, second]),
     );
   });
 
-  it("withholds only the logo from an ordinary user, and asks for a message instead", () => {
+  it("takes a photo away again", async () => {
     currentUser = user(Role.USER);
     render(<CreateClubForm />);
+    const [first, second] = ["1.png", "2.png"].map(png);
 
-    expect(screen.getByRole("heading", { name: "Propose a club" })).toBeInTheDocument();
-    // Absent, not disabled: a proposal has no club id to upload against.
-    expect(screen.queryByLabelText(/Logo/)).not.toBeInTheDocument();
-    // The links need neither a club id nor an S3 key, and a club page is empty
-    // without them, so a proposal collects them like any other field.
-    expect(screen.getByLabelText(/Contact email/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Website/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Instagram/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Facebook/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Anything the reviewer should know/)).toBeInTheDocument();
+    await fillCommon();
+    await userEvent.upload(screen.getByLabelText("Photo files"), [first, second]);
+    await userEvent.click(await screen.findByRole("button", { name: "Remove photo 1" }));
+    await submit("Send for review");
+
+    await waitFor(() =>
+      expect(mockUploadProposalPictures).toHaveBeenCalledWith(1, null, [second]),
+    );
   });
 
-  it.each([
-    ["an admin", [Role.USER, Role.ADMIN]],
-    ["an ordinary user", [Role.USER]],
-  ])("offers no club-photos control to %s", (_label, roles) => {
-    currentUser = user(...roles);
-    render(<CreateClubForm />);
-
-    // Banner photos moved to the club editor; ten pickers made the first thing
-    // a new club sees a chore.
-    expect(screen.queryByText(/photos/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Club Photos/i)).not.toBeInTheDocument();
-  });
-
-  it("keeps the interests section on both paths", () => {
+  it("keeps five photos and says the rest were left out", async () => {
     currentUser = user(Role.USER);
     render(<CreateClubForm />);
-    expect(screen.getByRole("heading", { name: "What is this club about?" })).toBeInTheDocument();
+    await userEvent.upload(
+      screen.getByLabelText("Photo files"),
+      [1, 2, 3, 4, 5, 6].map((n) => png(`${n}.png`)),
+    );
+
+    expect(await screen.findByAltText("Photo 5")).toBeInTheDocument();
+    expect(screen.queryByAltText("Photo 6")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add photos" })).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/5 photos/);
+  });
+
+  it("still confirms a proposal whose pictures did not arrive, and says so", async () => {
+    currentUser = user(Role.USER);
+    mockUploadProposalPictures.mockResolvedValue(false);
+    render(<CreateClubForm />);
+
+    await fillCommon();
+    await submit("Send for review");
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith("/create-club/sent?pictures=missing"),
+    );
+  });
+
+  it("gives them to the club an admin creates", async () => {
+    currentUser = user(Role.USER, Role.ADMIN);
+    render(<CreateClubForm />);
+    const photo = png("1.png");
+
+    await fillCommon();
+    await userEvent.type(screen.getByLabelText(/Contact email/), "hello@yourclub.ca");
+    await userEvent.upload(screen.getByLabelText("Photo files"), photo);
+    await screen.findByAltText("Photo 1");
+    await submit("Create club");
+
+    await waitFor(() =>
+      expect(mockCreateClubWithMedia).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ photos: [photo] }),
+      ),
+    );
   });
 });
 
@@ -208,7 +275,7 @@ describe("CreateClubForm — interests reach the payload", () => {
 
     await fillCommon();
     await userEvent.click(screen.getByRole("button", { name: "stub: add chess" }));
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     await waitFor(() => expect(mockProposeClub).toHaveBeenCalledTimes(1));
     expect(mockProposeClub).toHaveBeenCalledWith(
@@ -223,7 +290,7 @@ describe("CreateClubForm — interests reach the payload", () => {
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Contact email/), "hello@yourclub.ca");
     await userEvent.click(screen.getByRole("button", { name: "stub: add chess" }));
-    await userEvent.click(screen.getByRole("button", { name: "Create club" }));
+    await submit("Create club");
 
     await waitFor(() => expect(mockCreateClubWithMedia).toHaveBeenCalledTimes(1));
     // Two arguments: the club itself, then the media and links. Interests ride
@@ -239,7 +306,7 @@ describe("CreateClubForm — interests reach the payload", () => {
     render(<CreateClubForm />);
 
     await fillCommon();
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     await waitFor(() => expect(mockProposeClub).toHaveBeenCalledTimes(1));
     // An empty array, not undefined or a missing key: the backend caps the list
@@ -249,12 +316,18 @@ describe("CreateClubForm — interests reach the payload", () => {
 });
 
 describe("CreateClubForm — Promoted", () => {
-  // The homepage's Featured clubs row reads this. Admin path only, so a
-  // proposer cannot promote their own club (Arpan, 2026-09-17).
-  it("is absent from a proposal", () => {
+  // For a proposal it is a request the reviewer sees; approving does not grant it.
+  it("goes with a proposal", async () => {
     currentUser = user(Role.USER);
     render(<CreateClubForm />);
-    expect(screen.queryByRole("checkbox", { name: "Promoted" })).not.toBeInTheDocument();
+
+    await fillCommon();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Promoted" }));
+    await submit("Send for review");
+
+    await waitFor(() =>
+      expect(mockProposeClub).toHaveBeenCalledWith(expect.objectContaining({ featured: true })),
+    );
   });
 
   it("is sent when an admin checks it", async () => {
@@ -266,7 +339,7 @@ describe("CreateClubForm — Promoted", () => {
     const promoted = screen.getByRole("checkbox", { name: "Promoted" });
     expect(promoted).not.toBeChecked();
     await userEvent.click(promoted);
-    await userEvent.click(screen.getByRole("button", { name: "Create club" }));
+    await submit("Create club");
 
     await waitFor(() => expect(mockCreateClubWithMedia).toHaveBeenCalledTimes(1));
     expect(mockCreateClubWithMedia).toHaveBeenCalledWith(
@@ -290,7 +363,7 @@ describe("CreateClubForm — contact links reach the payload", () => {
     await userEvent.type(screen.getByLabelText(/Contact email/), "hello@astronomy.ca");
     await userEvent.type(screen.getByLabelText(/Website/), "https://astronomy.ca");
     await userEvent.type(screen.getByLabelText(/Instagram/), "@astronomy");
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     await waitFor(() => expect(mockProposeClub).toHaveBeenCalledTimes(1));
     expect(mockProposeClub).toHaveBeenCalledWith(
@@ -312,7 +385,7 @@ describe("CreateClubForm — contact links reach the payload", () => {
 
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Instagram/), "evil.com/astronomy");
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     // Not silently turned into an Instagram link that is not one.
     expect(await screen.findByText(/should be your handle/)).toBeInTheDocument();
@@ -324,7 +397,7 @@ describe("CreateClubForm — contact links reach the payload", () => {
     render(<CreateClubForm />);
 
     await fillCommon();
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     // A student may not have an address for the club yet, and refusing the
     // form over it would be refusing the club.
@@ -337,7 +410,7 @@ describe("CreateClubForm — contact links reach the payload", () => {
 
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Website/), "javascript:alert(1)");
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     // The server refuses this too, and that is the control -- this is what
     // turns its 400 into a message beside the field that caused it.
@@ -351,7 +424,7 @@ describe("CreateClubForm — contact links reach the payload", () => {
 
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Contact email/), "astronomy.ca");
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     expect(await screen.findByText(/valid email address/)).toBeInTheDocument();
     expect(mockProposeClub).not.toHaveBeenCalled();
@@ -369,7 +442,7 @@ describe("CreateClubForm — the contact email seeds the official one", () => {
 
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Contact email/), "hello@astronomy.ca");
-    await userEvent.click(screen.getByRole("button", { name: "Create club" }));
+    await submit("Create club");
 
     await waitFor(() => expect(mockCreateClubWithMedia).toHaveBeenCalledTimes(1));
     // On the club argument, not the media one: the address is part of what the
@@ -390,7 +463,7 @@ describe("CreateClubForm — the contact email seeds the official one", () => {
 
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Contact email/), "hello@astronomy.ca");
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     // The address travels inside the links, and approval reads it out of them.
     // A second copy on the proposal would be two values that could disagree.
@@ -399,48 +472,32 @@ describe("CreateClubForm — the contact email seeds the official one", () => {
   });
 });
 
-describe("CreateClubForm — the URL preview", () => {
-  it("shows an admin the slug their name will take", async () => {
-    currentUser = user(Role.USER, Role.ADMIN);
-    render(<CreateClubForm />);
-
-    await userEvent.type(screen.getByLabelText(/Club name/), "Rooftop Astronomy Club");
-
-    expect(screen.getByText("rooftop-astronomy-club")).toBeInTheDocument();
-  });
-
-  it("shows nothing before a name is typed", () => {
-    currentUser = user(Role.USER, Role.ADMIN);
-    render(<CreateClubForm />);
-    expect(screen.queryByText(/^\/clubs\/$/)).not.toBeInTheDocument();
-  });
-
-  it("hides it from a proposer, whose slug is settled at approval", async () => {
-    currentUser = user(Role.USER);
-    render(<CreateClubForm />);
-
-    await userEvent.type(screen.getByLabelText(/Club name/), "Rooftop Astronomy Club");
-
-    expect(screen.queryByText("rooftop-astronomy-club")).not.toBeInTheDocument();
-  });
-});
-
 describe("CreateClubForm — required fields", () => {
-  it("marks name and description on the proposal path", () => {
+  it("marks name, description and category", () => {
     currentUser = user(Role.USER);
     render(<CreateClubForm />);
-
-    expect(screen.getAllByText("Required")).toHaveLength(2);
-    expect(screen.getByLabelText(/Club name/)).toHaveAttribute("aria-required", "true");
-    expect(screen.getByLabelText(/Description/)).toHaveAttribute("aria-required", "true");
+    for (const label of [/^Name/, /Description/, /Category/]) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("aria-required", "true");
+    }
+    expect(screen.getByLabelText(/Contact email/)).toHaveAttribute("aria-required", "false");
   });
 
-  it("also marks the contact email on the admin path, which the validator demands", () => {
+  it("also marks the contact email for an admin, which the validator demands", () => {
     currentUser = user(Role.USER, Role.ADMIN);
     render(<CreateClubForm />);
-
-    expect(screen.getAllByText("Required")).toHaveLength(3);
     expect(screen.getByLabelText(/Contact email/)).toHaveAttribute("aria-required", "true");
+  });
+
+  it("refuses a club without a category, and goes to the field", async () => {
+    currentUser = user(Role.USER);
+    render(<CreateClubForm />);
+    await fillCommon();
+    await userEvent.selectOptions(screen.getByLabelText(/Category/), "");
+    await submit("Send for review");
+
+    expect(await screen.findByText("Pick a category")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText(/Category/)).toHaveFocus());
+    expect(mockProposeClub).not.toHaveBeenCalled();
   });
 
   it("does not set the native required attribute, which would pre-empt the validator", () => {
@@ -449,7 +506,7 @@ describe("CreateClubForm — required fields", () => {
     // Asserted on the attribute, not with toBeRequired: jest-dom counts
     // aria-required as required, so that matcher cannot tell the two apart —
     // and the whole point here is that one is set and the other is not.
-    expect(screen.getByLabelText(/Club name/)).not.toHaveAttribute("required");
+    expect(screen.getByLabelText(/^Name/)).not.toHaveAttribute("required");
   });
 
   it("turns off native validation, which pre-empts the validator just as hard", () => {
@@ -461,7 +518,7 @@ describe("CreateClubForm — required fields", () => {
     // the message `clubValidator` wrote beside the field is never rendered.
     // The contact email is optional on this path, so a typo in it used to be
     // silently unsubmittable rather than explained.
-    expect(screen.getByLabelText(/Club name/).closest("form")).toHaveAttribute("novalidate");
+    expect(screen.getByLabelText(/^Name/).closest("form")).toHaveAttribute("novalidate");
   });
 });
 
@@ -471,28 +528,12 @@ describe("CreateClubForm — submitting a proposal", () => {
     render(<CreateClubForm />);
 
     await fillCommon();
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
-    expect(await screen.findByRole("heading", { name: "Your club is with a reviewer" }))
-      .toBeInTheDocument();
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/create-club/sent"));
     expect(mockProposeClub).toHaveBeenCalledTimes(1);
     // The proposal path must not touch the club-creating endpoint at all.
     expect(mockCreateClubWithMedia).not.toHaveBeenCalled();
-    // Nowhere to send them: no club exists and nothing notifies them yet.
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it("offers a way back to the form from the confirmation", async () => {
-    currentUser = user(Role.USER);
-    render(<CreateClubForm />);
-
-    await fillCommon();
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
-    await screen.findByRole("heading", { name: "Your club is with a reviewer" });
-
-    await userEvent.click(screen.getByRole("button", { name: "Propose another" }));
-
-    expect(screen.getByRole("heading", { name: "Propose a club" })).toBeInTheDocument();
   });
 });
 
@@ -503,7 +544,7 @@ describe("CreateClubForm — submitting as an admin", () => {
 
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Contact email/), "hello@yourclub.ca");
-    await userEvent.click(screen.getByRole("button", { name: "Create club" }));
+    await submit("Create club");
 
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/manage/rooftop-astronomy-club"));
     // Without these the admin owns a club the navbar does not know about, and
@@ -529,12 +570,12 @@ describe("CreateClubForm — how failures surface", () => {
     render(<CreateClubForm />);
 
     await fillCommon();
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The server is not accepting new clubs right now.");
     // Still on the form, with what was typed still there.
-    expect(screen.getByLabelText(/Club name/)).toHaveValue("Rooftop Astronomy Club");
+    expect(screen.getByLabelText(/^Name/)).toHaveValue("Rooftop Astronomy Club");
   });
 
   it("reports the server's message rather than the raw response body", async () => {
@@ -545,7 +586,7 @@ describe("CreateClubForm — how failures surface", () => {
     render(<CreateClubForm />);
 
     await fillCommon();
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("That name is already taken.");
@@ -556,9 +597,9 @@ describe("CreateClubForm — how failures surface", () => {
     currentUser = user(Role.USER);
     render(<CreateClubForm />);
 
-    await userEvent.type(screen.getByLabelText(/Club name/), "ab");
+    await userEvent.type(screen.getByLabelText(/^Name/), "ab");
     await userEvent.type(screen.getByLabelText(/Description/), "Long enough to pass.");
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+    await submit("Send for review");
 
     expect(await screen.findByText(/at least 3 characters/i)).toBeInTheDocument();
     // A validation failure is not a submission failure, so nothing hovers.
@@ -577,7 +618,7 @@ describe("CreateClubForm — how failures surface", () => {
 
     await fillCommon();
     await userEvent.type(screen.getByLabelText(/Contact email/), "hello@yourclub.ca");
-    await userEvent.click(screen.getByRole("button", { name: "Create club" }));
+    await submit("Create club");
 
     await waitFor(() => expect(mockCreateClubWithMedia).toHaveBeenCalledTimes(1));
 
@@ -588,23 +629,5 @@ describe("CreateClubForm — how failures surface", () => {
     // And it is still logged, so the cause is recoverable from the console
     // rather than being swallowed by the friendlier message.
     expect(logged).toHaveBeenCalledWith("Error after creating club:", expect.any(Error));
-  });
-
-  it("tells a proposer their proposal landed even if the page could not finish", async () => {
-    currentUser = user(Role.USER);
-    // Same shape on the other path, and the message has to differ: no club
-    // exists, so there is nothing under Manage to send them to.
-    mockProposeClub.mockResolvedValue({ id: 1 });
-    render(<CreateClubForm />);
-
-    await fillCommon();
-    await userEvent.click(screen.getByRole("button", { name: "Submit for review" }));
-
-    // The proposal path's callback only flips local state, so it cannot fail
-    // the way the admin path's can; this pins that it reaches the confirmation
-    // rather than an error.
-    expect(await screen.findByRole("heading", { name: "Your club is with a reviewer" }))
-      .toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

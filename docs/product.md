@@ -80,9 +80,10 @@ disabled.
 
 ## Club dashboard
 
-**Shipped.** Anyone signed in can propose a new club at `/create-club`, contact
-links included, for a platform admin to approve; a platform admin creates one
-directly from the same page and becomes its owner. The club's official email is
+**Shipped.** Anyone signed in can propose a new club at `/create-club`, with its
+contact links, logo and photos, for a platform admin to approve; the admins are
+told by email and in their notifications. A platform admin creates one directly
+from the same page and becomes its owner. The club's official email is
 seeded from the contact email the form collects. `/manage` picks a club when a
 person manages more than one; `/manage/[clubId]`, with per-request
 authorisation, has a Club tab (details, interest tags, logo and banner), an
@@ -105,8 +106,8 @@ page lets a person send a claim. Event lifecycle status (`DRAFT` / `PUBLISHED` /
 ## Admin dashboard
 
 **Shipped.** `/admin` holds one Pending requests list, oldest first, merging
-club claims and club proposals, each with Approve and Reject, plus a Create a
-club control, and a searchable list of every club to manage or delete. Platform admins bypass club-scoped checks, can manage every club
+club claims and club proposals, each with Approve and Reject, plus a Start a
+club page control, and a searchable list of every club to manage or delete. Platform admins bypass club-scoped checks, can manage every club
 and alone set a club's `official_email`; approving a club-admin request writes
 the first `CLUB_OWNER` assignment; the admin account itself arrives from the
 bootstrap runner under the `dev` profile —

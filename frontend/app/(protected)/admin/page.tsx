@@ -24,6 +24,7 @@ import StatTile from "@/app/components/ui/StatTile";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
 import AdminClubs from "@/app/components/admin/AdminClubs";
+import ProposalPictures from "@/app/components/admin/ProposalPictures";
 import AdminInstagramImport from "@/app/components/admin/AdminInstagramImport";
 import PageTitle from "@/app/components/ui/PageTitle";
 import Page from "@/app/components/ui/Page";
@@ -147,12 +148,7 @@ export default function AdminDashboardPage() {
     <Page width="site">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <PageTitle>Platform overview</PageTitle>
-        {/* The only place a club can be created from. POST /api/v1/clubs is
-            admin-only, and the form branches on the same isAdmin check, so an
-            admin arriving here gets the logo field as well -- and it saves,
-            because creating a club now makes them its owner. Everyone else
-            proposes, and fills in everything but the logo. */}
-        <Button href="/create-club">Create a club</Button>
+        <Button href="/create-club">Start a club page</Button>
       </div>
 
       {/* Overview */}
@@ -246,7 +242,15 @@ export default function AdminDashboardPage() {
                     </p>
                   )}
                   {row.kind === "proposal" && (
-                    <ProposalContactLinks socialLinks={row.request.socialLinks} />
+                    <>
+                      <ProposalContactLinks socialLinks={row.request.socialLinks} />
+                      {row.request.featured && (
+                        <p className="mt-2 text-sm font-semibold text-neon-yellow">
+                          Asked to be promoted
+                        </p>
+                      )}
+                      <ProposalPictures request={row.request} />
+                    </>
                   )}
                 </div>
                 <div className="flex gap-2 shrink-0">

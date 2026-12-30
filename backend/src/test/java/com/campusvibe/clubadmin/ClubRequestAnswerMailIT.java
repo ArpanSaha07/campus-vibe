@@ -56,6 +56,8 @@ class ClubRequestAnswerMailIT extends AbstractIntegrationTest {
     }
 
     private OutgoingMail answer(String path, long id, String verdict) throws Exception {
+        // Sending the proposal has already mailed the platform admins.
+        ((RecordingMailSender) mailSender).clear();
         mockMvc.perform(post(path + "/" + id + "/" + verdict).header("Authorization", bearer(admin)))
                 .andExpect(status().isOk());
         var delivered = ((RecordingMailSender) mailSender).delivered();

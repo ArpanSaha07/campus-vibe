@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarPlus, Clock, Megaphone } from "lucide-react";
+import { CalendarPlus, ClipboardCheck, Clock, Megaphone } from "lucide-react";
 import InitialsTile from "@/app/components/ui/InitialsTile";
 import { timeAgo, type AppNotification, type NotificationKind } from "@/app/lib/notifications";
 
@@ -8,6 +8,7 @@ const BADGES: Record<NotificationKind, { Icon: typeof Clock; colour: string }> =
   reminder: { Icon: Clock, colour: "bg-neon-yellow" },
   "new-event": { Icon: CalendarPlus, colour: "bg-neon-cyan" },
   invitation: { Icon: Megaphone, colour: "bg-white" },
+  "club-request": { Icon: ClipboardCheck, colour: "bg-neon-pink" },
 };
 
 export default function NotificationItem({

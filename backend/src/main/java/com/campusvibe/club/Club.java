@@ -57,6 +57,8 @@ public class Club {
 
     @ElementCollection
     @CollectionTable(name = "club_images", joinColumns = @JoinColumn(name = "club_id"))
+    // The first photo is the one across the top of the club page (V53).
+    @OrderColumn(name = "sort_order")
     @Column(name = "url")
     private List<String> images = new ArrayList<>();
 

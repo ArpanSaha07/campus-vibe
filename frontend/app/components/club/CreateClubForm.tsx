@@ -1,476 +1,388 @@
 'use client';
 
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { Check, Facebook, Globe, Instagram, Link, Linkedin, Mail, type LucideIcon } from 'lucide-react';
 import InterestPicker from '@/app/components/profile/edit/InterestPicker';
 import Button from '@/app/components/ui/Button';
 import FormField, {
-  checkClasses,
+  iconInputClasses,
   inputClasses,
   selectClasses,
   textareaClasses,
 } from '@/app/components/ui/FormField';
+import Page from '@/app/components/ui/Page';
+import ScreenTitle from '@/app/components/ui/ScreenTitle';
+import SectionTitle from '@/app/components/ui/SectionTitle';
 import Toast from '@/app/components/ui/Toast';
-import PageTitle from "@/app/components/ui/PageTitle";
-import Page from "@/app/components/ui/Page";
 import { useClubCategories } from '@/app/hooks/useClubCategories';
-import { useCreateClubForm } from '@/app/hooks/useCreateClubForm';
-import { useAuth } from '@/app/lib/auth-context';
-import { isAdmin } from '@/app/lib/user';
-import { useManagedClubs } from '@/app/lib/managed-clubs-context';
+import { MAX_PHOTOS, useCreateClubForm } from '@/app/hooks/useCreateClubForm';
+import { useInterestCatalogue } from '@/app/hooks/useInterestCatalogue';
 import { revalidateClubs } from '@/app/lib/actions/revalidate';
-import { clubSlug } from '@/app/lib/services/clubService';
-import { ACCEPTED_IMAGE_TYPES } from '@/app/lib/validators/clubValidator';
-import { LogoPreview } from '../PhotoFileUploadPreview';
+import { useAuth } from '@/app/lib/auth-context';
+import { useManagedClubs } from '@/app/lib/managed-clubs-context';
+import { isAdmin } from '@/app/lib/user';
+import type { ClubSocialLinks } from '@/app/types';
 import { ClubFormErrorBoundary } from './ClubFormErrorBoundary';
+import { LogoField, PhotosField } from './ClubPictureFields';
+import ClubPreview from './ClubPreview';
 
 /**
- * The one club-creation form, on both paths.
+ * Whole links, except Instagram: the server puts instagram.com in front of the
+ * handle (`WebLinks.normaliseInstagram`). A club's LinkedIn can be a /company/,
+ * /school/ or /groups/ page, so it has no handle to ask for.
+ */
+const LINKS: {
+  key: Exclude<keyof ClubSocialLinks, 'email'>;
+  label: string;
+  Icon: LucideIcon;
+  placeholder: string;
+}[] = [
+  { key: 'instagram', label: 'Instagram', Icon: Instagram, placeholder: 'yourclub' },
+  { key: 'website', label: 'Website', Icon: Globe, placeholder: 'https://' },
+  { key: 'facebook', label: 'Facebook', Icon: Facebook, placeholder: 'https://facebook.com/' },
+  { key: 'linkedin', label: 'LinkedIn', Icon: Linkedin, placeholder: 'https://linkedin.com/' },
+  { key: 'linktree', label: 'Linktree', Icon: Link, placeholder: 'https://linktr.ee/' },
+];
+
+/**
+ * Start a club page: the only form a club comes from.
  *
- * A platform admin creates the club directly and becomes its owner, so the logo
- * is collected and saved. Everyone else submits a proposal for review, which
- * carries everything except the logo — a proposal has no club id and no S3 key,
- * so that one control is **absent** rather than disabled. There is no note
- * promising it later either; the requester adds it from /manage/[clubId] once
- * approval makes them the owner. See ADR-004 and its 2026-09-10 amendment.
+ * It goes to the platform admins for review, with its pictures, and approving it
+ * creates the club and makes the sender its owner. A platform admin fills in the
+ * same form and gets the club at once, so for them there is no reviewer to
+ * write to and the contact email is required (ADR-004).
  *
- * The six contact links are on both paths. They were once admin-only for the
- * same reason as the logo, which was wrong: they need no club id and no S3 key,
- * and leaving them out meant a club born by proposal reached its public page
- * with an empty contact block.
- *
- * <strong>Every field here maps to a column on `Club`</strong>, and nothing on
- * `Club` that a creator may set is missing:
- * `id` (derived, shown read-only) · `name` · `description` · `category_slug` ·
- * `club_interests` · `logo` · `social_links` · `official_email` · `featured`.
- * `followers` and `created_at` are the server's to set. `featured` is the
- * homepage's Featured clubs row, labelled Promoted here, and like the logo it is
- * on the admin path only, so nobody promotes their own club (Arpan, 2026-09-17).
- *
- * **`official_email` is seeded from the contact email below** and is not a
- * field of its own (Arpan, 2026-09-10). It was unsettable at creation until
- * then, on the reasoning that writing it must reset its verified stamp — which
- * is about a club that already has one. Changing it afterwards is still a
- * platform admin's alone, through its own endpoint, and a seeded address is
- * unverified like any other (ADR-006).
- *
- * Banner photos used to be here, ten pickers deep. They are a club's own
- * content rather than part of deciding it should exist, so they moved to the
- * club editor with every other after-the-fact field (BUG-043).
+ * Anyone can ask to be Promoted. Only an admin's own tick takes effect: approving
+ * a proposal does not promote the club.
  */
 export default function CreateClubForm() {
   const router = useRouter();
   const { user } = useAuth();
   const { refresh } = useManagedClubs();
   const admin = isAdmin(user);
-  const [submitted, setSubmitted] = useState(false);
+  const { categories, failed: categoriesFailed } = useClubCategories();
+  const { interests: catalogue } = useInterestCatalogue();
 
   const {
     formData,
     errors,
     isSubmitting,
     logoPreview,
-    logoInputRef,
+    photoPreviews,
     handleInputChange,
     handleLogoChange,
     removeLogo,
+    handlePhotosChange,
+    removePhoto,
     handleSubmit,
     setCategory,
     setInterests,
     setFeatured,
     dismissGeneralError,
-  } = useCreateClubForm(admin ? 'create' : 'propose', async (createdClubId) => {
-    if (createdClubId) {
-      // The managed-clubs provider is what draws the Manage link and decides
-      // where /manage forwards to. Without this refresh the admin owns a club
-      // the UI does not know about until a full reload. Synchronous: it bumps
-      // a tick the provider's effect watches, so there is nothing to await.
+  } = useCreateClubForm(
+    admin ? 'create' : 'propose',
+    async ({ createdClubId, picturesMissing }) => {
+      if (!createdClubId) {
+        router.push(`/create-club/sent${picturesMissing ? '?pictures=missing' : ''}`);
+        return;
+      }
+      // Without these the club is missing from the Manage links and, for five
+      // minutes, from /clubs.
       refresh();
-      // And /clubs is cached for five minutes, so without this the club they
-      // just made is missing from the grid they go back to.
       await revalidateClubs();
       router.push(`/manage/${createdClubId}`);
-      return;
-    }
-    setSubmitted(true);
-  });
+    },
+  );
 
-  const { categories, failed: categoriesFailed } = useClubCategories();
-
-  // Club.id is a slug the client decides, not something the server generates,
-  // so it is derived from the name here and sent as `id` on both paths —
-  // `proposed_slug` on a proposal. It is only *shown* on the admin path; see
-  // the note on the preview below. See `clubSlug`.
-  const slug = clubSlug(formData.name);
-
-  // A proposal has nowhere to send anyone: no club exists, and nothing notifies
-  // the requester when it is reviewed (notifications are not built). Saying so
-  // is the honest end of the flow -- better than the silent form reset this
-  // used to do, which looked like nothing had happened.
-  if (submitted) {
-    return (
-      <Page width="reading">
-        <PageTitle>Your club is with a reviewer</PageTitle>
-        <p className="mt-3 text-haze-200">
-          If it is approved the club is created and you become its owner. It will appear
-          under Manage, and that is where you add a logo, photos and links. Nothing emails
-          you yet, so check back.
-        </p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button href="/clubs">Browse clubs</Button>
-          <Button tone="ghost" onClick={() => setSubmitted(false)}>
-            Propose another
-          </Button>
-        </div>
-      </Page>
-    );
-  }
+  const preview = (
+    <ClubPreview
+      name={formData.name}
+      logo={logoPreview}
+      cover={photoPreviews[0]}
+      interests={formData.interests.map(
+        (slug) => catalogue?.find((interest) => interest.slug === slug)?.label ?? slug,
+      )}
+    />
+  );
+  const submitLabel = isSubmitting
+    ? admin
+      ? 'Creating…'
+      : 'Sending…'
+    : admin
+      ? 'Create club'
+      : 'Send for review';
 
   return (
     <ClubFormErrorBoundary>
-      <Page width="reading">
-        <header>
-          <PageTitle>{admin ? 'Create a club' : 'Propose a club'}</PageTitle>
-          <p className="mt-3 text-haze-200">
-            {admin
-              ? 'You become its owner, so you can add the rest from its dashboard straight after.'
-              : 'Tell us about the club. The platform administrator reviews it, and approving it makes you its owner.'}
-          </p>
-        </header>
+      <Page width="site" className="pt-0! pb-0! lg:pt-10! lg:pb-20!">
+        <ScreenTitle backTo="/clubs" close>
+          Start a club page
+        </ScreenTitle>
+        <p className="text-haze-200 lg:mt-3 lg:text-lg">
+          {admin
+            ? 'Tell us about the club. The page goes live right away and you run it.'
+            : 'Tell us about your club. A person on our team checks it, then the page goes live and you run it.'}
+        </p>
 
-        {/* noValidate for the same reason FormField refuses to set `required`
-            on a control: the browser's own constraint checking pre-empts
-            `clubValidator` entirely. A form with an invalid type=email or
-            type=url control never fires submit at all, so our message beside
-            the field is never written and the user gets a native bubble
-            instead. Found when the contact email became optional on the
-            proposal path -- a typo there was silently unsubmittable. */}
-        <form onSubmit={handleSubmit} noValidate className="mt-10 space-y-10">
-          {/* The basics — name, url and description. One group, no heading:
-              a heading over the first group of a short form labels the form. */}
-          <div className="space-y-6">
-            <FormField
-              label="Club name"
-              htmlFor="name"
-              required
-              error={errors.name}
-              hint={slug ? undefined : 'This is what students search for.'}
-            >
-              <input
-                type="text"
-                id="name"
-                name="name"
-                value={formData.name}
-                onChange={handleInputChange}
-                placeholder="Quantum Computing Society"
-                disabled={isSubmitting}
-                maxLength={100}
-                autoComplete="off"
-                aria-required="true"
-                className={inputClasses}
-              />
-            </FormField>
+        {/* noValidate: the browser's own checks would stop submit from firing, and
+            the messages beside the fields would never show. */}
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="mt-4 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_440px]"
+        >
+          <div className="lg:hidden">{preview}</div>
 
-            {/* Admin path only. The slug is still derived and still sent on
-                both paths — it is `proposed_slug` on a proposal — but only an
-                admin is choosing it here and now. A proposer's club may not be
-                approved at all, and if it is, the address is settled at
-                approval against whatever else has been created since; showing
-                it while they type promises a URL nobody can hold for them.
+          <div className="flex flex-col gap-9 pt-7 pb-9 lg:gap-3.5 lg:p-0">
+            <p className="-mb-6 text-sm text-haze-200 lg:mb-0">
+              <span className="text-neon-yellow">*</span> Required
+            </p>
 
-                Rendered only once there is one, so an empty form is not
-                fronted by an empty address. */}
-            {admin && slug && !errors.name && (
-              <p className="-mt-4 flex flex-wrap items-baseline gap-x-2 text-haze-200">
-                <span className="text-sm font-semibold">URL</span>
-                {/* A slug is a literal value, so it is printed as typed. */}
-                <span className="text-sm break-all">
-                  /clubs/<span className="text-neon-lavender">{slug}</span>
-                </span>
-              </p>
-            )}
-
-            <FormField
-              label="Description"
-              htmlFor="description"
-              required
-              error={errors.description}
-              hint={`${formData.description.length}/1000 characters`}
-            >
-              <textarea
-                id="description"
-                name="description"
-                value={formData.description}
-                onChange={handleInputChange}
-                placeholder="What the club does, who it is for, and when it meets."
-                rows={5}
-                maxLength={1000}
-                disabled={isSubmitting}
-                aria-required="true"
-                className={textareaClasses}
-              />
-            </FormField>
-          </div>
-
-          {/* Two vocabularies, and they answer different questions. Both load
-              from the server rather than being hardcoded, so neither list can
-              drift from the one the foreign key checks against. See ADR-001. */}
-          <div className="space-y-6 border-t border-night-500 pt-10">
-            <FormField
-              label="Category"
-              htmlFor="category"
-              hint="What the club is. What it is about goes below."
-            >
-              <select
-                id="category"
-                name="category"
-                value={formData.category ?? ''}
-                onChange={(event) => setCategory(event.target.value || null)}
-                disabled={isSubmitting || categories === null}
-                className={selectClasses}
-              >
-                <option value="">
-                  {categoriesFailed
-                    ? "Categories didn't load"
-                    : categories === null
-                      ? 'Loading categories…'
-                      : 'Select a category'}
-                </option>
-                {(categories ?? []).map((category) => (
-                  <option key={category.slug} value={category.slug}>
-                    {category.label}
-                  </option>
-                ))}
-              </select>
-            </FormField>
-
-            <InterestPicker
-              selected={formData.interests}
-              onChange={setInterests}
-              title="What is this club about?"
-              // The cap is not stated here any more: `max` already enforces it,
-              // and InterestPicker says so at the limit, where it matters.
-              description="Students who share these interests will find you."
-              max={8}
-            />
-          </div>
-
-          {/* The logo exists only on the admin path. A proposal has no club id
-              and no S3 key, so there is nothing to upload against — it is
-              absent rather than disabled, and nothing here promises it later.
-              The requester adds it from /manage/[clubId] once approval makes
-              them the owner. */}
-          {admin && (
-            <div className="space-y-6 border-t border-night-500 pt-10">
-              <FormField label="Logo" htmlFor="logo" error={errors.logo}>
-                <LogoPreview
-                  logoPreview={logoPreview}
-                  onRemove={removeLogo}
-                  onUploadClick={() => logoInputRef.current?.click()}
-                  isDisabled={isSubmitting}
-                />
+            <Section title="The club">
+              <FormField label="Name" htmlFor="name" required="star" error={errors.name}>
                 <input
-                  ref={logoInputRef}
-                  id="logo"
-                  type="file"
-                  accept={ACCEPTED_IMAGE_TYPES.join(',')}
-                  onChange={handleLogoChange}
-                  disabled={isSubmitting}
-                  className="sr-only"
-                />
-              </FormField>
-
-              {/* A checkbox, not FormField: the label sits beside the box and is
-                  the click target, so FormField's label-above layout does not
-                  fit. Unchecked is not featured, the column default. */}
-              <div>
-                <label
-                  htmlFor="featured"
-                  className="flex items-center gap-3 text-base font-semibold text-white"
-                >
-                  <input
-                    type="checkbox"
-                    id="featured"
-                    name="featured"
-                    checked={formData.featured}
-                    onChange={(event) => setFeatured(event.target.checked)}
-                    disabled={isSubmitting}
-                    aria-describedby="featured-hint"
-                    className={checkClasses}
-                  />
-                  Promoted
-                </label>
-                <p id="featured-hint" className="mt-1.5 pl-7 text-sm text-haze-200">
-                  Show this club under Featured clubs on the homepage.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* On both paths. These four are what a club page shows and what
-              somebody looking for the club actually needs; dropping them from
-              the proposal meant a club born by approval arrived with an empty
-              contact block and its new owner had to go and add what nobody had
-              asked them for. Carried onto the club at approval. */}
-          <div className="space-y-6 border-t border-night-500 pt-10">
-              <div className="space-y-6 pt-2">
-                {/* Required for an admin creating the club outright, optional
-                    for a proposal — a student may not have an address for the
-                    club yet, and refusing the form over it would be refusing
-                    the club. `clubValidator` checks the shape either way. */}
-                <FormField
-                  label="Contact email"
-                  htmlFor="social_email"
-                  required={admin}
-                  error={errors.social}
-                  hint={
-                    admin
-                      ? "Shown on the club's page, and kept as the club's own address for recovery."
-                      : "Shown on the club's page once it is approved, and kept as the club's own address for recovery."
-                  }
-                >
-                  <input
-                    type="email"
-                    id="social_email"
-                    name="social_email"
-                    value={formData.socialLinks.email}
-                    onChange={handleInputChange}
-                    placeholder="hello@ssmu.ca"
-                    disabled={isSubmitting}
-                    aria-required={admin}
-                    className={inputClasses}
-                  />
-                </FormField>
-
-                <FormField label="Website" htmlFor="social_website">
-                  <input
-                    type="url"
-                    id="social_website"
-                    name="social_website"
-                    value={formData.socialLinks.website}
-                    onChange={handleInputChange}
-                    placeholder="https://yourclub.ca"
-                    disabled={isSubmitting}
-                    className={inputClasses}
-                  />
-                </FormField>
-
-                {/* The handle alone, and the server puts instagram.com in front
-                    of it (`WebLinks.normaliseInstagram`) -- Arpan, 2026-09-10.
-                    That half is bookkeeping rather than something a club has to
-                    tell us, and the stored value is still the full URL, which
-                    is what an href needs. A leading @ is stripped, and a pasted
-                    profile URL is reduced to its handle rather than refused. */}
-                <FormField
-                  label="Instagram"
-                  htmlFor="social_instagram"
-                  // hint="Just the club's instagram handle."
-                >
-                  <input
-                    type="text"
-                    id="social_instagram"
-                    name="social_instagram"
-                    value={formData.socialLinks.instagram}
-                    onChange={handleInputChange}
-                    placeholder="yourclub002"
-                    disabled={isSubmitting}
-                    className={inputClasses}
-                  />
-                </FormField>
-
-                <FormField label="Facebook" htmlFor="social_facebook">
-                  <input
-                    type="url"
-                    id="social_facebook"
-                    name="social_facebook"
-                    value={formData.socialLinks.facebook}
-                    onChange={handleInputChange}
-                    placeholder="https://facebook.com/yourclub"
-                    disabled={isSubmitting}
-                    className={inputClasses}
-                  />
-                </FormField>
-
-                {/* Whole links, unlike Instagram above: a club's LinkedIn may be
-                    a /company/, /school/ or /groups/ path, so there is no handle
-                    to ask for -- Arpan, 2026-09-16. `handleInputChange` needs no
-                    change for either; it splits the `social_` prefix off the
-                    name and indexes ClubSocialLinks with what is left. */}
-                <FormField label="LinkedIn" htmlFor="social_linkedin">
-                  <input
-                    type="url"
-                    id="social_linkedin"
-                    name="social_linkedin"
-                    value={formData.socialLinks.linkedin}
-                    onChange={handleInputChange}
-                    placeholder="https://linkedin.com/company/yourclub"
-                    disabled={isSubmitting}
-                    className={inputClasses}
-                  />
-                </FormField>
-
-                <FormField label="Linktree" htmlFor="social_linktree">
-                  <input
-                    type="url"
-                    id="social_linktree"
-                    name="social_linktree"
-                    value={formData.socialLinks.linktree}
-                    onChange={handleInputChange}
-                    placeholder="https://linktr.ee/yourclub"
-                    disabled={isSubmitting}
-                    className={inputClasses}
-                  />
-                </FormField>
-              </div>
-          </div>
-
-          {!admin && (
-            <div className="border-t border-night-500 pt-10">
-              <FormField
-                label="Anything the reviewer should know"
-                htmlFor="message"
-                error={errors.message}
-                hint={`${formData.message.length}/2000 characters`}
-              >
-                <textarea
-                  id="message"
-                  name="message"
-                  value={formData.message}
+                  type="text"
+                  id="name"
+                  name="name"
+                  value={formData.name}
                   onChange={handleInputChange}
                   disabled={isSubmitting}
-                  rows={4}
-                  maxLength={2000}
-                  placeholder="Who is behind this club, and what are you planning?"
+                  maxLength={100}
+                  autoComplete="off"
+                  aria-required="true"
+                  aria-invalid={!!errors.name}
+                  className={inputClasses}
+                />
+              </FormField>
+              <FormField
+                label="Description"
+                htmlFor="description"
+                required="star"
+                error={errors.description}
+                hint="What you do, and who should come. Up to 1,000 characters."
+              >
+                <textarea
+                  id="description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleInputChange}
+                  rows={5}
+                  maxLength={1000}
+                  disabled={isSubmitting}
+                  aria-required="true"
+                  aria-invalid={!!errors.description}
                   className={textareaClasses}
                 />
               </FormField>
-            </div>
-          )}
+              <FormField
+                label="Category"
+                htmlFor="category"
+                required="star"
+                error={errors.category}
+              >
+                <select
+                  id="category"
+                  name="category"
+                  value={formData.category ?? ''}
+                  onChange={(event) => setCategory(event.target.value || null)}
+                  disabled={isSubmitting || categories === null}
+                  aria-required="true"
+                  aria-invalid={!!errors.category}
+                  className={selectClasses}
+                >
+                  <option value="">
+                    {categoriesFailed
+                      ? "Categories didn't load. Refresh the page."
+                      : categories === null
+                        ? 'Loading categories…'
+                        : 'Select a category'}
+                  </option>
+                  {(categories ?? []).map((category) => (
+                    <option key={category.slug} value={category.slug}>
+                      {category.label}
+                    </option>
+                  ))}
+                </select>
+              </FormField>
+            </Section>
 
-          <div className="border-t border-night-500 pt-8">
-            <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
-              {isSubmitting
-                ? admin
-                  ? 'Creating…'
-                  : 'Submitting…'
-                : admin
-                  ? 'Create club'
-                  : 'Submit for review'}
+            <Section title="Logo">
+              <LogoField
+                name={formData.name}
+                preview={logoPreview}
+                onPick={handleLogoChange}
+                onRemove={removeLogo}
+                disabled={isSubmitting}
+                error={errors.logo}
+              />
+            </Section>
+
+            <Section
+              title="Photos"
+              description={`Up to ${MAX_PHOTOS}. The first one goes across the top of your page.`}
+            >
+              <PhotosField
+                previews={photoPreviews}
+                max={MAX_PHOTOS}
+                onPick={handlePhotosChange}
+                onRemove={removePhoto}
+                disabled={isSubmitting}
+                error={errors.photos}
+              />
+              <div className="border-t border-night-600 pt-5">
+                <label
+                  htmlFor="featured"
+                  className="flex min-h-6 cursor-pointer items-center gap-3.5 font-semibold"
+                >
+                  <span className="relative h-6 w-6 flex-none">
+                    <input
+                      type="checkbox"
+                      id="featured"
+                      checked={formData.featured}
+                      onChange={(event) => setFeatured(event.target.checked)}
+                      disabled={isSubmitting}
+                      aria-describedby="featured-hint"
+                      className="peer block h-6 w-6 cursor-pointer appearance-none rounded-md border-2 border-neon-lavender bg-night-700 checked:border-neon-yellow checked:bg-neon-yellow disabled:cursor-not-allowed"
+                    />
+                    <Check
+                      aria-hidden="true"
+                      strokeWidth={3}
+                      className="pointer-events-none absolute inset-1 h-4 w-4 text-night-900 opacity-0 peer-checked:opacity-100"
+                    />
+                  </span>
+                  Promoted
+                </label>
+                <p id="featured-hint" className="mt-1 pl-[38px] text-haze-200">
+                  Show this club under Featured clubs on the homepage.
+                </p>
+              </div>
+            </Section>
+
+            <Section
+              title="What is the club about?"
+              description="Pick up to 8. We suggest the club to people who like the same things."
+            >
+              <InterestPicker selected={formData.interests} onChange={setInterests} max={8} />
+            </Section>
+
+            <Section title="Links and contact">
+              {/* One message for six fields, so it says which one it means. */}
+              {errors.social && (
+                <p data-form-error tabIndex={-1} className="text-neon-red">
+                  {errors.social}
+                </p>
+              )}
+              <FormField
+                label="Contact email"
+                htmlFor="social_email"
+                required={admin && 'star'}
+                optional={!admin}
+              >
+                <IconInput
+                  Icon={Mail}
+                  type="email"
+                  id="social_email"
+                  name="social_email"
+                  value={formData.socialLinks.email}
+                  onChange={handleInputChange}
+                  disabled={isSubmitting}
+                  aria-required={admin}
+                />
+              </FormField>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {LINKS.map(({ key, label, Icon, placeholder }) => (
+                  <FormField key={key} label={label} htmlFor={`social_${key}`} optional>
+                    <IconInput
+                      Icon={Icon}
+                      type={key === 'instagram' ? 'text' : 'url'}
+                      id={`social_${key}`}
+                      name={`social_${key}`}
+                      value={formData.socialLinks[key]}
+                      onChange={handleInputChange}
+                      placeholder={placeholder}
+                      disabled={isSubmitting}
+                    />
+                  </FormField>
+                ))}
+              </div>
+            </Section>
+
+            {!admin && (
+              <Section title="Say hi to the reviewer">
+                <FormField
+                  label="Message"
+                  htmlFor="message"
+                  optional
+                  error={errors.message}
+                  hint="Who runs the club, and how we can tell it is real. Only the CampusVibe team reads this."
+                >
+                  <textarea
+                    id="message"
+                    name="message"
+                    value={formData.message}
+                    onChange={handleInputChange}
+                    rows={4}
+                    maxLength={2000}
+                    disabled={isSubmitting}
+                    aria-invalid={!!errors.message}
+                    className={textareaClasses}
+                  />
+                </FormField>
+              </Section>
+            )}
+          </div>
+
+          <aside className="sticky top-6 hidden flex-col gap-3.5 lg:flex">
+            <p className="font-semibold text-haze-200">How it will look</p>
+            {preview}
+            <Button type="submit" size="lg" disabled={isSubmitting}>
+              {submitLabel}
             </Button>
-            <p className="mt-3 text-center text-sm text-haze-200">
-              {admin
-                ? 'You can change any of this from the club dashboard afterwards.'
-                : 'You can propose another club while this one is being reviewed.'}
-            </p>
+          </aside>
+
+          <div className="sticky bottom-0 z-30 -mx-4 bg-night-950 px-4 pt-3.5 pb-[max(18px,env(safe-area-inset-bottom))] lg:hidden">
+            <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
+              {submitLabel}
+            </Button>
           </div>
         </form>
-      </Page>
 
-      {/* Submission failures hover rather than push the form around. An inline
-          panel had to be at the top to be found, which is exactly where nobody
-          is looking after pressing a button at the bottom of a long form.
-          Per-field errors stay beside their field, where the fix is made. */}
-      <Toast message={errors.general ?? null} onDismiss={dismissGeneralError} />
+        <Toast message={errors.general ?? null} onDismiss={dismissGeneralError} />
+      </Page>
     </ClubFormErrorBoundary>
+  );
+}
+
+/** A panel on desktop, a plain group on a phone. */
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-5 lg:rounded-card lg:bg-night-800 lg:p-8">
+      <div>
+        <SectionTitle size="md">{title}</SectionTitle>
+        {description && <p className="mt-1 text-haze-200">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function IconInput({ Icon, ...input }: { Icon: LucideIcon } & React.ComponentProps<'input'>) {
+  return (
+    <div className="relative">
+      <Icon
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-haze-200"
+      />
+      <input {...input} className={iconInputClasses} />
+    </div>
   );
 }

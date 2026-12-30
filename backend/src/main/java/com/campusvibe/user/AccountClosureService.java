@@ -46,8 +46,12 @@ public class AccountClosureService {
 		this.jdbc = jdbc;
 	}
 
+	/**
+	 * @return stored pictures of a club proposal still waiting, which goes with
+	 *         the account, to delete once this has committed
+	 */
 	@Transactional
-	public void close(Long userId) {
+	public List<String> close(Long userId) {
 		// Locked first, so an invitation accepted at the same moment waits
 		// rather than giving a club an administrator who is about to vanish.
 		if (jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", userId).isEmpty()) {
@@ -71,7 +75,14 @@ public class AccountClosureService {
 				""", userId);
 		jdbc.update("DELETE FROM club_admin_assignments WHERE lower(invited_email) = ?", email);
 		jdbc.update("DELETE FROM login_codes WHERE lower(email) = ?", email);
+		List<String> media = jdbc.queryForList("""
+				SELECT logo FROM club_creation_requests WHERE user_id = ? AND logo IS NOT NULL
+				UNION ALL
+				SELECT i.url FROM club_creation_request_images i
+				JOIN club_creation_requests r ON r.id = i.request_id WHERE r.user_id = ?
+				""", String.class, userId, userId);
 		jdbc.update("DELETE FROM users WHERE id = ?", userId);
+		return media;
 	}
 
 	private List<String> blockersFor(User user) {

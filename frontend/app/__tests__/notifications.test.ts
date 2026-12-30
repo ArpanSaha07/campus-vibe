@@ -1,6 +1,6 @@
 import { buildNotifications, timeAgo } from "@/app/lib/notifications";
 import { makeEvent } from "@/app/test-utils/fixtures";
-import type { ClubInvitation, MyEvent, OwnershipTransfer } from "@/app/types";
+import type { ClubCreationRequest, ClubInvitation, MyEvent, OwnershipTransfer } from "@/app/types";
 
 // Wednesday 16 September 2026, noon in Montreal.
 const NOW = new Date("2026-09-16T16:00:00Z");
@@ -14,6 +14,7 @@ const build = (over: Partial<Parameters<typeof buildNotifications>[0]> = {}) =>
     followedClubIds: new Set(),
     invitations: [],
     transfers: [],
+    clubRequests: [],
     ...over,
   });
 
@@ -21,6 +22,18 @@ const sentence = (n: ReturnType<typeof build>[number]) =>
   [n.before, n.subject, n.after].filter(Boolean).join(" ");
 
 describe("buildNotifications", () => {
+  it("tells a platform admin about a club waiting for review", () => {
+    const [notification] = build({
+      clubRequests: [
+        { id: 4, userName: "Uma", name: "Robotics", requestedAt: "2026-09-16T15:00:00Z" },
+      ] as ClubCreationRequest[],
+    });
+    expect(sentence(notification)).toBe(
+      "Uma wants to start Robotics and is waiting for your review",
+    );
+    expect(notification.href).toBe("/admin");
+  });
+
   it("reminds about your events in the last day before they start, until they end", () => {
     const list = build({
       myEvents: [

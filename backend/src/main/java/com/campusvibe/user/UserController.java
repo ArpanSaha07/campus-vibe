@@ -1,5 +1,6 @@
 package com.campusvibe.user;
 
+import com.campusvibe.s3.MediaCleanup;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,10 +19,13 @@ public class UserController {
 
 	private final UserService userService;
 	private final AccountClosureService closureService;
+	private final MediaCleanup mediaCleanup;
 
-	public UserController(UserService userService, AccountClosureService closureService) {
+	public UserController(UserService userService, AccountClosureService closureService,
+	                      MediaCleanup mediaCleanup) {
 		this.userService = userService;
 		this.closureService = closureService;
+		this.mediaCleanup = mediaCleanup;
 	}
 
 	@GetMapping("/me")
@@ -42,6 +46,6 @@ public class UserController {
 	@DeleteMapping("/me")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void closeMe(@AuthenticationPrincipal User user) {
-		closureService.close(user.getId());
+		mediaCleanup.delete(closureService.close(user.getId()));
 	}
 }

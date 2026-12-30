@@ -4,9 +4,12 @@ import Image from "next/image";
 import { useState } from "react";
 import { hueFor, initialsOf, LIT, type Hue } from "@/app/lib/hues";
 
-/** Only what next/image accepts; it throws during render on anything else (BUG-040). */
+/**
+ * Only what next/image accepts; it throws during render on anything else
+ * (BUG-040). `data:` is a picture just picked in a form.
+ */
 function isRenderableSrc(src: string): boolean {
-  return src.startsWith("/") || src.startsWith("https://") || src.startsWith("http://");
+  return /^(\/|https?:\/\/|data:image\/)/.test(src);
 }
 
 /**
@@ -39,7 +42,7 @@ export default function InitialsTile({
           src={src}
           alt=""
           fill
-          sizes="96px"
+          sizes="124px"
           className="object-cover"
           onError={() => setFailed(true)}
         />

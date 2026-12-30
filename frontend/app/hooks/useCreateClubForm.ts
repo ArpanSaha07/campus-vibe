@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { ClubFormData, ClubSocialLinks, FormErrors } from '@/app/types';
 import {
   validateClubForm,
@@ -11,7 +11,7 @@ import {
   checkClubNameExists,
   createClubWithMedia,
 } from '@/app/lib/services/clubService';
-import { proposeClub } from '@/app/lib/club-creation-requests';
+import { proposeClub, uploadProposalPictures } from '@/app/lib/club-creation-requests';
 import { parseApiError } from '@/app/lib/auth-errors';
 import { readPreview } from '@/app/lib/image-preview';
 
@@ -20,7 +20,8 @@ export interface UseCreateClubFormReturn {
   errors: FormErrors;
   isSubmitting: boolean;
   logoPreview: string | null;
-  logoInputRef: React.RefObject<HTMLInputElement>;
+  /** Same order as `formData.photos`. */
+  photoPreviews: string[];
   handleInputChange: (
     e: React.ChangeEvent<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -28,6 +29,8 @@ export interface UseCreateClubFormReturn {
   ) => void;
   handleLogoChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   removeLogo: () => void;
+  handlePhotosChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  removePhoto: (index: number) => void;
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => Promise<void>;
   setCategory: (slug: string | null) => void;
   setInterests: (slugs: string[]) => void;
@@ -41,15 +44,27 @@ export interface UseCreateClubFormReturn {
  *
  * `create` posts to the admin-only create endpoint and then chains the logo and
  * social links, both of which work now that the creating admin owns the club.
- * `propose` submits a text-only proposal for review and creates nothing. See
+ * `propose` submits a proposal and its pictures for review and creates nothing. See
  * ADR-004.
  */
 export type { ClubFormMode };
+
+/** The most photos a club starts with. The server says the same for a proposal. */
+export const MAX_PHOTOS = 5;
+
+/** What a finished submission leaves for the page to act on. */
+export interface ClubFormResult {
+  /** Null when a proposal was sent and no club exists yet. */
+  createdClubId: string | null;
+  /** A proposal arrived without some of its pictures. */
+  picturesMissing: boolean;
+}
 
 const EMPTY_FORM: ClubFormData = {
   name: '',
   description: '',
   logo: null,
+  photos: [],
   category: null,
   interests: [],
   socialLinks: {
@@ -66,23 +81,35 @@ const EMPTY_FORM: ClubFormData = {
 
 /**
  * @param mode which creation path this form is on — see {@link ClubFormMode}.
- * @param onSuccess told what was created: the new club's id on the admin path,
- *   or null when a proposal was submitted and no club exists yet. The caller
- *   needs the difference to decide where to send the user. It is awaited, and
+ * @param onSuccess told what was created, so the caller can decide where to send
+ *   the user. It is awaited, and
  *   a rejection is surfaced as its own message rather than as a failed write —
  *   the typing says `Promise<void>` because every caller so far is async and
  *   dropping that promise is what BUG-047 was.
  */
 export function useCreateClubForm(
   mode: ClubFormMode = 'create',
-  onSuccess?: (createdClubId: string | null) => void | Promise<void>
+  onSuccess?: (result: ClubFormResult) => void | Promise<void>
 ): UseCreateClubFormReturn {
   const [formData, setFormData] = useState<ClubFormData>({ ...EMPTY_FORM });
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const logoInputRef = useRef<HTMLInputElement>(null!);
+  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const [refusals, setRefusals] = useState(0);
+
+  // The button is a long way from the fields, so go to the first one that is
+  // wrong. In an effect, because a control disabled while submitting cannot
+  // take focus until the next render.
+  useEffect(() => {
+    if (refusals === 0) return;
+    formRef.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"], [data-form-error]')
+      ?.focus();
+  }, [refusals]);
 
   // Read through a ref so `handleSubmit` does not have to be rebuilt whenever
   // the caller passes a fresh inline arrow -- which is every render, since the
@@ -134,6 +161,8 @@ export function useCreateClubForm(
   const handleLogoChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
+      // Emptied, or picking the same file again after removing it does nothing.
+      e.target.value = '';
       if (!file) return;
 
       const validation = validateImageFile(file);
@@ -159,13 +188,41 @@ export function useCreateClubForm(
   const removeLogo = useCallback(() => {
     setFormData((prev) => ({ ...prev, logo: null }));
     setLogoPreview(null);
-    if (logoInputRef.current) {
-      logoInputRef.current.value = '';
-    }
+  }, []);
+
+  const handlePhotosChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const picked = Array.from(e.target.files ?? []);
+      e.target.value = '';
+
+      const usable = picked.filter((file) => validateImageFile(file).valid);
+      const refused = picked.find((file) => !validateImageFile(file).valid);
+      const added = usable.slice(0, MAX_PHOTOS - formData.photos.length);
+      const problem = refused
+        ? `${refused.name}: ${validateImageFile(refused).error}`
+        : added.length < usable.length
+          ? `A club can start with ${MAX_PHOTOS} photos, so the rest were left out`
+          : undefined;
+      setErrors((prev) => ({ ...prev, photos: problem }));
+
+      const previews = await Promise.all(added.map(readPreview));
+      // Together, or a preview could sit beside another photo's remove button.
+      setFormData((prev) => ({ ...prev, photos: [...prev.photos, ...added] }));
+      setPhotoPreviews((prev) => [...prev, ...previews]);
+    },
+    [formData.photos.length]
+  );
+
+  const removePhoto = useCallback((index: number) => {
+    const others = (_: unknown, i: number) => i !== index;
+    setFormData((prev) => ({ ...prev, photos: prev.photos.filter(others) }));
+    setPhotoPreviews((prev) => prev.filter(others));
+    setErrors((prev) => ({ ...prev, photos: undefined }));
   }, []);
 
   const setCategory = useCallback((slug: string | null) => {
     setFormData((prev) => ({ ...prev, category: slug }));
+    setErrors((prev) => ({ ...prev, category: undefined }));
   }, []);
 
   const setInterests = useCallback((slugs: string[]) => {
@@ -183,15 +240,21 @@ export function useCreateClubForm(
   const handleSubmit = useCallback(
     async (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
+      formRef.current = e.currentTarget;
 
       setIsSubmitting(true);
       let createdClubId: string | null = null;
+      let picturesMissing = false;
 
       try {
         const newErrors = await validateClubForm(formData, checkClubNameExists, mode);
+        // Here and not in validateClubForm, which the club editor shares: a club
+        // from before this rule can still be edited without picking one.
+        if (!formData.category) newErrors.category = 'Pick a category';
         setErrors(newErrors);
 
         if (Object.keys(newErrors).length > 0) {
+          setRefusals((count) => count + 1);
           return;
         }
 
@@ -215,6 +278,7 @@ export function useCreateClubForm(
             },
             {
               logo: formData.logo,
+              photos: formData.photos,
               socialLinks: formData.socialLinks,
             }
           );
@@ -222,21 +286,27 @@ export function useCreateClubForm(
         } else {
           // Creates no club. An admin approving this is what creates one, and
           // installs the requester as its owner.
-          await proposeClub({
+          const proposal = await proposeClub({
             name: formData.name,
             description: formData.description,
             category: formData.category,
             interests: formData.interests,
             message: formData.message,
-            // One request, unlike the admin path: the links ride along with the
-            // proposal rather than being a follow-up call, because there is no
-            // club to address yet.
+            // Unlike the admin path, the links ride along with the proposal
+            // rather than being a follow-up call.
             socialLinks: formData.socialLinks,
+            featured: formData.featured,
           });
+          picturesMissing = !(await uploadProposalPictures(
+            proposal.id,
+            formData.logo,
+            formData.photos
+          ));
         }
 
         setFormData({ ...EMPTY_FORM });
         setLogoPreview(null);
+        setPhotoPreviews([]);
         setErrors({});
       } catch (error) {
         console.error('Error creating club:', error);
@@ -274,7 +344,7 @@ export function useCreateClubForm(
       const callback = onSuccessRef.current;
       if (typeof callback === 'function') {
         try {
-          await callback(createdClubId);
+          await callback({ createdClubId, picturesMissing });
         } catch (error) {
           console.error('Error after creating club:', error);
           setErrors({
@@ -294,10 +364,12 @@ export function useCreateClubForm(
     errors,
     isSubmitting,
     logoPreview,
-    logoInputRef,
+    photoPreviews,
     handleInputChange,
     handleLogoChange,
     removeLogo,
+    handlePhotosChange,
+    removePhoto,
     handleSubmit,
     setCategory,
     setInterests,

@@ -66,7 +66,7 @@ export default function TabBar() {
           </span>
           Plan
         </Link>
-        {link("/clubs", "Clubs", Users, isUnder(pathname, "/clubs"))}
+        {link("/clubs", "Clubs", Users, isUnder(pathname, "/clubs") || isUnder(pathname, "/create-club"))}
         <button
           type="button"
           onClick={() => setYouOpen(true)}
