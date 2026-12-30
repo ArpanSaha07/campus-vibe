@@ -13,7 +13,7 @@ import SectionTitle from "@/app/components/ui/SectionTitle";
 import { useAuth } from "@/app/lib/auth-context";
 import { eventWhen } from "@/app/lib/event-text";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
-import { selectMyEvents } from "@/app/lib/my-events";
+import { campusToday, selectMyEvents } from "@/app/lib/my-events";
 import { useMyEvents } from "@/app/lib/my-events-context";
 import { useProfile } from "@/app/lib/profile-context";
 
@@ -68,7 +68,7 @@ export default function ProfilePage() {
   // user — but the context type still admits null.
   if (!user) return null;
 
-  const going = selectMyEvents(events, "going", new Date())
+  const going = selectMyEvents(events, "going", campusToday())
     .slice(0, EVENTS_SHOWN)
     .map(({ event }) => event);
 

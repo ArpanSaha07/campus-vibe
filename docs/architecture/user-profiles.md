@@ -16,7 +16,8 @@ And the interest catalogue moved out of `user/profile` into the `taxonomy`
 package with the club and event vocabularies (`d1d915f`), gaining its twelve
 groups as real rows (V26) and sixteen new interests (V27). `InterestPicker` is
 now shared with the club and event forms; its `title` and
-`max` props exist for them, and **this page passes no `max`**.
+`max` props exist for them, and **this page passes no `max`**
+(`app/(protected)/profile/edit/interests/page.tsx:30-33`).
 
 **State:** live. Profile content and email preferences persist end to end.
 **Two things are deliberately still missing** and are written up in
