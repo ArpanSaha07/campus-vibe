@@ -82,8 +82,9 @@ make that worse, because they share the sender. AWS suggests a separate subdomai
 for bulk mail for this reason. This spec keeps `no-reply@` as asked; the sender of
 each kind is a setting, so the digest can move later without a rewrite.
 
-The SES account was approved for transactional mail. Before the digest is turned
-on, Arpan updates the mail type and use case in SES to mention it.
+The SES account was approved for transactional mail. Arpan asked AWS to
+change the mail type to Marketing on 2026-12-29, and checked that the suppression
+list covers bounces and complaints.
 
 ## Files expected to change
 

@@ -33,8 +33,9 @@ These are Elastic Beanstalk properties, which reach the app when it restarts.
    everyone.
 3. For the digest, first set `EMAIL_MAILING_ADDRESS`, a postal address where
    CampusVibe can be reached. **The digest is not sent while it is blank**, because
-   Canada's anti-spam law asks for one in commercial email. Also tell SES that the
-   account sends more than transactional mail (Account dashboard, mail type).
+   Canada's anti-spam law asks for one in commercial email. Arpan asked AWS to
+   change the account's mail type to Marketing on 2026-12-29; wait for that to be
+   approved.
 
 The club request answers need none of this: they go out as soon as this ships.
 
