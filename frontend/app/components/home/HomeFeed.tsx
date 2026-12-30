@@ -75,7 +75,7 @@ export default function HomeFeed({
   return (
     <section
       aria-labelledby="feed-title"
-      className="flex flex-col gap-4 px-4 pt-10 lg:gap-7 lg:px-0 lg:pt-20"
+      className="flex flex-col gap-4 px-4 pt-7 lg:gap-7 lg:px-0 lg:pt-20"
     >
       <SectionTitle id="feed-title" moreHref="/events" moreLabel="See all events">
         {quietWeek ? "Find your vibe" : filterTitle(filter)}

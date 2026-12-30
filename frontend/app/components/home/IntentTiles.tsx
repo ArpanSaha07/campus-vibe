@@ -26,7 +26,7 @@ export default function IntentTiles() {
     <div
       role="group"
       aria-label="What are you up for?"
-      className="grid auto-rows-[116px] grid-cols-2 gap-[5px] px-[5px] lg:hidden"
+      className="grid auto-rows-[116px] grid-cols-2 gap-[5px] px-[5px] pt-3 lg:hidden"
     >
       {TILES.map(({ key, title, sub, hue, Icon }) => {
         const on = key === selected;
