@@ -17,6 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * The proposal half of ADR-004: an ordinary user asks for a club, and an admin
@@ -28,6 +30,9 @@ import java.util.Map;
  */
 @Service
 public class ClubCreationRequestService {
+
+    /** What the form offers. */
+    public static final int MAX_IMAGES = 5;
 
     private final ClubCreationRequestRepository requestRepository;
     private final ClubRepository clubRepository;
@@ -82,7 +87,63 @@ public class ClubCreationRequestService {
         // an approval, which is one click on a queue, cannot be the thing that
         // fails. What is stored is our JSON, not the string the client sent.
         req.setSocialLinks(ClubSocialLinks.normalise(request.socialLinks()));
+        req.setFeatured(Boolean.TRUE.equals(request.featured()));
         return toDto(requestRepository.save(req));
+    }
+
+    /**
+     * The club id this proposal's objects are stored under, once the caller is
+     * known to have sent it and it still waits for an answer.
+     *
+     * @param adding how many photos are about to be added
+     */
+    @Transactional(readOnly = true)
+    public String requireOpenForMedia(Long requestId, User user, int adding) {
+        ClubCreationRequest req = findOwnPending(requestId, user);
+        requireRoomFor(req, adding);
+        return req.getProposedSlug();
+    }
+
+    /** @return the key this replaces, or null */
+    @Transactional
+    public String setLogo(Long requestId, User user, String key) {
+        ClubCreationRequest req = findOwnPending(requestId, user);
+        String previous = req.getLogo();
+        req.setLogo(key);
+        return previous;
+    }
+
+    @Transactional
+    public void addImages(Long requestId, User user, List<String> keys) {
+        ClubCreationRequest req = findOwnPending(requestId, user);
+        requireRoomFor(req, keys.size());
+        req.getImages().addAll(keys);
+    }
+
+    /** The stored key of the logo, or null. */
+    @Transactional(readOnly = true)
+    public String logoOf(Long requestId) {
+        return find(requestId).getLogo();
+    }
+
+    @Transactional(readOnly = true)
+    public List<String> imagesOf(Long requestId) {
+        return List.copyOf(find(requestId).getImages());
+    }
+
+    private static void requireRoomFor(ClubCreationRequest req, int adding) {
+        if (req.getImages().size() + adding > MAX_IMAGES) {
+            throw new RequestValidationException("A club page can start with up to %d photos".formatted(MAX_IMAGES));
+        }
+    }
+
+    /** Somebody else's proposal answers as if it were not there. */
+    private ClubCreationRequest findOwnPending(Long requestId, User user) {
+        ClubCreationRequest req = findPending(requestId);
+        if (!req.getUser().getId().equals(user.getId())) {
+            throw notFound(requestId);
+        }
+        return req;
     }
 
     @Transactional(readOnly = true)
@@ -139,6 +200,11 @@ public class ClubCreationRequestService {
         // trip may say otherwise (ADR-006).
         club.setOfficialEmail(ClubSocialLinks.officialEmailFrom(req.getSocialLinks()));
 
+        // The objects are the club's from here on; the proposal lets go of them.
+        club.setLogo(req.getLogo());
+        club.getImages().addAll(req.getImages());
+        clearMedia(req);
+
         ClubDTO created = clubService.createOwnedBy(
                 club,
                 req.getCategorySlug(),
@@ -163,20 +229,37 @@ public class ClubCreationRequestService {
     }
 
     @Transactional
-    public ClubCreationRequestDTO reject(Long requestId, User reviewer) {
+    public Rejected reject(Long requestId, User reviewer) {
         ClubCreationRequest req = findPending(requestId);
+        List<String> media = Stream.concat(Stream.of(req.getLogo()).filter(Objects::nonNull),
+                req.getImages().stream()).toList();
+        clearMedia(req);
         // No reason field, matching ClubAdminRequest. Rejecting creates nothing,
         // and releases the slug reservation by leaving PENDING.
         req.setStatus(RequestStatus.REJECTED);
         req.setReviewedAt(Instant.now());
         req.setReviewedByUserId(reviewer.getId());
-        return toDto(req);
+        return new Rejected(toDto(req), media);
+    }
+
+    /** @param media stored objects nothing points at any more, to delete once this has committed */
+    public record Rejected(ClubCreationRequestDTO request, List<String> media) {}
+
+    private static void clearMedia(ClubCreationRequest req) {
+        req.setLogo(null);
+        req.getImages().clear();
+    }
+
+    private ClubCreationRequest find(Long requestId) {
+        return requestRepository.findById(requestId).orElseThrow(() -> notFound(requestId));
+    }
+
+    private static ResourceNotFoundException notFound(Long requestId) {
+        return new ResourceNotFoundException("Club creation request [%s] not found".formatted(requestId));
     }
 
     private ClubCreationRequest findPending(Long requestId) {
-        ClubCreationRequest req = requestRepository.findById(requestId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Club creation request [%s] not found".formatted(requestId)));
+        ClubCreationRequest req = find(requestId);
         if (req.getStatus() != RequestStatus.PENDING) {
             throw new RequestValidationException(
                     "Request [%s] has already been reviewed".formatted(requestId));
@@ -209,6 +292,9 @@ public class ClubCreationRequestService {
                 List.copyOf(req.getInterestSlugs()),
                 req.getMessage(),
                 req.getSocialLinks(),
+                req.getLogo() != null,
+                req.getImages().size(),
+                req.isFeatured(),
                 req.getStatus(),
                 req.getRequestedAt(),
                 req.getReviewedAt(),

@@ -10,12 +10,14 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "@/app/lib/auth-context";
+import { listClubCreationRequests } from "@/app/lib/club-creation-requests";
 import { listUpcomingEvents } from "@/app/lib/event";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import { useMyEvents } from "@/app/lib/my-events-context";
 import { buildNotifications, type AppNotification } from "@/app/lib/notifications";
-import type { EventInstance } from "@/app/types";
+import { isAdmin } from "@/app/lib/user";
+import type { ClubCreationRequest, EventInstance } from "@/app/types";
 
 // Read state is a timestamp in this browser: everything older is read. It is
 // not a credential and says nothing about anyone, so localStorage is fine.
@@ -39,10 +41,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { clubs } = useFollowedClubs();
   const { invitations, ownershipTransfers } = useManagedClubs();
   const [upcoming, setUpcoming] = useState<EventInstance[]>([]);
+  const [clubRequests, setClubRequests] = useState<ClubCreationRequest[]>([]);
   const [readAt, setReadAt] = useState(0);
   const [now, setNow] = useState(() => new Date());
 
   const userId = user?.id ?? null;
+  const admin = isAdmin(user);
   const followsAnyone = clubs.length > 0;
 
   useEffect(() => {
@@ -63,6 +67,19 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, followsAnyone]);
 
+  // Asked again every minute, so a reviewed club leaves the list and a new one
+  // shows without a reload.
+  useEffect(() => {
+    if (userId === null || !admin) return setClubRequests([]);
+    let cancelled = false;
+    listClubCreationRequests("PENDING")
+      .then((requests) => !cancelled && setClubRequests(requests))
+      .catch((error) => console.error("Clubs waiting for review could not be loaded:", error));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, admin, now]);
+
   const notifications = useMemo(
     () =>
       userId === null
@@ -74,8 +91,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
             followedClubIds: new Set(clubs.map((c) => c.clubId)),
             invitations,
             transfers: ownershipTransfers,
+            clubRequests,
           }),
-    [userId, now, myEvents, upcoming, clubs, invitations, ownershipTransfers],
+    [userId, now, myEvents, upcoming, clubs, invitations, ownershipTransfers, clubRequests],
   );
 
   const isUnread = useCallback((n: AppNotification) => n.at.getTime() > readAt, [readAt]);

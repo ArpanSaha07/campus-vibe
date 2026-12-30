@@ -38,7 +38,7 @@ These are Elastic Beanstalk properties, which reach the app when it restarts.
    change the account's mail type to Marketing on 2026-12-29; wait for that to be
    approved.
 
-The club request answers need none of this: they go out as soon as this ships.
+The club request answers, and the email that tells platform admins a club is waiting for review, need none of this: they go out as soon as this ships.
 
 ## How it works
 

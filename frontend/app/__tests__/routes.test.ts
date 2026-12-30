@@ -7,6 +7,9 @@ describe("which bars a page shows on a phone", () => {
     ["/", false, false],
     ["/events", false, false],
     ["/events/12", true, true],
+    ["/clubs/chess", true, false],
+    ["/create-club", true, true],
+    ["/create-club/sent", false, false],
     ["/notifications", true, true],
     ["/planner", true, false],
     ["/terms-of-service", true, false],
@@ -15,7 +18,7 @@ describe("which bars a page shows on a phone", () => {
     ["/my-events", true, false],
     ["/profile", true, false],
     ["/profile/edit/interests", true, false],
-    ["/clubs/chess-club", false, false],
+    ["/clubs", false, false],
   ])("%s", (path, header, tabs) => {
     expect(hidesPhoneHeader(path)).toBe(header);
     expect(hidesTabBar(path)).toBe(tabs);

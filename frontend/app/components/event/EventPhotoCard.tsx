@@ -22,6 +22,7 @@ export default function EventPhotoCard({
   headingLevel: Heading = "h3",
   sizes = "(max-width: 1023px) 100vw, 440px",
   eager = false,
+  showClub = true,
   className = "",
 }: {
   event: EventInstance;
@@ -31,6 +32,8 @@ export default function EventPhotoCard({
   sizes?: string;
   /** For a card on the first screen. The others load as they come near. */
   eager?: boolean;
+  /** Off on the club's own page. */
+  showClub?: boolean;
   className?: string;
 }) {
   const { place } = placeOf(event);
@@ -87,9 +90,11 @@ export default function EventPhotoCard({
           </p>
         ) : (
           <ul className="mt-1 flex flex-wrap gap-2">
-            <li className={`${pill} max-w-full bg-white/16`}>
-              <span className="truncate">{event.organizerName}</span>
-            </li>
+            {showClub && (
+              <li className={`${pill} max-w-full bg-white/16`}>
+                <span className="truncate">{event.organizerName}</span>
+              </li>
+            )}
             <li className={`${pill} max-w-full bg-white/16`}>
               <MapPin className="h-3.5 w-3.5 flex-none" aria-hidden="true" />
               <span className="truncate">{place}</span>

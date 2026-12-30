@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -85,6 +87,25 @@ public class ClubCreationRequest {
      */
     @Column(name = "social_links", columnDefinition = "text")
     private String socialLinks;
+
+    /**
+     * S3 keys, held only while this is PENDING. They are already under the
+     * prefix of the club this would become, so approving hands them over as
+     * they are and copies nothing.
+     */
+    private String logo;
+
+    /** The first one goes across the top of the club page. */
+    @ElementCollection
+    @CollectionTable(name = "club_creation_request_images",
+            joinColumns = @JoinColumn(name = "request_id"))
+    @OrderColumn(name = "sort_order")
+    @Column(name = "url")
+    private List<String> images = new ArrayList<>();
+
+    /** The requester asked to be promoted. The reviewer sees it; approving does not grant it. */
+    @Column(nullable = false)
+    private boolean featured;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

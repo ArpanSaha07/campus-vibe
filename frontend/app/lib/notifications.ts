@@ -5,14 +5,20 @@ import {
   fromEventInputValue,
   toEventInputValue,
 } from "@/app/lib/event-zone";
-import type { ClubInvitation, EventInstance, MyEvent, OwnershipTransfer } from "@/app/types";
+import type {
+  ClubCreationRequest,
+  ClubInvitation,
+  EventInstance,
+  MyEvent,
+  OwnershipTransfer,
+} from "@/app/types";
 
 // The backend has no notifications yet (docs/product.md, Planned). These are
 // worked out in the browser from what it already returns, so the bell shows
 // true things today. When an endpoint exists, only this file and
 // notifications-context.tsx change; the components take AppNotification as is.
 
-export type NotificationKind = "reminder" | "new-event" | "invitation";
+export type NotificationKind = "reminder" | "new-event" | "invitation" | "club-request";
 
 export interface AppNotification {
   id: string;
@@ -73,6 +79,7 @@ export function buildNotifications({
   followedClubIds,
   invitations,
   transfers,
+  clubRequests,
 }: {
   now: Date;
   myEvents: MyEvent[];
@@ -80,6 +87,8 @@ export function buildNotifications({
   followedClubIds: Set<string>;
   invitations: ClubInvitation[];
   transfers: OwnershipTransfer[];
+  /** Clubs waiting for review. Only a platform admin has any. */
+  clubRequests: ClubCreationRequest[];
 }): AppNotification[] {
   const all: AppNotification[] = [
     ...myEvents.map((e) => reminder(e, now)).filter((n) => n !== null),
@@ -109,6 +118,16 @@ export function buildNotifications({
       subject: t.clubName,
       after: "",
       tileName: t.clubName,
+    })),
+    ...clubRequests.map((r) => ({
+      id: `club-request-${r.id}`,
+      kind: "club-request" as const,
+      href: "/admin",
+      at: new Date(r.requestedAt),
+      before: `${r.userName} wants to start`,
+      subject: r.name,
+      after: "and is waiting for your review",
+      tileName: r.name,
     })),
   ];
   return all.sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, MAX_NOTIFICATIONS);

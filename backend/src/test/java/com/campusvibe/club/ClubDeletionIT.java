@@ -150,7 +150,7 @@ class ClubDeletionIT extends AbstractIntegrationTest {
         String poster = stored("events/" + blitz.getId() + "/images/c.png");
         String otherPoster = stored("events/" + show.getId() + "/images/d.png");
         jdbcTemplate.update("UPDATE clubs SET logo = ? WHERE id = 'chess'", logo);
-        jdbcTemplate.update("INSERT INTO club_images (club_id, url) VALUES ('chess', ?)", photo);
+        jdbcTemplate.update("INSERT INTO club_images (club_id, sort_order, url) VALUES ('chess', 0, ?)", photo);
         jdbcTemplate.update("INSERT INTO event_images (event_id, url, sort_order) VALUES (?, ?, 0)", blitz.getId(), poster);
         jdbcTemplate.update("INSERT INTO event_images (event_id, url, sort_order) VALUES (?, ?, 0)", show.getId(), otherPoster);
         mockMvc.perform(post("/api/v1/users/me/followed-clubs").header("Authorization", bearer(student))

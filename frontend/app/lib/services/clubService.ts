@@ -136,11 +136,7 @@ export async function uploadClubLogo(clubId: string, file: File): Promise<void> 
 /**
  * A club's banner images. Multipart, part name `files`, sent in one request.
  *
- * Not called from the create form: banner photos are a club's own content
- * rather than part of deciding it should exist, so they belong to the club
- * editor ([BUG-043](../../../../docs/bugs/bugs.md)) alongside every other field
- * an owner edits after the fact. The endpoint and the read path (ADR-007) both
- * exist; only the editor does not.
+ * The server takes at most 10 MB in a request, so several photos can be too much.
  */
 export async function uploadClubImages(clubId: string, files: File[]): Promise<void> {
   if (files.length === 0) return;
@@ -227,6 +223,7 @@ export async function deleteClub(clubId: string): Promise<void> {
 
 export interface ClubMedia {
   logo: File | null;
+  photos: File[];
   socialLinks: ClubSocialLinks;
 }
 
@@ -251,6 +248,10 @@ export async function createClubWithMedia(club: NewClub, media: ClubMedia): Prom
   }
   if (Object.values(media.socialLinks).some((v) => v && v.trim() !== "")) {
     await updateClubSocialLinks(created.clubId, media.socialLinks);
+  }
+  // One request each, for the size limit. In turn, so the first stays the cover.
+  for (const photo of media.photos) {
+    await uploadClubImages(created.clubId, [photo]);
   }
 
   return created;

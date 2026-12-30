@@ -8,15 +8,14 @@ import java.util.List;
 /**
  * An ordinary user proposing a club.
  *
- * <p><strong>No images, and that is a decision rather than an oversight:</strong>
- * a logo or a banner needs a club id and an S3 key, and neither exists before
- * approval. The requester adds images from {@code /manage/[clubId]} once they
- * are the owner, so the proposal form renders no image controls at all.
+ * <p><strong>No images here:</strong> the logo and photos follow in calls of
+ * their own ({@code POST /{id}/logo} and {@code /{id}/images}), as they do for a
+ * club, so one photo that is refused does not lose the whole proposal.
  *
  * <p>This once said <em>text only</em> and meant it: the contact links were
  * dropped too, so a club born by proposal reached its public page with an empty
- * contact block. They are carried here now, and onto the club at approval —
- * only the images wait. See the amendment to ADR-004.
+ * contact block. They are carried here now, and onto the club at approval. See
+ * the amendments to ADR-004.
  *
  * <p>Mirrors {@code ClubCreateRequest} plus {@code message} and
  * {@code socialLinks}. Adding a field to one and not the other is the
@@ -43,5 +42,7 @@ public record ClubCreationRequestCreateRequest(
          * refuse the payload before the validator could name the field at
          * fault, which is the worse of the two errors.
          */
-        @Size(max = 3500) String socialLinks
+        @Size(max = 3500) String socialLinks,
+        /** Asks to be under Featured clubs on the homepage. Omitted is false. */
+        Boolean featured
 ) {}

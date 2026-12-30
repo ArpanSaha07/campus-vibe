@@ -4,7 +4,7 @@ Finished work, moved out of [`todo.md`](todo.md) so the queue stays readable.
 Nothing here needs doing. It is kept because *what was already tried, and why it
 was done that way* is the expensive thing to rediscover.
 
-Last updated: **2026-12-29**
+Last updated: **2026-12-30**
 
 **Two halves, and they answer different questions:**
 
@@ -32,6 +32,7 @@ links resolve unchanged — this file sits in the same directory.
 
 ### Club governance
 
+- [x] **The club page and the Start a club page in design C** — **built 2026-12-30.** One form for everyone, with logo, photos and Promoted; platform admins are emailed and see it in the bell ([spec](../specs/2026-12-30-club-page-and-start-a-club-page.md)).
 - [x] **A platform admin can delete a club** (CEM-04) — **built 2026-12-30.** From `/admin` or the club's Overview. The club, its events and pictures go, the activity log stays, and its Instagram account is no longer imported ([ADR-036](../decisions/ADR-036-a-platform-admin-deletes-a-club-for-good.md)).
 
 - [x] **A club's official email is seeded at creation** — **done 2026-09-10.** Arpan asked for it immediately after the contact links shipped, and for club owners and admins to be able to edit it. Put to him with the consequence — editing it is what makes it a trust anchor, and [`club_admin_governance.md`](../architecture/club_admin_governance.md) §6 holds the address outside the control of whoever currently controls the club precisely so a takeover cannot repoint recovery at itself — he chose **seed it, keep editing platform-admin-only**. So no owner/club-admin edit UI was built, and none should be.

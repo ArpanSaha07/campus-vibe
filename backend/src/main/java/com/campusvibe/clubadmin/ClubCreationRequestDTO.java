@@ -27,6 +27,11 @@ public record ClubCreationRequestDTO(
          * so a reviewer deciding whether a club is real can look at its site.
          */
         String socialLinks,
+        /** The bytes are at {@code /{id}/logo} and {@code /{id}/images/{index}}, admins only. */
+        boolean hasLogo,
+        int imageCount,
+        /** The requester asked to be promoted. Approving does not grant it. */
+        boolean featured,
         RequestStatus status,
         Instant requestedAt,
         Instant reviewedAt,

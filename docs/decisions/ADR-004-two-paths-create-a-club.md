@@ -165,6 +165,15 @@ cold start there is no admin row for a migration to assign to.
 > null owner, which [`rules/backend-clubs.md`](../../.claude/rules/backend-clubs.md)
 > states as a rule.
 
+> **Amended 2026-12-30, in place, by Arpan's request** — the third amendment. A
+> proposal now carries a logo, up to five photos and a request to be promoted.
+> The pictures are uploaded after the proposal, under the reserved slug, and
+> until approval only a platform admin can read them
+> (`ClubCreationRequestController`). Approval hands their keys to the club;
+> rejection, or closing the account, deletes them. The promotion is a request:
+> approving does not grant it. Also stale above: the platform admins are emailed
+> when a proposal arrives, and the requester when it is answered.
+
 ## Revisit when
 
 - A student's proposal waiting on a human becomes the complaint, rather than an

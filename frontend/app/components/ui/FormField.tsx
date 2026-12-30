@@ -51,11 +51,13 @@ export default function FormField({
    * word, not an asterisk: an asterisk needs a legend somewhere else on the
    * page to mean anything.
    *
+   * `"star"` is for a form that does have the legend.
+   *
    * It does NOT set the control's `required` attribute — that would hand
    * validation to the browser's own bubbles and pre-empt the messages in
    * `clubValidator`. Pass `aria-required` on the control for that half.
    */
-  required?: boolean;
+  required?: boolean | "star";
   /** Says so in the label, for a field that sits among ones people do fill in. */
   optional?: boolean;
   children: ReactNode;
@@ -67,7 +69,12 @@ export default function FormField({
         className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold text-white"
       >
         {label}
-        {required && <span className="text-sm font-normal text-haze-200">Required</span>}
+        {required === "star" && (
+          <span aria-hidden="true" className="-ml-1 text-neon-yellow">
+            *
+          </span>
+        )}
+        {required === true && <span className="text-sm font-normal text-haze-200">Required</span>}
         {optional && <span className="text-base font-normal text-haze-200">Optional</span>}
       </label>
       <div className="mt-2">{children}</div>

@@ -9,17 +9,13 @@ import { LogoPreviewProps, ImageGalleryProps } from '@/app/types';
  *
  * The empty state is a `button` rather than a `div` with an onClick so it can
  * be reached by keyboard at all.
- *
- * `ImageGallery` is not rendered by the create form — banner photos moved to
- * the club editor. It stays here because that editor is the next thing to want
- * it (BUG-043) and `POST /clubs/{id}/images` has always been reachable.
  */
 
 export const dropzoneClasses =
   'w-full cursor-pointer rounded-card border-2 border-dashed border-night-500 bg-night-700 p-8 text-center transition-colors hover:border-neon-lavender hover:bg-night-600 disabled:cursor-not-allowed disabled:opacity-50';
 
 /** The corner control that clears a chosen file. */
-function RemoveButton({
+export function RemoveButton({
   onRemove,
   isDisabled,
   label,

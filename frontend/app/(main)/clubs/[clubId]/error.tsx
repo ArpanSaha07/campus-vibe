@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import BackButton from "@/app/components/ui/BackButton";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
 import Page from "@/app/components/ui/Page";
@@ -29,6 +30,7 @@ export default function ClubError({
 
   return (
     <Page width="site">
+      <BackButton fallback="/clubs" className="mb-4 h-11 w-11 bg-night-600 lg:hidden" />
       <EmptyState
         headingLevel="h1"
         title="Couldn't load this club"

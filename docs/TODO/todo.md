@@ -143,6 +143,12 @@ log. The rest, in the spec's order:
 
 - [ ] **P2** **Two more hover-only controls are invisible on touch devices.** `ManageClubPill.tsx:44` and `ConversationSidebar.tsx:135` use `opacity-0 group-hover:opacity-100`, which never shows on a phone or tablet because Tailwind v4 gates `group-hover` behind `@media (hover: hover)` — and the invisible control is still tappable. Same fix as `EventCard.tsx:49`: `opacity-100 [@media(hover:hover)]:opacity-0 group-hover:opacity-100` plus `focus-within:opacity-100` (keep `ManageClubPill`'s `focus-visible`). Noted out of scope on 2026-09-17 with [BUG-062](../bugs/fixed_bugs.md#bug-062); the rule is in `rules/frontend.md`.
 - [ ] **P3** **My events still groups by the browser's calendar day.** Event times are shown and entered in Montreal's zone since 2026-09-16 (`lib/event-zone.ts`), but `startOfDay`, the Today and Tomorrow labels, the date filter anchors and the `EventDateFilter` month grid in `lib/my-events.ts` use the browser's local day. They agree for anyone in Montreal; a viewer elsewhere sees an evening event under the next day. Needs zone-aware day arithmetic through the date filter. Trigger: a user outside the zone, or the planner showing My events data.
+- [ ] **P2** **Promoted in a club proposal does nothing yet.** The box is in the
+      form and the reviewer sees Asked to be promoted, but approving does not put
+      the club under Featured clubs, and no screen promotes an existing club.
+      Arpan, 2026-12-30: fine for now.
+- [ ] **P3** **Give a category to the clubs that have none.** Without one a club
+      page has no More clubs section. 8 of the 18 live clubs on 2026-12-30.
 - [ ] **P2** **A requester cannot see their own pending club proposal.** They
       submit, get a confirmation, and then have no way to check on it —
       deliberately, for now: Arpan, 2026-09-09, it belongs in the notifications
