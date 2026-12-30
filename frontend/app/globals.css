@@ -191,7 +191,44 @@ body {
   }
 }
 
+/* The light round the "Plan with AI" pill, one lap in 4 seconds. The rects lie
+   on the pill's 2px border, which is outside the box the svg fills. */
+.pill-glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--color-neon-lavender-bright);
+  stroke-width: 2px;
+  stroke-opacity: 0.12;
+  filter: drop-shadow(0 0 2px var(--color-neon-lavender))
+    drop-shadow(0 0 5px var(--color-neon-lavender))
+    drop-shadow(0 0 10px var(--color-neon-lavender));
+  animation: pill-glow 4s linear infinite;
+}
+.pill-glow rect {
+  x: -1px;
+  y: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  rx: 22px;
+}
+.pill-glow rect:nth-child(n + 17) {
+  stroke: #ffffff;
+}
+@keyframes pill-glow {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .pill-glow {
+    display: none;
+  }
   .sheet-in,
   .drawer-in,
   .toast-in {

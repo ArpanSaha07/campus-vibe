@@ -16,6 +16,19 @@ import { useAuthModal } from "@/app/lib/auth-modal-context";
 const iconButton =
   "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-xl text-white hover:bg-night-600";
 
+/** A light that runs round the planner pill: dashes stacked into a bright head and a fading trail. */
+const pillGlow = (
+  <svg className="pill-glow" aria-hidden="true">
+    {Array.from({ length: 24 }, (_, i) => {
+      const start = 6 + i * 1.3;
+      const length = 34 - i * 1.4;
+      return (
+        <rect key={i} pathLength={100} strokeDasharray={`0 ${start} ${length} ${100 - start - length}`} />
+      );
+    })}
+  </svg>
+);
+
 /**
  * The top of every page. From lg up it carries search, the main links and the
  * account; on a phone only search, the heart and the bell, because the main
@@ -72,10 +85,11 @@ export default function SiteHeader() {
           <Link
             href="/planner"
             aria-current={onPlanner ? "page" : undefined}
-            className={`flex h-[46px] items-center gap-2 rounded-full border-2 border-neon-lavender px-5 text-base font-semibold whitespace-nowrap ${
+            className={`relative flex h-[46px] items-center gap-2 rounded-full border-2 border-neon-lavender px-5 text-base font-semibold whitespace-nowrap ${
               onPlanner ? "bg-neon-lavender text-night-900" : "text-white hover:bg-night-600"
             }`}
           >
+            {!onPlanner && pillGlow}
             Plan with AI
             <Sparkles className="h-[18px] w-[18px]" aria-hidden="true" />
           </Link>
