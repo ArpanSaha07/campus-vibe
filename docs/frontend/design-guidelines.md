@@ -179,15 +179,22 @@ picture for events.
 
 - **Answer at once.** Hearts, spots and follows change on tap and go back, with
   a message, if the server refuses.
-- **Nothing moves by itself, except the home banner and three disco balls.** The
-  banner shows at most three events and changes every 5 seconds, by swipe, by
-  mouse drag or by its dots. It waits while someone points at it, drags it or
-  uses the keyboard in it, and does not start by itself under reduced motion.
+- **Nothing moves by itself, except the loading animation, the home banner and
+  three disco balls.** The banner shows at most three events and changes every 5
+  seconds, by swipe, by mouse drag or by its dots. It waits while someone points
+  at it, drags it or uses the keyboard in it, and does not start by itself under
+  reduced motion.
   Use `home/Slideshow` rather than a second one. The balls on the home
   planner card, in the phone tab bar and on the 404 page turn slowly, once in 15
   seconds, and stand still under reduced motion. Every other ball is still. All
   of them are `ui/DiscoBall`; add `spinning` to make one turn.
   Sheets slide in for 200ms, and not at all under reduced motion.
+- **The loading animation plays at most once a day in each browser** (Arpan,
+  2026-12-29), never on a refresh. The logo writes itself from the C to the e in
+  0.9s, holds for 0.2s, and moves to its place in the header in 0.8s. The page
+  loads behind it, and a tap, a key or a scroll skips it. Under reduced motion
+  the finished logo shows briefly and fades. It is `layout/LogoIntro`, and the
+  writing is `public/logo-intro.svg`: a new logo needs a new drawing.
 - **Never an empty screen.** Say what is missing and offer the next step:
   *Nothing left tonight.* with *Show this week*.
 
