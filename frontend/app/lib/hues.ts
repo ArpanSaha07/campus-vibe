@@ -17,6 +17,13 @@ export function hueFor(key: string): Hue {
   return HUES[hash % HUES.length];
 }
 
+/**
+ * A colour by place in a grid, for tiles that should alternate. Moves on by one
+ * every eight, so a second row of eight does not repeat the one above it.
+ */
+export const hueAt = (index: number): Hue =>
+  HUES[(index + Math.floor(index / 8)) % HUES.length];
+
 const SMALL_WORDS = new Set(["the", "of", "and", "at", "for", "a", "an", "de", "la", "le"]);
 
 /** `Indian Students' Association` → `IS`, `Outing Club` → `OC`, `Improv` → `IM`. */

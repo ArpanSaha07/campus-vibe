@@ -2,6 +2,9 @@ import { useAuth } from "@/app/lib/auth-context";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import { isAdmin } from "@/app/lib/user";
 
+/** The list of settings on a phone; on desktop it goes on to the first of them. */
+export const SETTINGS_HOME = "/profile/settings";
+
 export interface AccountLink {
   label: string;
   href: string;
@@ -36,5 +39,6 @@ export function useAccountLinks(): AccountLink[] {
       : []),
     ...(user && isAdmin(user) ? [{ label: "Admin", href: "/admin" }] : []),
     { label: "My profile", href: "/profile" },
+    { label: "Settings", href: SETTINGS_HOME },
   ];
 }

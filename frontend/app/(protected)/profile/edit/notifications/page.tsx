@@ -1,24 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useEditableForm } from "@/app/hooks/useEditableForm";
-import {
-  getNotificationPreferences,
-  saveNotificationPreferences,
-} from "@/app/lib/profile";
+import { useEffect, useRef, useState } from "react";
+import { getNotificationPreferences, saveNotificationPreferences } from "@/app/lib/profile";
+import SettingsPanel from "@/app/components/profile/edit/SettingsPanel";
 import ToggleRow from "@/app/components/profile/edit/ToggleRow";
-import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
-import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { NotificationPreferences } from "@/app/types";
 
 /**
- * What CampusVibe is allowed to email you.
- *
- * Everything defaults on, which is the honest default for a service whose
- * whole point is telling you an event is happening — but every switch is
- * genuinely off-able, including the digest. There is deliberately no switch
- * here for sign-in codes: those are transactional,
- * you asked for each one, and a preference that could silence them would lock
+ * What CampusVibe is allowed to email you. Every switch can be turned off,
+ * including the digest. There is deliberately no switch for sign-in codes: you
+ * asked for each one, and a preference that could silence them would lock
  * people out of their own accounts.
  */
 const ROWS: { key: keyof NotificationPreferences; title: string; description: string }[] = [
@@ -45,41 +36,30 @@ const ROWS: { key: keyof NotificationPreferences; title: string; description: st
   {
     key: "productNews",
     title: "Product news",
-    description: "Occasional word about new features. Rare, we promise.",
+    description: "A few words about new features, now and then.",
   },
 ];
 
-/**
- * These defaults are only ever shown for the instant before the real ones
- * arrive, and they mirror the backend's -- V21's column defaults and the
- * entity's field initialisers. Kept in step so the form does not visibly flip a
- * switch on load.
- */
-const FALLBACK: NotificationPreferences = {
-  eventReminders: true,
-  clubAnnouncements: true,
-  weeklyDigest: true,
-  newFollowerEvents: true,
-  productNews: false,
-};
-
 export default function NotificationsPage() {
-  const { draft, setField, dirty, reinitialise } =
-    useEditableForm<NotificationPreferences>(FALLBACK);
-
   // Loaded here rather than through ProfileProvider: preferences are not
-  // profile content, and unlike the profile they are edited by exactly one
-  // screen, which owns all five switches. There is no slice to clobber.
-  const [loaded, setLoaded] = useState(false);
+  // profile content, and exactly one screen edits all five of them.
+  const [shown, setShown] = useState<NotificationPreferences | null>(null);
   const [failed, setFailed] = useState(false);
+  const [error, setError] = useState("");
+
+  // The endpoint takes all five at once, so two quick presses must reach it in
+  // order: each save waits for the one before, and sends the latest answer.
+  const wanted = useRef<NotificationPreferences | null>(null);
+  const stored = useRef<NotificationPreferences | null>(null);
+  const saving = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     getNotificationPreferences()
       .then((preferences) => {
         if (cancelled) return;
-        reinitialise(preferences);
-        setLoaded(true);
+        stored.current = wanted.current = preferences;
+        setShown(preferences);
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
@@ -87,52 +67,62 @@ export default function NotificationsPage() {
     return () => {
       cancelled = true;
     };
-  }, [reinitialise]);
+  }, []);
+
+  async function change(key: keyof NotificationPreferences, value: boolean) {
+    if (!wanted.current) return;
+    wanted.current = { ...wanted.current, [key]: value };
+    setShown(wanted.current);
+    setError("");
+    if (saving.current) return;
+
+    saving.current = true;
+    try {
+      while (wanted.current !== stored.current) {
+        const sent: NotificationPreferences = wanted.current;
+        await saveNotificationPreferences(sent);
+        stored.current = sent;
+      }
+    } catch {
+      // Back to what the server has, so a switch never shows what is not saved.
+      wanted.current = stored.current;
+      setShown(stored.current);
+      setError("That didn't save. Check your connection and try again.");
+    } finally {
+      saving.current = false;
+    }
+  }
 
   return (
-    <div>
-      <SectionTitle size="md">Email updates</SectionTitle>
-      <p className="mt-1 text-haze-200">
-        Choose what lands in your inbox. Sign-in codes are not
-        listed here — those only ever arrive because you asked for them.
-      </p>
-
-      {failed && (
-        <p className="mt-6 font-semibold text-neon-red">
-          Your preferences didn&apos;t load, so there is nothing safe to change here.
-          Refresh to try again.
+    <SettingsPanel
+      title="Email updates"
+      intro="Choose what lands in your inbox. Changes save as you make them. Sign-in codes always arrive when you ask for one."
+    >
+      {failed ? (
+        <p className="font-semibold text-neon-red">
+          Your preferences didn&apos;t load, so there is nothing safe to change here. Refresh to
+          try again.
+        </p>
+      ) : !shown ? (
+        <p className="text-haze-200">Loading your preferences…</p>
+      ) : (
+        <div className="divide-y divide-night-500">
+          {ROWS.map(({ key, title, description }) => (
+            <ToggleRow
+              key={key}
+              title={title}
+              description={description}
+              checked={shown[key]}
+              onChange={(value) => change(key, value)}
+            />
+          ))}
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="mt-4 font-semibold text-neon-red">
+          {error}
         </p>
       )}
-
-      {!failed && !loaded && (
-        <p className="mt-6 text-sm text-haze-200">Loading your preferences…</p>
-      )}
-
-      {loaded && (
-        <>
-          <div className="mt-6 divide-y divide-night-500">
-            {ROWS.map(({ key, title, description }) => (
-              <ToggleRow
-                key={key}
-                title={title}
-                description={description}
-                checked={draft[key]}
-                onChange={(value) => setField(key, value)}
-              />
-            ))}
-          </div>
-
-          <SaveChangesBar
-            dirty={dirty}
-            // reinitialise rather than commit: it adopts the server's answer
-            // as the new baseline in one step, so there is no moment where the
-            // form is clean but showing something the database disagrees with.
-            onSave={async () => {
-              reinitialise(await saveNotificationPreferences(draft));
-            }}
-          />
-        </>
-      )}
-    </div>
+    </SettingsPanel>
   );
 }

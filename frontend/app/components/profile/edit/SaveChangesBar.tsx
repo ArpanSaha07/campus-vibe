@@ -52,8 +52,8 @@ export default function SaveChangesBar({
   }
 
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-4 border-t border-night-500 pt-6">
-      <Button onClick={save} disabled={!dirty || state === "saving"}>
+    <div className="mt-7 flex flex-wrap items-center gap-4">
+      <Button onClick={save} disabled={!dirty || state === "saving"} className="max-lg:w-full">
         {state === "saving" ? "Saving…" : "Save changes"}
       </Button>
 

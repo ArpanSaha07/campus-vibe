@@ -4,18 +4,15 @@ import { useEffect } from "react";
 import { useEditableForm } from "@/app/hooks/useEditableForm";
 import { useProfile } from "@/app/lib/profile-context";
 import { emptyProfile } from "@/app/lib/profile";
+import { MAX_INTERESTS } from "@/app/lib/profile-options";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
 import SaveChangesBar from "@/app/components/profile/edit/SaveChangesBar";
 import ProfileSectionState from "@/app/components/profile/edit/ProfileSectionState";
-import SectionTitle from "@/app/components/ui/SectionTitle";
+import SettingsPanel from "@/app/components/profile/edit/SettingsPanel";
 
 /**
- * Its own section, not a field on Edit profile.
- *
- * The picker is a full screen of controls — two filters and a grid of seventy-six
- * pills — and folding it into the profile form would bury the name and bio
- * under it. It is also the one part of a profile people come back to change on
- * its own, which is why the Show interests toggle links straight here.
+ * Its own section, not a field on Edit profile: it is the one part of a profile
+ * people come back to change on its own, and it would bury the name and bio.
  */
 export default function InterestsPage() {
   const { profile, failed, save } = useProfile();
@@ -26,23 +23,16 @@ export default function InterestsPage() {
   }, [profile, reinitialise]);
 
   return (
-    <div>
-      <SectionTitle size="md">Interests</SectionTitle>
-      <p className="mt-1 text-haze-200">
-        Pick what you are into and share it on your profile.
-      </p>
-
+    <SettingsPanel title="Interests" intro={`Pick up to ${MAX_INTERESTS}. We use these to suggest clubs and events you'd like.`}>
       <ProfileSectionState profile={profile} failed={failed} />
 
       {profile && (
         <>
-          <div className="mt-8">
-            <InterestPicker
-              selected={draft.interests}
-              onChange={(interests) => setField("interests", interests)}
-            />
-          </div>
-
+          <InterestPicker
+            selected={draft.interests}
+            max={MAX_INTERESTS}
+            onChange={(interests) => setField("interests", interests)}
+          />
           <SaveChangesBar
             dirty={dirty}
             onSave={async () => {
@@ -52,6 +42,6 @@ export default function InterestsPage() {
           />
         </>
       )}
-    </div>
+    </SettingsPanel>
   );
 }

@@ -103,7 +103,7 @@ re-derived.
 logos and banners at their current size, not a media platform.
 
 **Not done.** Only clubs have it. Event banners and avatars still have no read
-path ([BUG-042](../bugs/bugs.md#bug-042)) — latent only because no UI uploads
+path ([BUG-042](../bugs/fixed_bugs.md#bug-042)) — latent only because no UI uploads
 them yet.
 
 ## Revisit when

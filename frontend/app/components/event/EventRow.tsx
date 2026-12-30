@@ -1,0 +1,54 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
+import { placeOf } from "@/app/lib/event-text";
+import type { EventInstance } from "@/app/types";
+
+/**
+ * An event as a row: photo, when, title, place, and buttons at the end. For a
+ * list of your own events, where the time matters more than the photo. The
+ * title's link covers the row; `actions` sit above it.
+ */
+export default function EventRow({
+  event,
+  when,
+  actions,
+  dimmed = false,
+}: {
+  event: EventInstance;
+  /** The time alone under a day's heading, the day as well anywhere else. */
+  when: string;
+  actions?: ReactNode;
+  /** For an event that is over. */
+  dimmed?: boolean;
+}) {
+  return (
+    <article className="relative flex items-center gap-3.5 rounded-card bg-night-800 p-2.5 transition-colors hover:bg-night-700 lg:gap-6 lg:p-3">
+      <div className="relative h-[92px] w-[92px] flex-none overflow-hidden rounded-control lg:h-[164px] lg:w-[264px]">
+        <Image
+          src={event.images[0] || FALLBACK_EVENT_IMAGE}
+          alt=""
+          fill
+          sizes="(max-width: 1023px) 92px, 264px"
+          className={`object-cover ${dimmed ? "opacity-60" : ""}`}
+        />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 lg:gap-1.5">
+        <p className="text-sm font-semibold text-neon-yellow lg:text-[17px]">{when}</p>
+        <h3 className="font-display text-base leading-tight font-bold lg:text-[26px]">
+          <Link
+            href={`/events/${event.eventId}`}
+            className="after:absolute after:inset-0 after:content-['']"
+          >
+            <span className="line-clamp-2 break-words">{event.title}</span>
+          </Link>
+        </h3>
+        <p className="truncate text-sm text-haze-200 lg:text-[17px]">
+          {[placeOf(event).place, event.price].filter(Boolean).join(", ")}
+        </p>
+      </div>
+      {actions && <div className="relative z-10 flex flex-none gap-2 lg:pr-3">{actions}</div>}
+    </article>
+  );
+}

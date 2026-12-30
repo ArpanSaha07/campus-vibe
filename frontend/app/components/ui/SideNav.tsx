@@ -61,11 +61,14 @@ export default function SideNav({
                 aria-current={active ? "page" : undefined}
                 className={`${sideNavItemClasses} ${
                   active
-                    ? "bg-neon-yellow text-night-900"
+                    ? "bg-neon-yellow text-night-900 lg:bg-night-600 lg:text-white"
                     : "bg-night-700 text-white hover:bg-night-600 lg:bg-transparent lg:hover:bg-night-700"
                 }`}
               >
-                <Icon className="h-5 w-5 flex-none" aria-hidden="true" />
+                <Icon
+                  className={`h-5 w-5 flex-none ${active ? "lg:text-neon-yellow" : ""}`}
+                  aria-hidden="true"
+                />
                 {name}
               </Link>
             </li>

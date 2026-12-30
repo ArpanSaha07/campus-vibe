@@ -187,6 +187,7 @@
       "covers": "Profile content and email preferences: the user_profiles / user_interests / user_notification_preferences tables, the full-replace PUT, the slug-keyed interest catalogue (now the taxonomy package), and the shared profile load the editor depends on",
       "paths": [
         "backend/src/main/java/com/campusvibe/user/profile/",
+        "backend/src/main/java/com/campusvibe/user/AccountClosureService.java",
         "backend/src/main/java/com/campusvibe/taxonomy/",
         "frontend/app/(protected)/profile/",
         "frontend/app/components/profile/",

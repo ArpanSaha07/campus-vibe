@@ -66,8 +66,8 @@ implemented, and the reference does not say so.
 - **Reading is done by streaming through the API, for clubs and events.**
   `GET /api/v1/clubs/{id}/logo`, `/clubs/{id}/images/{index}` and, since
   2026-09-12, `/events/{id}/images/{index}`. All three hand the key to
-  **`s3/StoredImageResponses`**, the one place the response is built. **Profile
-  avatars still have no read path** ([BUG-042](../../../docs/bugs/bugs.md#bug-042)).
+  **`s3/StoredImageResponses`**, the one place the response is built. **There
+  will be no profile avatars** (Arpan, 2026-12-29; [BUG-042](../../../docs/bugs/fixed_bugs.md#bug-042)).
 - **Images are addressed by index, never by key.** An endpoint that took a key
   from the caller would fetch any object in the bucket it was pointed at. The
   index is resolved against that club's or event's own list. A stored value that

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { chipClasses } from "@/app/components/ui/FilterChip";
-import { inputClasses } from "@/app/components/ui/FormField";
+import { iconInputClasses } from "@/app/components/ui/FormField";
 import Button from "@/app/components/ui/Button";
 
 const MAX_SUBJECTS = 12;
@@ -47,7 +47,11 @@ export default function SubjectPicker({
         Subjects
       </label>
 
-      <div className="mt-2 flex gap-2">
+      <div className="relative mt-2 flex gap-2">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-haze-200"
+          aria-hidden="true"
+        />
         <input
           id="subject-input"
           type="text"
@@ -60,21 +64,26 @@ export default function SubjectPicker({
             event.preventDefault();
             add();
           }}
-          placeholder={full ? "That is plenty of subjects" : "e.g. Organic Chemistry"}
-          className={inputClasses}
+          placeholder={full ? "That is plenty of subjects" : "Type a subject, like Biology"}
+          aria-describedby="subject-hint"
+          className={iconInputClasses}
         />
-        <Button tone="ghost" onClick={add} disabled={!canAdd}>
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          Add
-        </Button>
+        {/* Only once there is something to add; Enter does the same. */}
+        {trimmed && (
+          <Button tone="ghost" onClick={add} disabled={!canAdd}>
+            Add
+          </Button>
+        )}
       </div>
 
-      <p className="mt-1.5 text-sm text-haze-200">
-        {duplicate
-          ? "You have already added that one."
-          : full
-            ? `${MAX_SUBJECTS} is the limit — remove one to add another.`
-            : "Press Enter or Add after each subject."}
+      <p id="subject-hint" aria-live="polite" className="text-sm text-haze-200">
+        {(duplicate || full) && (
+          <span className="mt-1.5 block">
+            {duplicate
+              ? "You have already added that one."
+              : `${MAX_SUBJECTS} is the limit. Remove one to add another.`}
+          </span>
+        )}
       </p>
 
       {subjects.length > 0 && (

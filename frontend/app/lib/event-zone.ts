@@ -65,6 +65,15 @@ export function eventDaysBetween(from: Date, to: Date): number {
   );
 }
 
+/**
+ * The event-zone calendar day of `date`, as midnight in the browser's zone, so
+ * it can be compared with a day picked in a calendar.
+ */
+export function eventCalendarDay(date: Date): Date {
+  const w = wallClock(date);
+  return new Date(w.year, w.month - 1, w.day);
+}
+
 /** `Fri, Sep 18 – Sun, Sep 20`, or one date when both fall on the same day. */
 export const formatEventDateRange = (start: Date, end: Date) => dateShort.formatRange(start, end);
 

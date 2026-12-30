@@ -33,14 +33,8 @@ public class UserProfileService {
 	/** Matches MAX_SUBJECTS in app/components/profile/edit/SubjectPicker.tsx. */
 	private static final int MAX_SUBJECTS = 12;
 
-	/**
-	 * No cap on a person's own interests, unlike a club's eight.
-	 *
-	 * <p>A club tagged with everything matches every student and degrades
-	 * recommendations for all of them. A student interested in everything only
-	 * gets a busier feed, which is their business.
-	 */
-	private static final int MAX_INTERESTS = 76;
+	/** Matches MAX_INTERESTS in lib/profile-options.ts. */
+	private static final int MAX_INTERESTS = 20;
 
 	private final UserProfileRepository profileRepository;
 	private final UserRepository userRepository;
@@ -92,11 +86,22 @@ public class UserProfileService {
 		profile.replaceSubjects(cleanSubjects(request.subjects()));
 		profile.replaceInterestSlugs(
 				taxonomyService.requireKnownInterests(
-						request.interests(), MAX_INTERESTS, "interest"));
+						request.interests(), interestCap(profile, request.interests()), "interest"));
 
 		// Explicit save because the profile may be new; for an existing one this
 		// is the same dirty-checked flush it would have got anyway.
 		return mapper.apply(profileRepository.save(profile));
+	}
+
+	/**
+	 * The limit was 76 until 2026-12-29, and every section of the editor saves
+	 * the whole profile. Someone who picked more back then keeps them, or their
+	 * bio could not be saved either; they can remove interests but not add any.
+	 */
+	private static int interestCap(UserProfile profile, List<String> submitted) {
+		Set<String> stored = profile.getInterestSlugs();
+		boolean addsNone = submitted != null && stored.containsAll(submitted);
+		return addsNone ? Math.max(MAX_INTERESTS, stored.size()) : MAX_INTERESTS;
 	}
 
 	/**

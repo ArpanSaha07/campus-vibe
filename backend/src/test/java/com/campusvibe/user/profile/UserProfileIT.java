@@ -207,6 +207,43 @@ class UserProfileIT extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void aStudentCanPickTwentyInterestsAndNoMore() throws Exception {
+		User uma = someone("Uma", "uma@campus.com");
+		List<String> slugs = catalogue(21);
+
+		Map<String, Object> profile = body();
+		profile.put("interests", slugs.subList(0, 20));
+		save(uma, profile, 200);
+
+		profile.put("interests", slugs);
+		save(uma, profile, 400);
+	}
+
+	@Test
+	void someoneWhoPickedMoreBeforeTheLimitCanStillSaveTheRestOfTheirProfile() throws Exception {
+		User uma = someone("Uma", "uma@campus.com");
+		List<String> slugs = catalogue(26);
+		save(uma, body(), 200);
+		slugs.subList(0, 25).forEach(slug -> jdbcTemplate.update(
+				"INSERT INTO user_interests (user_id, interest_slug) VALUES (?, ?)",
+				uma.getId(), slug));
+
+		Map<String, Object> profile = body();
+		profile.put("bio", "Still here");
+		profile.put("interests", slugs.subList(0, 25));
+		save(uma, profile, 200);
+
+		// Swapping one for another adds one, and they are over the limit.
+		profile.put("interests", slugs.subList(1, 26));
+		save(uma, profile, 400);
+	}
+
+	private List<String> catalogue(int count) {
+		return jdbcTemplate.queryForList(
+				"SELECT slug FROM interest_catalogue ORDER BY sort_order LIMIT ?", String.class, count);
+	}
+
+	@Test
 	void aBlankBioIsStoredAsNothingRatherThanAnEmptyString() throws Exception {
 		User uma = someone("Uma", "uma@campus.com");
 

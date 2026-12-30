@@ -10,6 +10,10 @@ by merging, not before.
 look on every page, declared once. The pages out of scope below keep their
 layout and behaviour but no longer their old colours, fonts and buttons.
 
+**Changed 2026-12-29.** My events, the profile and Settings are in scope: Arpan
+asked for them once drawn. What they need from the backend is in
+[its own list](../TODO/todo-profile-settings-backend.md).
+
 ## Goal
 
 The pages designed in direction C, *Dance Floor*, are live in the frontend and
@@ -19,7 +23,7 @@ notifications, Invite friends and the sign up prompt, on desktop and phone.
 ## Out of scope
 
 - Pages with no design C version: the events list and search results, the club
-  page, about and legal pages, my events, my clubs, profile, dashboards, admin,
+  page, about and legal pages, my clubs, dashboards, admin,
   and every create or edit form. They keep their layout, in the new look.
 - Backend code, contracts and migrations.
 - Data the API does not have. See *Waiting on the backend*.

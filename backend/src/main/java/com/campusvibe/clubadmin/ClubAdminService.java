@@ -274,6 +274,16 @@ public class ClubAdminService {
         return toDto(saved);
     }
 
+    /** An administrator stepping down. The same act as being removed, by themselves. */
+    @Transactional
+    public void leave(String clubId, User user) {
+        ClubAdminAssignment assignment = assignmentRepository
+                .findByClubIdAndUserIdAndStatus(clubId, user.getId(), AssignmentStatus.ACTIVE)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "You are not an administrator of club [%s]".formatted(clubId)));
+        revoke(clubId, assignment.getId(), user);
+    }
+
     /**
      * Removes an administrator, or cancels an invitation nobody has accepted.
      * Both are the same act on the same row, which is why there is one method
@@ -357,6 +367,14 @@ public class ClubAdminService {
                 has gone. If you think this was a mistake, speak to the club's
                 owner.
                 """.formatted(club.getName()));
+
+        if (assignment.getUser().getId().equals(actor.getId())) {
+            notifyClubInbox(club,
+                    "An administrator left %s".formatted(club.getName()),
+                    "%s (%s) is no longer an administrator of %s on CampusVibe. They chose to leave.\n"
+                            .formatted(actor.getName(), address, club.getName()));
+            return;
+        }
 
         notifyClubInbox(club,
                 "An administrator was removed from %s".formatted(club.getName()),

@@ -75,7 +75,9 @@ a club's `official_email`, which had been unwritable since the column landed.
 - **`club_audit_logs` is append-only, enforced by a trigger.** `UPDATE` and
   `DELETE` raise an exception (§22). Tests reset it with `TRUNCATE`, which
   fires statement-level triggers only — that is the intended and only escape
-  hatch, and nothing in the application issues it. The table has no foreign
+  hatch, and nothing in the application issues it. **One exception since V50:**
+  closing an account replaces the person's name in the entries and changes
+  nothing else ([ADR-035](../decisions/ADR-035-closing-an-account-deletes-the-person.md)). The table has no foreign
   keys, so the history outlives the club and the accounts it names.
 - **The ordering inside `ClubOwnershipService.accept` is deliberate.** The old
   owner is demoted *and flushed* before the new one is promoted, because

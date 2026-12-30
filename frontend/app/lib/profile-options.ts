@@ -7,15 +7,25 @@
  * later. When that happens this file becomes the adapter, not every form.
  */
 
-/** Degree types, broadest population first. */
+/** The most interests one person may pick. Matches UserProfileService.MAX_INTERESTS. */
+export const MAX_INTERESTS = 20;
+
+/**
+ * Degree types, broadest population first. `value` is what is stored, so it must
+ * never change; `label` is what people read, and may.
+ */
 export const DEGREES = [
-  "Bachelor's",
-  "Master's",
-  "PhD",
-  "Visiting student",
-  "Continuing studies",
-  "Other",
+  { value: "Bachelor's", label: "Bachelor's degree" },
+  { value: "Master's", label: "Master's degree" },
+  { value: "PhD", label: "PhD" },
+  { value: "Visiting student", label: "Visiting student" },
+  { value: "Continuing studies", label: "Continuing studies" },
+  { value: "Other", label: "Other" },
 ] as const;
+
+/** Falls back to the stored text, for a degree this list no longer offers. */
+export const degreeLabel = (value: string | null): string | null =>
+  DEGREES.find((degree) => degree.value === value)?.label ?? value;
 
 /**
  * McGill's faculties and schools.
@@ -42,6 +52,15 @@ export const MCGILL_FACULTIES = [
   "Faculty of Science",
   "School of Continuing Studies",
 ] as const;
+
+/** A select's options, keeping a stored value the list no longer offers. */
+export function withStored(
+  options: readonly { value: string; label: string }[],
+  stored: string | null,
+): readonly { value: string; label: string }[] {
+  const known = !stored || options.some((option) => option.value === stored);
+  return known ? options : [...options, { value: stored, label: stored }];
+}
 
 /*
  * The interest catalogue used to live here, as INTEREST_CATEGORIES and

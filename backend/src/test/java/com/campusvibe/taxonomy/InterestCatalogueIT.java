@@ -74,10 +74,10 @@ class InterestCatalogueIT extends AbstractIntegrationTest {
 		// between tests would leave every later interest write failing its
 		// foreign key for no reason anyone could see.
 		//
-		// 104 = the 76 of V20, plus V26's twelve groups, plus the sixteen V27
+		// 107 = the 76 of V20, plus V26's twelve groups, plus the sixteen V27
 		// added to cover topics the event vocabulary needed and the catalogue
-		// could not express.
+		// could not express, plus V48's three.
 		mockMvc.perform(get(PATH))
-				.andExpect(jsonPath("$", hasSize(104)));
+				.andExpect(jsonPath("$", hasSize(107)));
 	}
 }

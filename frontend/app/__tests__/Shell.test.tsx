@@ -107,7 +107,7 @@ describe("AccountMenu", () => {
     menu.getAllByRole("link").map((link) => link.textContent).filter((t) => !/About|Terms|Privacy/.test(t ?? ""));
 
   it("keeps a student's menu to what every student has", async () => {
-    expect(labels(await open())).toEqual(["My events", "My clubs", "My profile"]);
+    expect(labels(await open())).toEqual(["My events", "My clubs", "My profile", "Settings"]);
   });
 
   it("adds club, invitation and admin links only for those who have them", async () => {
@@ -121,6 +121,7 @@ describe("AccountMenu", () => {
       "Create event",
       "Admin",
       "My profile",
+      "Settings",
     ]);
   });
 

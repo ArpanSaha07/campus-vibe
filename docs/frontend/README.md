@@ -21,6 +21,6 @@ Every page uses the same set since 2026-12-29
 | The check that nothing else creeps in | [`design-system.test.ts`](../../frontend/app/__tests__/design-system.test.ts) |
 
 Home, the event page, all clubs, the planner, notifications, sign up, terms,
-privacy and the 404 page were drawn in design C. Every other page has the same look but keeps the layout it
-had, until it is drawn too: events list and search, club page, my events, my
-clubs, profile, dashboards, admin, every form and about.
+privacy, the 404 page, my events, the profile and Settings were drawn in design C. Every other page has the same look but keeps the layout it
+had, until it is drawn too: events list and search, club page, my
+clubs, dashboards, admin, every form and about.

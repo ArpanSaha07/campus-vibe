@@ -23,7 +23,7 @@ const ORDER: EventTab[] = ["upcoming", "going", "saved", "past"];
  * component never renders an event, so taking `EventInstance[]` would have it
  * ask for data it throws away — and, more to the point, an array cannot say
  * "still loading": `[]` and a fetch in flight look identical, and the pill has
- * to show `…` for one and `0` for the other. A count of `null` says loading.
+ * to show `…` for one and no number for the other. A count of `null` says loading.
  *
  * Each count is three-valued, which is also how a page picks its tabs:
  *   - a number — show this pill, with that many
@@ -67,12 +67,13 @@ export default function ClubEventTabButton({
           role="tab"
           aria-selected={value === tab}
           onClick={() => onChange(tab)}
-          className={chipClasses(value === tab)}
+          className={`${chipClasses(value === tab)} max-[359px]:px-3.5`}
         >
           {LABELS[tab]}
           {/* Only null reaches the fallback — undefined counts were filtered
-              out above, so a missing tab is absent rather than showing "…". */}
-          <span className="ml-2 opacity-80">{counts[tab] ?? "…"}</span>
+              out above, so a missing tab is absent rather than showing "…".
+              An empty tab says so when it is opened, not with a 0. */}
+          {counts[tab] !== 0 && <span className="ml-1.5">{counts[tab] ?? "…"}</span>}
         </button>
       ))}
     </div>

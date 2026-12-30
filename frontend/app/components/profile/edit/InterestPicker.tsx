@@ -3,52 +3,40 @@
 import { useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
-import { inputClasses, selectClasses } from "@/app/components/ui/FormField";
+import { hueAt, LIT } from "@/app/lib/hues";
+import FilterChip, { ChipRow } from "@/app/components/ui/FilterChip";
+import { iconInputClasses } from "@/app/components/ui/FormField";
 import SectionTitle from "@/app/components/ui/SectionTitle";
-import { chipClasses } from "@/app/components/ui/FilterChip";
 
 /**
- * Pick interests from a fixed catalogue: chosen ones on top, the rest below,
- * narrowed by a category dropdown and a search box.
+ * Pick interests from a fixed catalogue: the chosen ones as lit tiles, and
+ * under them one category at a time to add from.
  *
- * <strong>Chosen interests leave the picker.</strong> A selected pill appears
- * only in the top group, never greyed out among the choices, so the lower grid
- * is always a list of things you can still add. The alternative — one grid with
- * the selected ones highlighted — makes the same pill mean add here and remove
- * there depending on its colour.
+ * <strong>Chosen interests leave the lower list</strong>, so a chip there is
+ * always something you can still add and a tile always something you can take
+ * away.
  *
- * The two filters compose rather than override: choose a category and then type
- * to search within it. Search matches anywhere in the name, not just the start,
- * because someone after `board games` should find it by typing `games`.
+ * Typing searches every category, because someone after `chess` does not know
+ * which one we filed it under. It matches anywhere in the name, so `games`
+ * finds `Board games`.
  *
  * <strong>`selected` holds catalogue slugs, not labels.</strong> The label is
- * what gets revised — the list has had no product review — and keying on it
- * would move everybody's choices every time a word changed. Everything visible
- * here is looked up from the fetched catalogue.
+ * what gets revised, and keying on it would move everybody's choices every time
+ * a word changed. Everything visible here is looked up from the fetched
+ * catalogue.
  */
 export default function InterestPicker({
   selected,
   onChange,
-  title = "Your interests",
-  description = "We'll use these to suggest clubs and events worth your time.",
+  title,
+  description,
   max,
-  capChoices = false,
 }: {
   selected: string[];
   onChange: (interests: string[]) => void;
-  /** Overridden where this is not a profile — a club picks topics, not hobbies. */
+  /** A heading of its own, where the picker is one question in a longer form. */
   title?: string;
   description?: string;
-  /**
-   * Scroll the unchosen grid inside a fixed height instead of letting it run.
-   *
-   * Off by default, which is right on the settings page: that section is the
-   * whole screen, so ninety pills are the content. On the create-club form the
-   * same grid was more than half the page, and it buried the fields below it —
-   * the picker is one question there, not the point of the page. The chosen
-   * pills above are never capped either way; those are the answer.
-   */
-  capChoices?: boolean;
   /**
    * Optional ceiling. A profile has none: somebody interested in everything
    * only gets a busier feed, which is their business. A club has one, because a
@@ -58,118 +46,109 @@ export default function InterestPicker({
   max?: number;
 }) {
   const { interests, failed } = useInterestCatalogue();
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   const bySlug = useMemo(
     () => new Map((interests ?? []).map((interest) => [interest.slug, interest])),
     [interests],
   );
-
-  // The groups are the rows with no parent -- V26 promoted them from a text
-  // column so that an event can be tagged with one. Here they are only ever
-  // headings and filter options.
+  // The groups are the rows with no parent. Here they are only ever headings.
   const groups = useMemo(
     () => (interests ?? []).filter((interest) => interest.parentSlug === null),
     [interests],
   );
 
+  const needle = query.trim().toLowerCase();
+  const openCategory = category ?? groups[0]?.slug;
   const atLimit = max !== undefined && selected.length >= max;
 
-  const available = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const chosen = new Set(selected);
-    return (interests ?? [])
-      // A profile states specific interests, so only leaves are offered here.
-      // An event picker would drop this line: tagging a jam night `music` is
-      // exactly right, where claiming `music` as your whole personality is not.
-      .filter((interest) => interest.parentSlug !== null)
-      .filter((interest) => !chosen.has(interest.slug))
-      .filter((interest) => !category || interest.parentSlug === category)
-      .filter((interest) => !needle || interest.label.toLowerCase().includes(needle));
-  }, [interests, category, query, selected]);
+  const available = (interests ?? []).filter(
+    (interest) =>
+      interest.parentSlug !== null &&
+      !selected.includes(interest.slug) &&
+      (needle ? interest.label.toLowerCase().includes(needle) : interest.parentSlug === openCategory),
+  );
 
   return (
     <div>
-      <SectionTitle size="md">{title}</SectionTitle>
-      <p className="mt-1 text-sm text-haze-200">{description}</p>
+      {title && <SectionTitle size="md">{title}</SectionTitle>}
+      {description && <p className="mt-1 text-haze-200">{description}</p>}
 
-      {atLimit && (
-        <p className="mt-3 text-sm font-semibold text-haze-200">
-          That&apos;s {max} — the most you can pick. Remove one to swap it out.
-        </p>
-      )}
+      <p aria-live="polite" className={`font-semibold ${title ? "mt-4" : ""}`}>
+        {selected.length > 0 ? `You picked ${selected.length}` : "Nothing picked yet"}
+        {atLimit && (
+          <span className="font-normal text-haze-200">
+            , which is the most you can. Remove one to swap it out.
+          </span>
+        )}
+      </p>
 
-      {selected.length > 0 ? (
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {selected.map((slug) => (
-            <li key={slug}>
-              <button
-                type="button"
-                onClick={() => onChange(selected.filter((value) => value !== slug))}
-                aria-label={`Remove ${bySlug.get(slug)?.label ?? slug}`}
-                className={`${chipClasses(true)} inline-flex items-center gap-1.5`}
-              >
-                {/* Falls back to the slug for an interest that has been retired
-                    from the catalogue since it was picked. Showing it is what
-                    lets someone take it off; hiding it would leave a choice
-                    they can neither see nor remove. */}
-                {bySlug.get(slug)?.label ?? slug}
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
+      {selected.length > 0 && (
+        <ul className="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-1.5">
+          {selected.map((slug, index) => {
+            // Falls back to the slug for an interest retired from the catalogue
+            // since it was picked: hiding it would leave a choice they can
+            // neither see nor remove.
+            const label = bySlug.get(slug)?.label ?? slug;
+            return (
+              <li key={slug}>
+                <button
+                  type="button"
+                  onClick={() => onChange(selected.filter((value) => value !== slug))}
+                  aria-label={`Remove ${label}`}
+                  className={`relative flex h-full min-h-[78px] w-full cursor-pointer items-end rounded-control px-3 pt-8 pb-2.5 text-left text-night-900 transition-[filter] hover:brightness-110 lg:min-h-24 ${LIT[hueAt(index)]}`}
+                >
+                  <X className="absolute top-2.5 right-2.5 h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+                  <span
+                    lang="en"
+                    className="font-display min-w-0 text-[13px] min-[360px]:text-[15px] leading-tight font-bold break-words hyphens-auto"
+                  >
+                    {label}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
-      ) : (
-        <p className="mt-4 text-sm text-haze-200">Nothing picked yet. Choose a few below.</p>
       )}
 
-      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <label className="sr-only" htmlFor="interest-category">
-          Browse by category
-        </label>
-        <select
-          id="interest-category"
-          value={category}
-          onChange={(event) => setCategory(event.target.value)}
-          className={`${selectClasses} sm:w-64`}
-        >
-          <option value="">Browse by category</option>
-          {groups.map((group) => (
-            <option key={group.slug} value={group.slug}>
-              {group.label}
-            </option>
-          ))}
-        </select>
-
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-haze-200"
-            aria-hidden="true"
-          />
-          <label className="sr-only" htmlFor="interest-search">
-            Search for an interest
-          </label>
-          <input
-            id="interest-search"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search for an interest"
-            className={`${inputClasses} pl-11`}
-          />
-        </div>
+      <label htmlFor="interest-search" className="mt-7 block font-semibold">
+        Add more
+      </label>
+      <div className="relative mt-2">
+        <Search
+          className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-haze-200"
+          aria-hidden="true"
+        />
+        <input
+          id="interest-search"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search interests, like climbing"
+          className={iconInputClasses}
+        />
       </div>
 
+      {groups.length > 0 && !needle && (
+        <div className="mt-3">
+          <ChipRow label="Kinds of interests">
+            {groups.map((group) => (
+              <FilterChip
+                key={group.slug}
+                selected={group.slug === openCategory}
+                onClick={() => setCategory(group.slug)}
+              >
+                {group.label}
+              </FilterChip>
+            ))}
+          </ChipRow>
+        </div>
+      )}
+
       {available.length > 0 ? (
-        <ul
-          className={`mt-4 flex flex-wrap gap-2 ${
-            // No tabIndex on the scroller: every child is a button, so a
-            // keyboard user already scrolls it by tabbing through it. Adding
-            // one would put an announced, unlabelled stop in front of them.
-            capChoices ? "scroll-fade max-h-64 overflow-y-auto pb-6 pr-1" : ""
-          }`}
-        >
+        <ul aria-label="Interests to add" className="mt-3 flex flex-wrap gap-2">
           {available.map((interest) => (
             <li key={interest.slug}>
               <button
@@ -177,29 +156,27 @@ export default function InterestPicker({
                 disabled={atLimit}
                 onClick={() => onChange([...selected, interest.slug])}
                 aria-label={`Add ${interest.label}`}
-                className={`${chipClasses(false)} inline-flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-night-700`}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-control bg-night-600 px-4 text-left text-base font-semibold hover:bg-night-500 disabled:cursor-not-allowed disabled:opacity-40"
               >
+                <Plus className="h-5 w-5 flex-none" aria-hidden="true" />
                 {interest.label}
-                <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
             </li>
           ))}
         </ul>
       ) : (
-        /* Four ways to reach an empty grid, and they need different answers:
-           the catalogue is still loading, it failed to load, nothing matched
-           what you typed, or you have already added the lot. */
-        <p className="mt-4 text-sm text-haze-200">
+        /* Four ways to have nothing to add, and they need different answers. */
+        <p className="mt-4 text-haze-200">
           {failed ? (
             <span className="font-semibold text-neon-red">
               The interest list didn&apos;t load. Refresh to try again.
             </span>
           ) : interests === null ? (
-            <span>Loading interests…</span>
-          ) : query.trim() || category ? (
-            "Nothing matches that. Try another word or category."
+            "Loading interests…"
+          ) : needle ? (
+            "Nothing matches that. Try another word."
           ) : (
-            "You have added every interest we have. Impressive."
+            "You have added everything here."
           )}
         </p>
       )}

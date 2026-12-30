@@ -211,6 +211,14 @@ public class ClubAdminController {
         return clubAdminService.listManagedClubs(user.getId());
     }
 
+    /** The caller stops being an administrator of one club. Refused for its owner. */
+    @DeleteMapping("/api/v1/users/me/managed-clubs/{clubId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void leaveClub(@PathVariable String clubId, Authentication authentication) {
+        User user = (User) authentication.getPrincipal();
+        clubAdminService.leave(clubId, user);
+    }
+
     /**
      * Invitations waiting on the signed-in user, matched by account and by
      * address — an invitation sent before they signed up knows only the latter.

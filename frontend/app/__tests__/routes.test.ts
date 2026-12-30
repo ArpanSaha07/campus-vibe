@@ -12,6 +12,9 @@ describe("which bars a page shows on a phone", () => {
     ["/terms-of-service", true, false],
     ["/privacy-policy", true, false],
     ["/planner/c-1", true, false],
+    ["/my-events", true, false],
+    ["/profile", true, false],
+    ["/profile/edit/interests", true, false],
     ["/clubs/chess-club", false, false],
   ])("%s", (path, header, tabs) => {
     expect(hidesPhoneHeader(path)).toBe(header);
