@@ -86,9 +86,7 @@ export default function SiteHeader() {
             href="/planner"
             aria-current={onPlanner ? "page" : undefined}
             className={`relative flex h-[46px] items-center gap-2 rounded-full border-2 border-neon-lavender px-5 text-base font-semibold whitespace-nowrap ${
-              onPlanner
-                ? "bg-neon-lavender text-night-900"
-                : "text-white hover:bg-night-600 motion-safe:border-neon-lavender/50"
+              onPlanner ? "bg-neon-lavender text-night-900" : "text-white hover:bg-night-600"
             }`}
           >
             {!onPlanner && pillGlow}
