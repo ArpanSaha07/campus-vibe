@@ -13,7 +13,7 @@ own dashboard, and it stays gone.
 ## Out of scope
 
 - An owner deleting their own club, and archiving or undoing
-- Emails to the owner, the followers or people going to an event
+- Emails to the followers or people going to an event
 - Deleting the stored pictures of a single deleted event
 
 ## Decisions taken
@@ -22,9 +22,12 @@ own dashboard, and it stays gone.
 - What goes, stays and stops: proposed in
   [ADR-036](../decisions/ADR-036-a-platform-admin-deletes-a-club-for-good.md)
 
+- The owner and admins are emailed after the delete: Arpan, 2026-12-30. Not
+  people only invited, or who left
+
 ## Files changed
 
-`ClubDeletionService`, `ClubController`, the activity log's page query,
+`ClubDeletionService`, `ClubDeletionMailer`, `ClubController`, the activity log's page query,
 `AccountClosureService`, the Instagram account queries, `V52`;
 `admin/DeleteClub`, `admin/AdminClubs`, `/admin` and `/manage/{clubId}`.
 

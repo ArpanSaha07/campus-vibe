@@ -1,7 +1,10 @@
 package com.campusvibe.club;
 
 import com.campusvibe.AbstractIntegrationTest;
+import com.campusvibe.auth.RecordingMailSender;
 import com.campusvibe.clubadmin.AssignmentStatus;
+import com.campusvibe.clubadmin.ClubAdminAssignment;
+import com.campusvibe.clubadmin.ClubRole;
 import com.campusvibe.event.Event;
 import com.campusvibe.exception.RequestValidationException;
 import com.campusvibe.exception.ResourceNotFoundException;
@@ -12,6 +15,8 @@ import com.campusvibe.instagram.InstagramSource;
 import com.campusvibe.instagram.InstagramSourceRepository;
 import com.campusvibe.instagram.InstagramStory;
 import com.campusvibe.instagram.InstagramStoryRepository;
+import com.campusvibe.mail.MailSender;
+import com.campusvibe.mail.OutgoingMail;
 import com.campusvibe.s3.MediaBucket;
 import com.campusvibe.s3.S3Service;
 import com.campusvibe.user.RoleName;
@@ -20,6 +25,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.data.domain.Limit;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -41,7 +50,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** A platform admin deleting a club (ADR-036): who may, what goes, what stays gone. */
+@Import(ClubDeletionIT.RecordingMail.class)
 class ClubDeletionIT extends AbstractIntegrationTest {
+
+    @TestConfiguration
+    static class RecordingMail {
+        @Bean
+        @Primary
+        MailSender recordingMailSender() {
+            return new RecordingMailSender();
+        }
+    }
+
+    @Autowired private MailSender mailSender;
 
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
     private static final String CHESS = "/api/v1/clubs/chess";
@@ -58,6 +79,7 @@ class ClubDeletionIT extends AbstractIntegrationTest {
 
     @BeforeEach
     void seed() {
+        ((RecordingMailSender) mailSender).clear();
         admin = createUser("Ada", "ada@campus.com", RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
         chess = createClub("chess", "Chess Club");
     }
@@ -150,6 +172,44 @@ class ClubDeletionIT extends AbstractIntegrationTest {
                     .isInstanceOf(ResourceNotFoundException.class);
         }
         assertThat(s3Service.getObject(mediaBucket.name(), otherPoster)).isEqualTo(PNG);
+    }
+
+    // --- who is told ---------------------------------------------------------
+
+    @Test
+    void theOwnerAndAdminsAreEmailedAndNobodyElse() throws Exception {
+        makeClubOwner(chess, someone("Omar", "omar@campus.com"));
+        makeClubAdmin(chess, someone("Uma", "uma@campus.com"));
+        ClubAdminAssignment left = makeClubAdmin(chess, someone("Lea", "lea@campus.com"));
+        left.setStatus(AssignmentStatus.REVOKED);
+        clubAdminAssignmentRepository.save(left);
+        ClubAdminAssignment invited = new ClubAdminAssignment();
+        invited.setClub(chess);
+        invited.setInvitedEmail("invited@campus.com");
+        invited.setRole(ClubRole.CLUB_ADMIN);
+        clubAdminAssignmentRepository.save(invited);
+        makeClubOwner(createClub("improv", "Improv"), someone("Ines", "ines@campus.com"));
+        event(chess, "Blitz night");
+        event(chess, "Openings");
+
+        deleteChess(someone("Sam", "sam@campus.com")).andExpect(status().isForbidden());
+        assertThat(((RecordingMailSender) mailSender).delivered()).isEmpty();
+        deleteChess(admin).andExpect(status().isNoContent());
+
+        List<OutgoingMail> mail = ((RecordingMailSender) mailSender).delivered();
+        assertThat(mail).extracting(OutgoingMail::to)
+                .containsExactlyInAnyOrder("omar@campus.com", "uma@campus.com");
+        assertThat(mail.getFirst().subject()).isEqualTo("Chess Club was deleted from CampusVibe");
+        assertThat(mail.getFirst().text()).contains("Its page and its 2 events are gone");
+    }
+
+    @Test
+    void aMailServerThatIsDownDoesNotStopTheDelete() throws Exception {
+        makeClubOwner(chess, someone("Omar", "omar@campus.com"));
+        ((RecordingMailSender) mailSender).failDeliveries(true);
+
+        deleteChess(admin).andExpect(status().isNoContent());
+        assertThat(clubRepository.existsById("chess")).isFalse();
     }
 
     // --- the activity log ----------------------------------------------------

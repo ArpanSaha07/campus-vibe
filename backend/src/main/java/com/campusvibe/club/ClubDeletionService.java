@@ -36,12 +36,16 @@ public class ClubDeletionService {
     }
 
     /**
-     * @return the stored objects the club and its events owned, for the caller
-     *         to delete once this has committed: deleting them inside the
-     *         transaction would leave a club without pictures if it rolled back
+     * What is left to do once the delete has committed.
+     *
+     * @param media stored objects of the club and its events. Deleted inside the
+     *              transaction, a rollback would leave a club without pictures
+     * @param team  addresses of the owner and admins, to be told
      */
+    public record DeletedClub(String name, int events, List<String> media, List<String> team) {}
+
     @Transactional
-    public List<String> delete(String clubId, User admin) {
+    public DeletedClub delete(String clubId, User admin) {
         // Locked first, so an event published at this moment waits and is refused.
         Map<String, Object> club = jdbc.queryForList(
                         "SELECT name, logo, social_links FROM clubs WHERE id = ? FOR UPDATE", clubId)
@@ -49,8 +53,15 @@ public class ClubDeletionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Club with id [%s] not found".formatted(clubId)));
 
         List<String> media = ownedMedia(clubId, (String) club.get("logo"));
-        Integer events = jdbc.queryForObject(
+        int events = jdbc.queryForObject(
                 "SELECT count(*) FROM events WHERE organizer_id = ?", Integer.class, clubId);
+
+        // Read before the rows go. ACTIVE only: someone invited, or who has left,
+        // does not run the club.
+        List<String> team = jdbc.queryForList("""
+                SELECT u.email FROM club_admin_assignments a JOIN users u ON u.id = a.user_id
+                WHERE a.club_id = ? AND a.status = 'ACTIVE' ORDER BY u.email
+                """, String.class, clubId);
 
         keepLogErasable(clubId);
         retireInstagramAccount(clubId, (String) club.get("social_links"));
@@ -59,7 +70,7 @@ public class ClubDeletionService {
                         "clubName", (String) club.get("name"),
                         "eventsDeleted", String.valueOf(events)));
         jdbc.update("DELETE FROM clubs WHERE id = ?", clubId);
-        return media;
+        return new DeletedClub((String) club.get("name"), events, media, team);
     }
 
     /** Only keys under the club's and its events' own prefixes, never a seeded URL. */

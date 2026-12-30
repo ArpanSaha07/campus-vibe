@@ -102,7 +102,7 @@ function ConfirmDelete({
         This deletes the club page,{" "}
         {events === null ? "all its events" : count(events, "event")} and everyone&apos;s saved spots.{" "}
         {followers > 0 && `${count(followers, "student")} will stop following it. `}
-        Its Instagram account is no longer imported.
+        Its Instagram account is no longer imported, and its owner and admins get an email.
       </p>
       <p className="font-semibold">It can&apos;t be undone.</p>
       {error && (

@@ -39,17 +39,20 @@ public class ClubController {
     private final MediaBucket mediaBucket;
     private final StoredImageResponses storedImages;
     private final ClubDeletionService clubDeletionService;
+    private final ClubDeletionMailer clubDeletionMailer;
 
     public ClubController(ClubService clubService, SearchService searchService,
                           S3Service s3Service, MediaBucket mediaBucket,
                           StoredImageResponses storedImages,
-                          ClubDeletionService clubDeletionService) {
+                          ClubDeletionService clubDeletionService,
+                          ClubDeletionMailer clubDeletionMailer) {
         this.clubService = clubService;
         this.searchService = searchService;
         this.s3Service = s3Service;
         this.mediaBucket = mediaBucket;
         this.storedImages = storedImages;
         this.clubDeletionService = clubDeletionService;
+        this.clubDeletionMailer = clubDeletionMailer;
     }
 
     @GetMapping
@@ -124,14 +127,15 @@ public class ClubController {
      * Deletes a club, its events and their pictures, for good (ADR-036).
      *
      * <p>{@code hasRole('ADMIN')}, not {@code canManageClub}: an owner cannot
-     * delete their own club. The objects go after the row has committed.
+     * delete their own club. The team is told, and the objects go, after the commit.
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> delete(@PathVariable String id, Authentication authentication) {
-        for (String key : clubDeletionService.delete(id, (User) authentication.getPrincipal())) {
-            deleteObject(id, key);
-        }
+        ClubDeletionService.DeletedClub deleted =
+                clubDeletionService.delete(id, (User) authentication.getPrincipal());
+        clubDeletionMailer.tellTeam(deleted);
+        deleted.media().forEach(key -> deleteObject(id, key));
         return ResponseEntity.noContent().build();
     }
 

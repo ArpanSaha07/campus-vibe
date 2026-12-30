@@ -42,7 +42,8 @@ already names that account in its links, the account is left for that club.
 
 - There is no undo short of a database backup, kept 7 days. The page asks once
   and says how many events and followers go.
-- Nobody is told: not the owner, the followers, or students going to an event.
+- The owner and admins get an email (Arpan, 2026-12-30). Followers and students
+  going to an event are not told.
 - The log names people through rows that go with the club, so
   `ClubDeletionService` writes the account id beside each name first. Closing an
   account can then still remove the name (ADR-035).

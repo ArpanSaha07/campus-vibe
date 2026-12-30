@@ -2,9 +2,9 @@
 
 **Code as of:** `8dff2d2`, plus the commit that adds this file
 **Code:** `backend/.../notification/`, `backend/.../mail/`,
-`clubadmin/ClubRequestMailer.java`, `V51__create_email_deliveries.sql`,
+`clubadmin/ClubRequestMailer.java`, `club/ClubDeletionMailer.java`, `V51__create_email_deliveries.sql`,
 `frontend/app/components/unsubscribe/`
-**Tests:** `NotificationJobsIT`, `ClubRequestAnswerMailIT`, `SmtpMailSenderTest`,
+**Tests:** `NotificationJobsIT`, `ClubRequestAnswerMailIT`, `ClubDeletionIT`, `SmtpMailSenderTest`,
 `Unsubscribe.test.tsx`, `EmailUpdates.test.tsx`
 **Spec:** [2026-12-30](../specs/2026-12-30-email-notifications.md)
 **State:** built, and off until Arpan sets the properties below
