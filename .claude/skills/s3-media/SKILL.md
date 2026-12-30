@@ -147,8 +147,9 @@ implemented, and the reference does not say so.
   can be removed since 2026-09-15** — `DELETE /events/{id}/images/{index}` takes
   it off the row, and the controller deletes the object only after that commits
   and only if `MediaKeys.belongsToEvent` recognises it, the logo's order exactly.
-  Club photos still have no delete endpoint, and nothing deletes a club's or
-  event's objects when the row goes (§20).
+  Club photos still have no delete endpoint, and nothing deletes an event's
+  objects when its row goes (§20). Deleting a club does delete its objects and
+  its events', after the commit (ADR-036).
 
 ## Before you change any of this
 

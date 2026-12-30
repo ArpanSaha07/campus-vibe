@@ -184,7 +184,7 @@ Sign up  over any page
 | `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
 | `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
 | `manage/` | `ManageSidebar` · `ClubEditForm` · `ClubInstagramPanel` · `TransferOwnershipPanel` · `ClubRoleBadge` |
-| `admin/` | `AdminInstagramImport` |
+| `admin/` | `AdminInstagramImport` · `AdminClubs` · `DeleteClub`, also on a club's Overview |
 | `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |
 
 ## Behaviour without a look

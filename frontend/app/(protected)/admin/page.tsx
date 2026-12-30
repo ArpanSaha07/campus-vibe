@@ -18,11 +18,12 @@ import {
 import { revalidateClubs } from "@/app/lib/actions/revalidate";
 import { parseSocialLinks } from "@/app/lib/adapters";
 import { normaliseWebLink } from "@/app/lib/links";
-import type { ClubAdminRequest, ClubCreationRequest } from "@/app/types";
+import type { Club, ClubAdminRequest, ClubCreationRequest } from "@/app/types";
 import SectionTitle from "@/app/components/ui/SectionTitle";
 import StatTile from "@/app/components/ui/StatTile";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
+import AdminClubs from "@/app/components/admin/AdminClubs";
 import AdminInstagramImport from "@/app/components/admin/AdminInstagramImport";
 import PageTitle from "@/app/components/ui/PageTitle";
 import Page from "@/app/components/ui/Page";
@@ -43,7 +44,8 @@ type PendingRow =
 
 export default function AdminDashboardPage() {
   const { user, loading } = useAuth();
-  const [clubCount, setClubCount] = useState<number | null>(null);
+  const [clubs, setClubs] = useState<Club[] | null>(null);
+  const [clubsFailed, setClubsFailed] = useState(false);
   const [eventCount, setEventCount] = useState<number | null>(null);
   const [rows, setRows] = useState<PendingRow[] | null>(null);
   const [requestsError, setRequestsError] = useState(false);
@@ -53,8 +55,8 @@ export default function AdminDashboardPage() {
     if (loading || !user || !isAdmin(user)) return;
     let cancelled = false;
     getAllClubs()
-      .then((clubs) => !cancelled && setClubCount(clubs.length))
-      .catch(() => !cancelled && setClubCount(null));
+      .then((all) => !cancelled && setClubs(all))
+      .catch(() => !cancelled && setClubsFailed(true));
     listEvents()
       .then((events) => !cancelled && setEventCount(events.length))
       .catch(() => !cancelled && setEventCount(null));
@@ -109,11 +111,12 @@ export default function AdminDashboardPage() {
         prev?.filter((r) => !(r.kind === row.kind && r.id === row.id)) ?? null,
       );
       if (action === "approve" && row.kind === "proposal") {
-        setClubCount((prev) => (prev === null ? prev : prev + 1));
         // Approving created a club. The clubs list is cached for five minutes,
         // so drop it rather than let the new club be missing from /clubs while
         // its owner is being told they have one.
         await revalidateClubs();
+        // Caught on its own: the approval worked even if this read does not.
+        getAllClubs().then(setClubs).catch(() => {});
       }
     } catch (error) {
       // The backend refuses an approval whose slug was taken while the proposal
@@ -155,7 +158,7 @@ export default function AdminDashboardPage() {
       {/* Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-3 mt-8 gap-3 lg:gap-5">
         <Link href="/clubs" className="rounded-card transition-colors hover:bg-night-700">
-          <StatTile label="Clubs" value={clubCount ?? "—"} hint="Active club pages" />
+          <StatTile label="Clubs" value={clubs?.length ?? "—"} hint="Active club pages" />
         </Link>
         <Link href="/events" className="rounded-card transition-colors hover:bg-night-700">
           <StatTile label="Events" value={eventCount ?? "—"} hint="All events on the platform" />
@@ -257,6 +260,15 @@ export default function AdminDashboardPage() {
           </ul>
         )}
       </section>
+
+      <AdminClubs
+        clubs={clubs}
+        failed={clubsFailed}
+        onDeleted={(id) => {
+          setClubs((prev) => prev?.filter((club) => club.clubId !== id) ?? null);
+          listEvents().then((events) => setEventCount(events.length)).catch(() => {});
+        }}
+      />
 
       {/* Mounted only once the user is known to be an admin: it calls admin
           endpoints on mount, and the page itself renders while auth loads. */}

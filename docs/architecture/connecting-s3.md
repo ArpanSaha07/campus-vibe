@@ -137,7 +137,7 @@ deleting an object is Arpan's.
 ## Known gaps — not needed to connect
 
 - **Profile avatars** will not be built (Arpan, 2026-12-29; [BUG-042](../bugs/fixed_bugs.md#bug-042)). **There is no banner prefix:** an event's banner is its first photo, chosen by the club since 2026-09-15 ([ADR-015](../decisions/ADR-015-event-banner-is-the-first-photo.md))
-- **Objects outlive their rows**: deleting a club or event deletes none of its objects — queued in [`todo.md`](../TODO/todo.md). Removing one event photo does delete its object since 2026-09-15, after the row commits and only under `events/{id}/`, within the existing `DeleteObject` grant
+- **Objects outlive their rows**: deleting an event deletes none of its objects (deleting a club does, its events included, since 2026-12-30) — queued in [`todo.md`](../TODO/todo.md). Removing one event photo does delete its object since 2026-09-15, after the row commits and only under `events/{id}/`, within the existing `DeleteObject` grant
 
 ## Appendix — how this was read
 

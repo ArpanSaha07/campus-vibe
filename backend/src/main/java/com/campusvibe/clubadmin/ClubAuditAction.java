@@ -18,6 +18,13 @@ public enum ClubAuditAction {
     /** The club was created -- by a platform admin directly, or by approving a proposal. */
     CLUB_CREATED,
     /**
+     * A platform admin deleted the club and its events.
+     *
+     * <p>Also a boundary: a new club may take the same address, and its activity
+     * log starts after the last of these ({@link ClubAuditService#page}).
+     */
+    CLUB_DELETED,
+    /**
      * The club's first owner was installed.
      *
      * <p>Separate from {@link #CLUB_CREATED} because the two are not always the

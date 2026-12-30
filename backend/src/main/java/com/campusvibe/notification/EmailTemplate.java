@@ -120,7 +120,13 @@ public class EmailTemplate {
     /** An answer to something the person asked for, which has no switch. */
     public OutgoingMail answer(String to, String subject, String heading, String body,
                                String buttonLabel, String buttonPath) {
-        String reason = "You are getting this email because you asked for it on CampusVibe.";
+        return notice(to, subject, heading, body, buttonLabel, buttonPath,
+                "You are getting this email because you asked for it on CampusVibe.");
+    }
+
+    /** Something that happened to what the person runs, which has no switch either. */
+    public OutgoingMail notice(String to, String subject, String heading, String body,
+                               String buttonLabel, String buttonPath, String reason) {
         return build(null, to,
                 new Content(subject, null, heading, body, List.of(), new Button(buttonLabel, buttonPath)),
                 escape(reason), reason, Map.of());

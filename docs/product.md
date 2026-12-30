@@ -98,7 +98,7 @@ feature: a club's posts become events on that club's page. A form for claiming
 an existing club: the backend endpoint and the `/admin` approval exist, but no
 page lets a person send a claim. Event lifecycle status (`DRAFT` / `PUBLISHED` /
 `ARCHIVED`), whose trap is that *every* public read path must filter to
-`PUBLISHED`; deleting, archiving or deactivating a club (CEM-04). Items 6 and
+`PUBLISHED`; archiving a club. Items 6 and
 11–15 of the governance spec
 ([`club_admin_governance.md`](architecture/club_admin_governance.md)) are unbuilt.
 
@@ -106,7 +106,7 @@ page lets a person send a claim. Event lifecycle status (`DRAFT` / `PUBLISHED` /
 
 **Shipped.** `/admin` holds one Pending requests list, oldest first, merging
 club claims and club proposals, each with Approve and Reject, plus a Create a
-club control. Platform admins bypass club-scoped checks, can manage every club
+club control, and a searchable list of every club to manage or delete. Platform admins bypass club-scoped checks, can manage every club
 and alone set a club's `official_email`; approving a club-admin request writes
 the first `CLUB_OWNER` assignment; the admin account itself arrives from the
 bootstrap runner under the `dev` profile —

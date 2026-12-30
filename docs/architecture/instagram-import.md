@@ -87,6 +87,11 @@ An event needs a club. `InstagramPublishService.clubFor` links the account to a
 club whose contact links already name it, else creates one named after the
 account and owned by the oldest platform admin (ADR-004: never ownerless).
 
+**A deleted club is not made again** ([ADR-036](../decisions/ADR-036-a-platform-admin-deletes-a-club-for-good.md)). Deleting it
+sets `instagram_sources.club_deleted_at` (V52): no run checks the account, and
+`clubFor` refuses it, reposts included. A club connecting the account from its
+dashboard clears it.
+
 **A reposted event goes to its host's club, not the club that shared it**
 (Arpan, 2026-11-26). Clubs share each other's posters in their stories all the
 time; the 2026-11-26 local runs had 27 reposts among 68 candidates, every one

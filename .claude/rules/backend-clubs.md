@@ -117,6 +117,10 @@ reads.
   not run it through `WebLinks.normalise`: it has no scheme, so a handle would
   be read as a bare host. The handle pattern is checked *before* the URL is
   built by concatenation, which is the only thing making that join safe.
+- **Delete a club only through `ClubDeletionService`.** A bare delete lets the
+  Instagram import create the club again, and leaves names in the activity log
+  that closing an account can no longer remove. **Reopen ADR-036** before letting
+  an owner delete a club. (ADR-036)
 - **The `Persistable` fix is proposed in ADR-002 and not yet decided.** It
   changes the write path for every club, so it is never a rider on another fix.
 
