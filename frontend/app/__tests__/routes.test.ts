@@ -9,6 +9,8 @@ describe("which bars a page shows on a phone", () => {
     ["/events/12", true, true],
     ["/notifications", true, true],
     ["/planner", true, false],
+    ["/terms-of-service", true, false],
+    ["/privacy-policy", true, false],
     ["/planner/c-1", true, false],
     ["/clubs/chess-club", false, false],
   ])("%s", (path, header, tabs) => {

@@ -57,6 +57,7 @@ export default function SiteHeader() {
           <Image
             src="/campus-vibe-logo-lavender-pop.webp"
             alt="CampusVibe home"
+            data-site-logo
             width={215}
             height={52}
             className="h-[38px] w-auto lg:h-[52px]"

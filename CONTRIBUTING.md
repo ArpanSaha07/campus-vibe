@@ -14,22 +14,63 @@ the rules are short because the repo checks most of them for you.
    They check commit subjects, warn about docs that drifted, and run
    `scripts/verify.mjs` before every push.
 
-2. Run the stack locally — one command, needing only Node and Docker:
+2. Set up local development once:
+
+   Ask Arpan for a CampusVibe Infisical project invitation and the appropriate
+   access to **dev /backend** and **dev /frontend**. Each teammate signs in with
+   their own Infisical account; no shared machine-identity credentials or
+   production access are needed. Production has separate Infisical Secret Syncs
+   to SSM Parameter Store → EB and Vercel; see [ADR-034](docs/decisions/ADR-034-local-secrets-through-native-infisical-cli.md).
+
+   Install Node, Docker Desktop and the native Infisical CLI. On Windows:
+
+   ```powershell
+   winget install infisical
+   ```
+
+   Reopen the terminal if the CLI is not yet on PATH. From the cloned repository
+   root, sign in through the browser and validate access:
+
+   ```powershell
+   infisical.exe login
+   node scripts/dev.mjs --check-secrets
+   ```
+
+   Use `infisical` without `.exe` on macOS/Linux. The explicit Windows `.exe`
+   avoids an npm/PowerShell shim if both exist. The repository includes the
+   non-secret `.infisical.yaml` project pointer, so a normal clone needs no
+   `infisical init`. If that pointer is missing in an older checkout, run
+   `infisical.exe init` once and select CampusVibe. Never put credentials in it.
+
+   After onboarding, the daily command is:
 
    ```bash
    node scripts/dev.mjs            # frontend, backend, pgvector db, s3mock
    ```
 
-   It starts Docker if it is closed, creates `docker/.env` from the template
-   with fresh secrets, builds the backend jar in a Maven container, and runs
-   `docker compose watch`, printing the addresses once the app answers. After
-   changing Java, rerun with `--jar`; stop with `--stop` (keep the containers)
-   or `--down` (remove them; the data stays). The `dev` profile seeds demo
-   clubs. Optional features (OpenAI, Google sign-in, mail) stay off until you
-   ask Arpan for those values and add them to `docker/.env`.
+   It retrieves development secrets once into memory, starts Docker if closed,
+   checks ports and database credentials, builds the backend jar in a Maven
+   container, and runs `docker compose watch`, printing addresses once the app
+   answers. After changing Java, rerun with `--jar`; stop with `--stop` (keep
+   containers) or `--down` (remove them; the data stays). The `dev` profile seeds demo
+   clubs. Optional features (OpenAI, Google sign-in, mail) stay off until
+   Arpan enables their development values in Infisical. Restart the command to
+   refresh values. `docker/.env.example` lists keys/defaults; it is not loaded.
+   Sign in again with `infisical.exe login` when your personal authentication
+   expires. No secret values need to be copied into the clone.
 
-   Every checkout shares one database volume, so in a second clone or a
-   worktree copy your existing `docker/.env` across before the first run.
+   A fresh local database initializes with the development credentials from
+   Infisical. An existing database may need a one-time password alignment;
+   follow the recovery guide below rather than resetting its data volume.
+
+   Every checkout shares the same containers and `docker_db_data_pg18` volume.
+   During migration, Arpan securely imports the **exact existing local** DB
+   name/user/password and JWT secret into Infisical dev /backend; frontend
+   settings belong in dev /frontend. Startup generates or rotates no passwords. The
+   script ignores old `.env` files and shell overrides. Remove the old file
+   only after Arpan verifies data, uploads, sessions and optional integrations.
+   `--stop`, `--down` and `--help` work without Infisical or login;
+   `--env-only` is a validation-only alias for `--check-secrets`.
    Details and troubleshooting:
    [`docs/architecture/dev-script.md`](docs/architecture/dev-script.md).
 

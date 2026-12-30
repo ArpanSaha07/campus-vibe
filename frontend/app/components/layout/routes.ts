@@ -1,11 +1,14 @@
 /**
  * Pages that bring their own top bar on a phone: the event page has a back
- * button over its photo, notifications and the planner have a title row.
+ * button over its photo; notifications, the planner and the legal pages have a
+ * title row.
  */
 export function hidesPhoneHeader(pathname: string): boolean {
   return (
     /^\/events\/[^/]+$/.test(pathname) ||
     pathname === "/notifications" ||
+    pathname === "/terms-of-service" ||
+    pathname === "/privacy-policy" ||
     pathname.startsWith("/planner")
   );
 }

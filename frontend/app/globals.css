@@ -243,3 +243,46 @@ body {
     animation: none;
   }
 }
+
+/* The logo writing itself over the first page of the day: layout/LogoIntro.
+   Hidden, and its picture never downloaded, unless the script in <head> set
+   data-logo-intro. The time limits are for a page whose scripts never arrive. */
+.logo-intro {
+  display: none;
+}
+[data-logo-intro] .logo-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  animation: logo-intro-give-up 300ms ease-out 4s forwards;
+}
+.logo-intro-mark {
+  position: relative;
+  width: min(74vw, 620px);
+  aspect-ratio: 1550 / 375;
+  transform-origin: 0 0;
+  background: url("/logo-intro.svg") center / 100% 100% no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-intro-mark {
+    background-image: url("/campus-vibe-logo-lavender-pop.webp");
+  }
+}
+/* The header keeps the logo's place empty until the logo gets there. */
+[data-logo-intro] [data-site-logo] {
+  animation: logo-intro-wait 4s;
+}
+@keyframes logo-intro-give-up {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@keyframes logo-intro-wait {
+  from,
+  to {
+    visibility: hidden;
+  }
+}

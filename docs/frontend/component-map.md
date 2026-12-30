@@ -77,6 +77,11 @@ Club  (main)/clubs/[clubId]/page.tsx
 My events, my clubs, profile, dashboard, club dashboards, forms  (protected)/
 └── ui/Page                        PageTitle · SideNav · FormField · StatTile
 
+Terms, privacy  (main)/terms-of-service, (main)/privacy-policy
+└── legal/LegalSections            LegalPage · LegalContents · Section
+
+Page not found  not-found.tsx      ui/DiscoBall, turning
+
 Sign up  over any page
 └── auth-components/AuthModal      AuthTiles · SignInFlow
 ```
@@ -96,7 +101,7 @@ Sign up  over any page
 | `Toggle` | An on or off switch |
 | `SideNav` | The menu of a settings area: a column on desktop, a row on a phone |
 | `InitialsTile` | A lit square with a logo or initials |
-| `SpinningDiscoBall` | The planner's turning ball, on the home card and the tab bar. Drawn by `lib/disco-ball.ts` |
+| `DiscoBall` | Every disco ball. Still, or turning with `spinning`: the home planner card, the tab bar and the 404 page. Drawn by `lib/disco-ball.ts` |
 | `StatTile` | One number on a dashboard |
 | `EmptyState` | Empty, missing and failed states |
 | `Sheet` | A panel over the page: from the bottom on a phone, centred on desktop |
@@ -108,6 +113,7 @@ Sign up  over any page
 |---|---|
 | `SiteShell` | Header, page, footer and tab bar, in order |
 | `SiteHeader` | The top bar, both sizes |
+| `LogoIntro` | The logo writing itself over the first page of the day, on every page. `lib/logo-intro.ts` decides when |
 | `TabBar` | Home, Events, the disco ball, Clubs, You |
 | `SearchBox` | The search field with suggestions |
 | `AccountMenu`, `AccountMenuItems` | The avatar panel, and its contents shared with the You sheet |
@@ -154,7 +160,7 @@ Sign up  over any page
 | `profile/edit/` | `ProfileEditSidebar` · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `SaveChangesBar` |
 | `manage/` | `ManageSidebar` · `ClubEditForm` · `ClubInstagramPanel` · `TransferOwnershipPanel` · `ClubRoleBadge` |
 | `admin/` | `AdminInstagramImport` |
-| `legal/` | `LegalSections` |
+| `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |
 
 ## Behaviour without a look
 
