@@ -13,3 +13,8 @@
 # alone. The real committed JWT fallback secret was BUG-010, which is fixed —
 # see docs/bugs/fixed_bugs.md.
 442bffa1bdff5acbc1081097e9a4813bf57fadeb:backend/src/test/java/com/campusvibe/jwt/JWTUtilTest.java:generic-api-key:12
+
+# Unsubscribe.test.tsx's made-up link value: a kind, a user id and the word
+# `signature`. It is signed by nothing. Renamed since, so a squash merge does
+# not raise it again.
+2e83509521b6fd1bc985d5c83574ec9b53795a79:frontend/app/__tests__/Unsubscribe.test.tsx:generic-api-key:8
