@@ -2,7 +2,7 @@
 const isFormPage = (pathname: string) =>
   pathname === "/create-club" ||
   pathname === "/create-event" ||
-  /^\/manage\/[^/]+\/events\/[^/]+\/edit$/.test(pathname);
+  /^\/manage\/[^/]+\/events\/(drafts\/)?[^/]+\/edit$/.test(pathname);
 
 /**
  * Pages that bring their own top bar on a phone: the event, club and about pages have

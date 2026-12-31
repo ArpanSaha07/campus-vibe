@@ -10,6 +10,7 @@ import EventDateTimeField from "@/app/components/event-form/EventDateTimeField";
 import EventFormatPicker from "@/app/components/event-form/EventFormatPicker";
 import EventPagePreview from "@/app/components/event-form/EventPagePreview";
 import EditablePhotos from "@/app/components/ui/EditablePhotos";
+import RepeatField from "@/app/components/event-form/RepeatField";
 import GoodToKnowFields from "@/app/components/event-form/GoodToKnowFields";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
 import Button from "@/app/components/ui/Button";
@@ -41,17 +42,27 @@ import {
   uploadEventImages,
 } from "@/app/lib/event";
 import {
+  changeDraftPhoto,
+  createEventDraft,
+  publishEventDraft,
+  updateEventDraft,
+  uploadDraftImages,
+} from "@/app/lib/event-drafts";
+import {
   MAX_TAGS,
   defaultEnd,
   eventFormValues,
   previewEvent,
+  toDraftFields,
   toEventFields,
+  validateDraft,
   validateEventForm,
   type EventFormErrors,
   type EventFormValues,
 } from "@/app/lib/event-form";
+import { REPEAT_LABELS } from "@/app/lib/event-repeat";
 import { addDays, campusToday } from "@/app/lib/my-events";
-import type { ApiEvent, ManagedClub } from "@/app/types";
+import type { ApiEvent, EventDraft, EventInstance, ManagedClub } from "@/app/types";
 
 /** The longest an event may run, as `EventService.MAX_EVENT_LENGTH` has it. */
 const MAX_DAYS = 14;
@@ -73,9 +84,9 @@ const storedPhotos = (event: ApiEvent) =>
   event.images.length > 0 ? toEventInstance(event).images : [];
 
 /**
- * Creating an event, and editing one. One form for both, so the fields cannot
- * drift apart. With `event` it edits, and the club is shown rather than chosen:
- * an event cannot change clubs (D-10).
+ * Creating an event, working on a draft of one, and editing one. One form for
+ * all, so the fields cannot drift apart. With `event` or `draft` the club is
+ * shown rather than chosen: neither can change clubs (D-10).
  *
  * Optional details hide behind a button each, and a saved one shows at once.
  */
@@ -83,35 +94,46 @@ export default function EventForm({
   clubs,
   initialClub = "",
   event,
+  draft,
+  draftPhotos = [],
 }: {
   /** The clubs to choose from. For an edit, the event's own. */
   clubs: Pick<ManagedClub, "clubId" | "clubName" | "logo">[];
   initialClub?: string;
   /** The event as the API holds it. */
   event?: ApiEvent;
+  draft?: EventDraft;
+  /** The draft's photos, as something an image can show. */
+  draftPhotos?: string[];
 }) {
   const router = useRouter();
-  const [values, setValues] = useState(() => eventFormValues(event, initialClub));
+  const [values, setValues] = useState(() => eventFormValues(event ?? draft?.fields, draft?.clubId ?? initialClub));
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [opened, setOpened] = useState<Detail[]>([]);
   /** Until someone picks an end, it follows the start. */
-  const [endPicked, setEndPicked] = useState(event !== undefined);
-  const [saving, setSaving] = useState(false);
+  const [endPicked, setEndPicked] = useState(event !== undefined || Boolean(draft?.fields.endTime));
+  const [saving, setSaving] = useState<"event" | "draft" | null>(null);
+  /** Set once a draft is stored, so a second try changes it rather than adding another. */
+  const [draftId, setDraftId] = useState(draft?.id ?? null);
+  /** For an event that repeats: whether the change reaches its later dates. */
+  const [following, setFollowing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  /** Set when the event saved but its photos did not: it must not be created twice. */
   /** The event's page, once it saved but its photos did not. */
   const [savedPath, setSavedPath] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [now] = useState(() => new Date());
-  const { photos, pick, busy, error: photoError, files, hasStored } = useFormPhotos({
-    initial: event ? storedPhotos(event) : [],
+  const { photos, pick, busy, error: photoError, files, hasStored, reset } = useFormPhotos({
+    initial: event ? storedPhotos(event) : draftPhotos,
     max: MAX_EVENT_PHOTOS,
     owner: "An event",
-    changeStored: async (action, index) =>
-      storedPhotos(
-        await (action === "banner" ? setEventBanner : deleteEventImage)(String(event?.id), index),
-      ),
-    revalidate: revalidateEvents,
+    changeStored: async (action, index, stored) =>
+      event
+        ? storedPhotos(
+            await (action === "banner" ? setEventBanner : deleteEventImage)(String(event.id), index),
+          )
+        : changeDraftPhoto(draftId!, action, index, stored),
+    // Nothing public shows a draft.
+    revalidate: event ? revalidateEvents : async () => {},
   });
   const { formats } = useEventFormats();
   const { interests } = useInterestCatalogue();
@@ -141,55 +163,99 @@ export default function EventForm({
     set({ startDay, startTime, ...(end?.endDay ? end : null) });
   }
 
-  const shows = (key: Detail) => opened.includes(key) || (event !== undefined && values[key] !== "");
+  const shows = (key: Detail) => opened.includes(key) || ((event ?? draft) !== undefined && values[key] !== "");
   const open = (key: Detail) => setOpened((prev) => [...prev, key]);
 
   const club = clubs.find(({ clubId }) => clubId === values.clubId);
+  const clubName = event?.organizerName ?? club?.clubName ?? "";
   const preview = previewEvent(
     values,
-    event?.organizerName ?? club?.clubName ?? "",
+    clubName,
     photos.map(({ src }) => src),
     now,
   );
   const labels = (slugs: string[], list: { slug: string; label: string }[] | null) =>
     slugs.map((slug) => list?.find((entry) => entry.slug === slug)?.label ?? slug);
 
-  const disabled = saving || savedPath !== null;
+  const disabled = saving !== null || savedPath !== null;
   const startDate = dayFromKey(values.startDay);
+
+  /** False when something is wrong, after going to it. */
+  function passes(found: EventFormErrors): boolean {
+    setErrors(found);
+    if (Object.keys(found).length === 0) return true;
+    setRefusals((count) => count + 1);
+    return false;
+  }
+
+  /** Stores the draft with its photos. Safe to try again after any part of it failed. */
+  async function storeDraft(): Promise<number> {
+    const fields = toDraftFields(values);
+    let id = draftId;
+    if (id === null) {
+      ({ id } = await createEventDraft(values.clubId, fields));
+      setDraftId(id);
+    } else {
+      await updateEventDraft(id, fields);
+    }
+    if (files.length > 0) {
+      await uploadDraftImages(id, files);
+      reset(photos.map(({ src }) => src));
+    }
+    return id;
+  }
+
+  async function saveDraft() {
+    if (disabled || busy) return;
+    if (!passes(validateDraft(values))) return;
+
+    setSaving("draft");
+    setFailure(null);
+    try {
+      await storeDraft();
+    } catch (err) {
+      setFailure(parseApiError(err, "The draft didn't save. Try again in a moment."));
+      setSaving(null);
+      return;
+    }
+    router.push(`${manageEvents}?tab=drafts`);
+  }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (disabled || busy) return;
-    formRef.current = e.currentTarget;
+    if (!passes(validateEventForm(values))) return;
 
-    const found = validateEventForm(values);
-    setErrors(found);
-    if (Object.keys(found).length > 0) {
-      setRefusals((count) => count + 1);
-      return;
-    }
-
-    setSaving(true);
+    setSaving("event");
     setFailure(null);
-    let eventId: string;
-    let path: string;
+    let saved: EventInstance;
     try {
       const fields = toEventFields(values);
-      const saved = event
-        ? await updateEvent(String(event.id), fields)
-        : await createEvent({ ...fields, organizerId: values.clubId });
-      eventId = saved.eventId;
-      path = eventPath(saved);
+      if (event) {
+        saved = await updateEvent(String(event.id), fields, following);
+      } else if (draftId !== null) {
+        // Its photos go with it.
+        saved = await publishEventDraft(await storeDraft());
+      } else {
+        saved = await createEvent({
+          ...fields,
+          organizerId: values.clubId,
+          repeats: values.repeats || null,
+          repeatUntil: values.repeatUntil || null,
+        });
+      }
     } catch (err) {
       setFailure(parseApiError(err, "That didn't save. Try again in a moment."));
-      setSaving(false);
+      setSaving(null);
       return;
     }
+    const path = eventPath(saved);
 
     let photosFailed = "";
-    if (files.length > 0) {
+    if (files.length > 0 && draftId === null) {
       try {
-        await uploadEventImages(eventId, files);
+        // A new event that repeats shows the same photos on every date.
+        await uploadEventImages(saved.eventId, files, event ? following : values.repeats !== "");
       } catch (err) {
         photosFailed = parseApiError(err, "The upload was refused.");
       }
@@ -204,7 +270,7 @@ export default function EventForm({
     }
 
     if (photosFailed) {
-      setSaving(false);
+      setSaving(null);
       setSavedPath(path);
       setFailure(`The event saved, but the photos didn't upload. ${photosFailed}`);
       return;
@@ -212,13 +278,18 @@ export default function EventForm({
     router.push(path);
   }
 
+  const busyNow = saving === "event";
   const submitLabel = event
-    ? saving
+    ? busyNow
       ? "Saving…"
       : "Save changes"
-    : saving
-      ? "Creating…"
-      : "Create event";
+    : draft
+      ? busyNow
+        ? "Publishing…"
+        : "Publish"
+      : busyNow
+        ? "Creating…"
+        : "Create event";
   const manageEvents = `/manage/${values.clubId}/events`;
 
   const secondClasses = "min-h-14! px-4! lg:min-h-[50px]!";
@@ -229,7 +300,7 @@ export default function EventForm({
           Go to the event
         </Button>
       ) : (
-        <Button type="submit" size="lg" disabled={saving || busy} className="flex-1 px-4!">
+        <Button type="submit" size="lg" disabled={saving !== null || busy} className="flex-1 px-4!">
           {submitLabel}
         </Button>
       )}
@@ -247,12 +318,28 @@ export default function EventForm({
           </span>
         </Button>
       ) : (
-        <Button tone="ghost" onClick={() => setPreviewing(true)} className={secondClasses}>
-          <Eye className="h-5 w-5" aria-hidden="true" />
-          <span>
-            Preview<span className="max-lg:sr-only"> page</span>
-          </span>
-        </Button>
+        <>
+          {!savedPath && (
+            <Button
+              tone="ghost"
+              onClick={saveDraft}
+              disabled={saving !== null || busy}
+              className={secondClasses}
+            >
+              {saving === "draft" ? (
+                "Saving…"
+              ) : (
+                <span>
+                  Save<span className="max-lg:sr-only"> as</span> draft
+                </span>
+              )}
+            </Button>
+          )}
+          <Button tone="ghost" onClick={() => setPreviewing(true)} className={secondClasses}>
+            <Eye className="h-5 w-5" aria-hidden="true" />
+            <span className="max-lg:sr-only">Preview page</span>
+          </Button>
+        </>
       )}
     </>
   );
@@ -260,24 +347,44 @@ export default function EventForm({
   return (
     <>
       <PreviewForm
-        title={event ? "Edit event" : "Create an event"}
-        backTo={values.clubId ? manageEvents : "/manage"}
+        title={event ? "Edit event" : draft ? "Finish your draft" : "Create an event"}
+        backTo={values.clubId ? (draft ? `${manageEvents}?tab=drafts` : manageEvents) : "/manage"}
         onSubmit={submit}
+        formRef={formRef}
         preview={
           <EventCardPreview event={preview} timed={Boolean(values.startDay && values.startTime)} />
         }
         actions={actions}
         after={
           event && (
-            <DeleteEvent eventId={String(event.id)} onDeleted={() => router.push(manageEvents)} />
+            <DeleteEvent
+              eventId={String(event.id)}
+              repeats={Boolean(event.seriesId)}
+              onDeleted={() => router.push(manageEvents)}
+            />
           )
         }
       >
+        {event?.seriesId && event.repeats && (
+          <FormSection
+            title="Which dates?"
+            description={`This event repeats: ${REPEAT_LABELS[event.repeats].toLowerCase()}. Moving or removing a photo it already has changes this date only.`}
+          >
+            <div role="group" aria-label="Which dates to change" className="flex flex-wrap gap-2">
+              <FilterChip selected={!following} onClick={() => setFollowing(false)} disabled={disabled}>
+                Only this date
+              </FilterChip>
+              <FilterChip selected={following} onClick={() => setFollowing(true)} disabled={disabled}>
+                This and later dates
+              </FilterChip>
+            </div>
+          </FormSection>
+        )}
         <FormSection title="The basics">
-          {event ? (
+          {event || draft ? (
             <div className="flex items-center gap-3 text-[17px] font-bold">
-              <InitialsTile name={event.organizerName} image={club?.logo} className="h-12 w-12 text-base" />
-              {event.organizerName}
+              <InitialsTile name={clubName} image={club?.logo} className="h-12 w-12 text-base" />
+              {clubName}
             </div>
           ) : (
             <FormField label="Club" htmlFor="club" required="star" error={errors.clubId}>
@@ -291,7 +398,8 @@ export default function EventForm({
                   id="club"
                   value={values.clubId}
                   onChange={(e) => set({ clubId: e.target.value })}
-                  disabled={disabled}
+                  // A stored draft belongs to its club.
+                  disabled={disabled || draftId !== null}
                   aria-required="true"
                   aria-invalid={Boolean(errors.clubId)}
                   className={`${selectClasses} ${club ? "pl-14" : ""} font-semibold`}
@@ -385,6 +493,16 @@ export default function EventForm({
             </div>
             <p className="mt-3 text-sm text-haze-200">Montreal time</p>
           </div>
+          {!event && (
+            <RepeatField
+              firstDay={values.startDay}
+              repeats={values.repeats}
+              until={values.repeatUntil}
+              onChange={set}
+              error={errors.repeatUntil}
+              disabled={disabled}
+            />
+          )}
         </FormSection>
 
         <FormSection title="Where">

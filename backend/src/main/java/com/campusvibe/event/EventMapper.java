@@ -40,7 +40,9 @@ public class EventMapper implements Function<Event, EventDTO> {
                 event.getAddress(),
                 event.getDirections(),
                 List.copyOf(event.getGoodToKnow()),
-                event.getTicketUrl()
+                event.getTicketUrl(),
+                event.getSeriesId(),
+                event.getRepeats()
         );
     }
 }

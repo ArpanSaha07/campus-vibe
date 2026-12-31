@@ -28,6 +28,8 @@ export function makeEvent(id: number, dateTime: string, over: Partial<ApiEvent> 
     directions: null,
     goodToKnow: [],
     ticketUrl: null,
+    seriesId: null,
+    repeats: null,
     ...over,
   });
 }

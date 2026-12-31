@@ -88,6 +88,10 @@ public class ClubDeletionService {
                 owned.add(row.getString("url"));
             }
         }, clubId);
+        owned.addAll(jdbc.queryForList("""
+                SELECT i.url FROM event_draft_images i
+                JOIN event_drafts d ON d.id = i.draft_id WHERE d.club_id = ?
+                """, String.class, clubId));
         return owned;
     }
 

@@ -100,12 +100,16 @@ people going, how many are going and how many saved it, and the team is told a d
 and two hours before, plus a weekly or daily summary each person chooses
 (2026-12-31). Names only, never an address.
 
-**Planned.** Repeating events and draft events, next. **Events imported from a club's Instagram page** — the next big
+Drafts and repeating events: a club saves an event half finished, for its team only,
+and publishes it later. An event can repeat every week, every two weeks or every
+month for up to a year; each date is an event of its own, and an edit reaches one
+date or that and the later ones (2026-12-31).
+
+**Planned.** **Events imported from a club's Instagram page** — the next big
 feature: a club's posts become events on that club's page. A form for claiming
 an existing club: the backend endpoint and the `/admin` approval exist, but no
-page lets a person send a claim. Event lifecycle status (`DRAFT` / `PUBLISHED` /
-`ARCHIVED`), whose trap is that *every* public read path must filter to
-`PUBLISHED`; archiving a club. Items 6 and
+page lets a person send a claim. Archiving an event, whose trap is that *every*
+public read path must leave it out; archiving a club. Items 6 and
 11–15 of the governance spec
 ([`club_admin_governance.md`](architecture/club_admin_governance.md)) are unbuilt.
 

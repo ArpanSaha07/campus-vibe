@@ -1,4 +1,4 @@
-import type { FormEventHandler, ReactNode } from "react";
+import type { FormEventHandler, ReactNode, Ref } from "react";
 import Page from "@/app/components/ui/Page";
 import ScreenTitle from "@/app/components/ui/ScreenTitle";
 
@@ -16,6 +16,7 @@ export default function PreviewForm({
   intro,
   backTo,
   onSubmit,
+  formRef,
   preview,
   actions,
   children,
@@ -25,6 +26,7 @@ export default function PreviewForm({
   intro?: string;
   backTo: string;
   onSubmit: FormEventHandler<HTMLFormElement>;
+  formRef?: Ref<HTMLFormElement>;
   preview: ReactNode;
   /** The buttons, side by side on a phone and stacked on desktop. */
   actions: ReactNode;
@@ -40,6 +42,7 @@ export default function PreviewForm({
       {intro && <p className="text-haze-200 lg:mt-3 lg:text-lg">{intro}</p>}
 
       <form
+        ref={formRef}
         onSubmit={onSubmit}
         noValidate
         className={`lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_440px] ${intro ? "mt-4" : ""}`}

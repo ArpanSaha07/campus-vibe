@@ -26,7 +26,16 @@
     "organizerId", "organizerName", "followers", "images", "promoted",
     "capacity", "registered", "topics", "formats",
     "sourceUrl", "slug", "room", "address", "directions", "goodToKnow",
-    "ticketUrl"
+    "ticketUrl",
+    "seriesId", "repeats"
+  ],
+
+  "EventDraftDTO": ["id", "clubId", "fields", "imageCount", "updatedAt"],
+
+  "EventDraftFields": [
+    "title", "description", "dateTime", "endTime", "location", "price", "capacity",
+    "topics", "formats", "room", "address", "directions", "goodToKnow", "ticketUrl",
+    "repeats", "repeatUntil"
   ],
 
   "EventCountsDTO": [

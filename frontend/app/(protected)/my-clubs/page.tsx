@@ -10,6 +10,7 @@ import Page from "@/app/components/ui/Page";
 import ScreenTitle from "@/app/components/ui/ScreenTitle";
 import SectionTitle from "@/app/components/ui/SectionTitle";
 import { listUpcomingEvents } from "@/app/lib/event";
+import { nextOfEach } from "@/app/lib/event-repeat";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
 import type { Club, EventInstance } from "@/app/types";
 
@@ -32,7 +33,7 @@ function ComingUp({ clubs }: { clubs: Club[] }) {
     };
   }, []);
 
-  const theirs = events
+  const theirs = nextOfEach(events)
     .filter((event) => clubs.some((club) => club.clubId === event.organizer))
     .slice(0, MAX_COMING_UP);
   if (theirs.length === 0) return null;

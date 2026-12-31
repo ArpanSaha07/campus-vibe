@@ -14,7 +14,7 @@ function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-/** A month to pick one day from. It opens on the chosen day's month, or this one. */
+/** A month to pick one day from. It opens on the chosen day's month, or the first there is to pick from. */
 export default function MonthCalendar({
   value,
   onSelect,
@@ -30,7 +30,7 @@ export default function MonthCalendar({
   max?: Date | null;
   today?: Date;
 }) {
-  const [month, setMonth] = useState(() => startOfMonth(value ?? today));
+  const [month, setMonth] = useState(() => startOfMonth(value ?? (min && min > today ? min : today)));
 
   function isSelectable(day: Date): boolean {
     const time = startOfDay(day).getTime();

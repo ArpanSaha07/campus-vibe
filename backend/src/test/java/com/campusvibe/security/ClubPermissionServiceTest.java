@@ -37,7 +37,7 @@ class ClubPermissionServiceTest {
 
     @BeforeEach
     void setUp() {
-        permissionService = new ClubPermissionService(assignmentRepository, eventRepository);
+        permissionService = new ClubPermissionService(assignmentRepository, eventRepository, null);
     }
 
     private User userWithRoles(long id, RoleName... roleNames) {

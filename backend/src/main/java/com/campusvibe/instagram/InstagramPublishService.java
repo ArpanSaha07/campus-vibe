@@ -364,7 +364,7 @@ public class InstagramPublishService {
             byte[] bytes = s3Service.getObject(mediaBucket.name(), media.getImageKey());
             String key = MediaKeys.eventImage(eventId, bytes);
             s3Service.putObject(mediaBucket.name(), key, bytes);
-            eventService.addImages(eventId, List.of(key));
+            eventService.addImages(eventId, List.of(key), false);
         } catch (RuntimeException e) {
             // The event is still worth publishing without its picture.
             log.warn("Could not attach Instagram banner to event {}: {}", eventId, Logs.safe(e.getMessage()));

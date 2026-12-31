@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Every read here loads the organizing club with the event.
@@ -59,6 +60,18 @@ public interface EventRepository extends JpaRepository<Event, Long> {
      */
     @EntityGraph(attributePaths = "organizer")
     List<Event> findByEndTimeAfterOrderByDateTimeAsc(Instant now);
+
+    /** The dates of a repeating event that are not over, soonest first. */
+    @EntityGraph(attributePaths = "organizer")
+    List<Event> findBySeriesIdAndEndTimeAfterOrderByDateTimeAsc(UUID seriesId, Instant now);
+
+    /** The dates of a repeating event from one of them on, that one included. */
+    @EntityGraph(attributePaths = "organizer")
+    List<Event> findBySeriesIdAndDateTimeGreaterThanEqualOrderByDateTimeAsc(UUID seriesId, Instant from);
+
+    /** Whether any event shows this photo. The dates of a series share theirs. */
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM event_images WHERE url = :key)", nativeQuery = true)
+    boolean showsImage(String key);
 
     /** Events starting in a window; the Instagram import checks these for duplicates. */
     @EntityGraph(attributePaths = "organizer")

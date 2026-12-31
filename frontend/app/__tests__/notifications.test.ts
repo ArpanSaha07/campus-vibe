@@ -56,6 +56,22 @@ describe("buildNotifications", () => {
     expect(timeAgo(reminder.at, NOW)).not.toBe("Yesterday");
   });
 
+  it("tells of a repeating event once, about its next date", () => {
+    const at = new Date("2026-09-16T14:00:00Z");
+    const dates = [20, 27].map((day) =>
+      makeEvent(day, `2026-09-${day}T23:00:00Z`, { seriesId: "s", createdAt: at.toISOString() }),
+    );
+    const list = build({
+      upcoming: dates,
+      followedClubIds: new Set(["ssmu"]),
+      myEvents: [...dates].reverse().map((event) => ({ ...mine(event), timeChangedAt: at }) as MyEvent),
+    });
+    expect(list.map(({ kind, href }) => [kind, href])).toEqual([
+      ["event-moved", "/events/event-20-abc123"],
+      ["new-event", "/events/event-20-abc123"],
+    ]);
+  });
+
   it("tells of a new time and place until the event is over", () => {
     const at = new Date("2026-09-16T14:00:00Z");
     const moved = (id: number, when: string, over: Partial<MyEvent>) => ({

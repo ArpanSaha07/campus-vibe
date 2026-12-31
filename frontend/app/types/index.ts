@@ -47,7 +47,9 @@ export type EventInstance = {
   goodToKnow?: EventNote[];
   /** Where the club sells its tickets. CampusVibe sells none itself. */
   ticketUrl?: string | null;
-  // recurrence?
+  /** The same on every date of a repeating event. */
+  seriesId?: string | null;
+  repeats?: Repeat | null;
 };
 
 /** One plain fact about an event, such as `Bilingual`. */
@@ -483,6 +485,41 @@ export interface ApiEvent {
   directions: string | null;
   goodToKnow: EventNote[];
   ticketUrl: string | null;
+  /** The same on every date of a repeating event. */
+  seriesId: string | null;
+  repeats: Repeat | null;
+}
+
+export type Repeat = "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+
+/** The event form as it was left. Mirrors the backend EventDraftFields. */
+export interface EventDraftFields {
+  title: string | null;
+  description: string | null;
+  dateTime: string | null;
+  endTime: string | null;
+  location: string | null;
+  price: string | null;
+  capacity: number | null;
+  topics: string[] | null;
+  formats: string[] | null;
+  room: string | null;
+  address: string | null;
+  directions: string | null;
+  goodToKnow: EventNote[] | null;
+  ticketUrl: string | null;
+  repeats: Repeat | null;
+  /** `2027-01-15` */
+  repeatUntil: string | null;
+}
+
+/** An event a club has not published. */
+export interface EventDraft {
+  id: number;
+  clubId: string;
+  fields: EventDraftFields;
+  imageCount: number;
+  updatedAt: string;
 }
 
 export interface ApiMyEvent {

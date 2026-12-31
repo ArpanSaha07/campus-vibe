@@ -1,5 +1,6 @@
 package com.campusvibe.ai.feature.planner;
 
+import com.campusvibe.search.SearchRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -26,6 +27,10 @@ public class PlannerCandidateRepository {
 
     private static final String IN_WINDOW =
             "e.end_time > :windowFrom AND e.date_time < :windowTo";
+
+    /** One date of each repeating event: its first in the window. */
+    private static final String NEXT_IN_WINDOW =
+            IN_WINDOW + " AND " + SearchRepository.NEXT_OF_SERIES.formatted(":windowFrom");
 
     private final NamedParameterJdbcTemplate jdbc;
 
@@ -54,7 +59,7 @@ public class PlannerCandidateRepository {
                 WHERE f.user_id = :userId AND %s
                 ORDER BY e.date_time
                 LIMIT :limit
-                """.formatted(IN_WINDOW),
+                """.formatted(NEXT_IN_WINDOW),
                 params(window).addValue("userId", userId).addValue("limit", limit), Long.class);
     }
 
@@ -68,7 +73,7 @@ public class PlannerCandidateRepository {
                 WHERE e.organizer_id IN (:clubIds) AND %s
                 ORDER BY e.date_time
                 LIMIT :limit
-                """.formatted(IN_WINDOW),
+                """.formatted(NEXT_IN_WINDOW),
                 params(window).addValue("clubIds", clubIds).addValue("limit", limit), Long.class);
     }
 
@@ -83,7 +88,7 @@ public class PlannerCandidateRepository {
                 WHERE %s
                 ORDER BY e.date_time
                 LIMIT :limit
-                """.formatted(IN_WINDOW),
+                """.formatted(NEXT_IN_WINDOW),
                 params(window).addValue("limit", limit), Long.class);
     }
 
@@ -121,7 +126,7 @@ public class PlannerCandidateRepository {
                   AND %s
                 ORDER BY e.date_time
                 LIMIT :limit
-                """.formatted(IN_WINDOW),
+                """.formatted(NEXT_IN_WINDOW),
                 params(window).addValue("topics", topics).addValue("limit", limit), Long.class);
     }
 

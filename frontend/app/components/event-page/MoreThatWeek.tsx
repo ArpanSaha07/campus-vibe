@@ -14,6 +14,8 @@ export function nearestEvents(events: EventInstance[], to: EventInstance): Event
     .filter(
       (e) =>
         e.eventId !== to.eventId &&
+        // Its other dates have a section of their own.
+        (!e.seriesId || e.seriesId !== to.seriesId) &&
         Math.abs(eventDaysBetween(to.dateTime, e.dateTime)) < WEEK_DAYS,
     )
     .sort((a, b) => distance(a) - distance(b))

@@ -85,6 +85,10 @@ gives up after six hours. Only people who saved or joined before the change are
 told, which is why V56 records when that happened. The stamp is part of the
 delivery key, so a second move is a second email.
 
+A repeating event is one event per date. New event emails and the digest name only
+its next date, and moving several dates in one edit is one email, about the first
+date that person has.
+
 *Example.* The chess club moves Blitz night from Room 5 to Room 9 at 14:00 and to
 Room 7 at 14:03. Everyone going gets one email at about 14:15 that says Room 7.
 

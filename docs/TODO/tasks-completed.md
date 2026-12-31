@@ -433,6 +433,15 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### Drafts and repeating events — 2026-12-31
+
+A club saves an event half finished and publishes it later, and enters a weekly
+event once ([spec](../specs/2026-12-31-drafts-and-repeating-events.md)). Closes
+CEM-18 and the draft half of CEM-11; the queued status column was not built
+([ADR-038](../decisions/ADR-038-event-drafts-live-in-their-own-table.md)). Found
+in the browser: a calendar whose first allowed day was two months away opened on
+this month, with no way forward.
+
 ### Club event management — 2026-12-31
 
 Names and counts of who is coming, ticket links that ask whether you got one,

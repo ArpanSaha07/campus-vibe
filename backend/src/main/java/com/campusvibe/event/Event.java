@@ -15,6 +15,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Entity
 @Table(name = "events")
@@ -102,6 +103,14 @@ public class Event {
     @Column(name = "ticket_url")
     private String ticketUrl;
 
+    /** Shared by the dates of an event that repeats (V61). Null, with repeats, for one that does not. */
+    @Column(name = "series_id", updatable = false)
+    private UUID seriesId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false)
+    private Repeat repeats;
+
     /** When the club last moved the start, and the place (V58). */
     @Column(name = "time_changed_at")
     private Instant timeChangedAt;
@@ -155,6 +164,30 @@ public class Event {
     @CollectionTable(name = "event_topic_assignments", joinColumns = @JoinColumn(name = "event_id"))
     @Column(name = "interest_slug")
     private Set<String> topicSlugs = new HashSet<>();
+
+    /** The same event on another day of its series. The caller gives it a slug. */
+    Event onAnotherDay(Instant start, Instant end) {
+        Event copy = new Event();
+        copy.title = title;
+        copy.description = description;
+        copy.dateTime = start;
+        copy.endTime = end;
+        copy.createdAt = createdAt;
+        copy.location = location;
+        copy.price = price;
+        copy.room = room;
+        copy.address = address;
+        copy.directions = directions;
+        copy.organizer = organizer;
+        copy.capacity = capacity;
+        copy.ticketUrl = ticketUrl;
+        copy.seriesId = seriesId;
+        copy.repeats = repeats;
+        copy.goodToKnow.addAll(goodToKnow);
+        copy.topicSlugs.addAll(topicSlugs);
+        copy.formatSlugs.addAll(formatSlugs);
+        return copy;
+    }
 
     /** To read only. Change the notes with {@link #replaceGoodToKnow}. */
     public List<EventNote> getGoodToKnow() {

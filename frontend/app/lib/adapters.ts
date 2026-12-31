@@ -162,6 +162,8 @@ export function toEventInstance(api: ApiEvent): EventInstance {
     goodToKnow: api.goodToKnow ?? [],
     // Checked again here, because it reaches an href.
     ticketUrl: normaliseWebLink(api.ticketUrl),
+    seriesId: api.seriesId ?? null,
+    repeats: api.repeats ?? null,
   };
 }
 

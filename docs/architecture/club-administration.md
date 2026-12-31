@@ -585,9 +585,9 @@ list must not make the app believe the user manages nothing.
   exist.
 - **No platform-admin UI for `official_email`.** The column exists and nothing
   can write it.
-- **`events` has no lifecycle status,** so the Events tab splits by date.
-  Queued as P1 in `todo.md`; the trap recorded there is that every public read
-  path must filter on status or drafts leak.
+- **An event cannot be archived.** Drafts exist, in a table of their own
+  ([ADR-038](../decisions/ADR-038-event-drafts-live-in-their-own-table.md)); the
+  Events tab still splits published events by date.
 - **No club admin can currently exist through the product.** Creating one needs
   a platform `ADMIN` to approve a request, and there is still no admin account —
   the bootstrap runner is unbuilt. Verification for this work used a direct
@@ -625,6 +625,12 @@ list must not make the app believe the user manages nothing.
 
 ## Change log
 
+- 2026-12-31 — **drafts and repeating events.** `/api/v1/clubs/{clubId}/event-drafts` and
+  `/api/v1/event-drafts/{id}` (reads too are guarded, by `canManageEventDraft`), and
+  `?following=true` on an event's `PUT`, `DELETE` and photo upload, which reaches the
+  later dates of its series.
+  [ADR-038](../decisions/ADR-038-event-drafts-live-in-their-own-table.md),
+  [ADR-039](../decisions/ADR-039-a-repeating-event-is-one-event-per-date.md).
 - 2026-12-31 — **the club team sees who is coming.** `GET /api/v1/events/{id}/participants`
   (names, guarded by `canManageEvent`) and `GET /api/v1/clubs/{clubId}/event-counts`
   (guarded by `canManageClub`) feed the page behind People on each event, the

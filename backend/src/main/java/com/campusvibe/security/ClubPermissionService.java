@@ -3,6 +3,7 @@ package com.campusvibe.security;
 import com.campusvibe.clubadmin.AssignmentStatus;
 import com.campusvibe.clubadmin.ClubAdminAssignmentRepository;
 import com.campusvibe.clubadmin.ClubRole;
+import com.campusvibe.event.EventDraftRepository;
 import com.campusvibe.event.EventRepository;
 import com.campusvibe.user.RoleName;
 import com.campusvibe.user.User;
@@ -32,11 +33,14 @@ public class ClubPermissionService {
 
     private final ClubAdminAssignmentRepository assignmentRepository;
     private final EventRepository eventRepository;
+    private final EventDraftRepository eventDraftRepository;
 
     public ClubPermissionService(ClubAdminAssignmentRepository assignmentRepository,
-                                 EventRepository eventRepository) {
+                                 EventRepository eventRepository,
+                                 EventDraftRepository eventDraftRepository) {
         this.assignmentRepository = assignmentRepository;
         this.eventRepository = eventRepository;
+        this.eventDraftRepository = eventDraftRepository;
     }
 
     /**
@@ -93,6 +97,20 @@ public class ClubPermissionService {
         }
         return eventRepository.findById(eventId)
                 .map(event -> canManageClub(authentication, event.getOrganizer().getId()))
+                .orElse(false);
+    }
+
+    /** The team of the draft's club. A draft that does not exist is nobody's. */
+    public boolean canManageEventDraft(Authentication authentication, Long draftId) {
+        User user = principalOf(authentication);
+        if (user == null) {
+            return false;
+        }
+        if (user.hasRole(RoleName.ROLE_ADMIN)) {
+            return true;
+        }
+        return eventDraftRepository.find(draftId)
+                .map(draft -> canManageClub(authentication, draft.clubId()))
                 .orElse(false);
     }
 

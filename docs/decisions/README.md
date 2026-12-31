@@ -103,6 +103,8 @@ alone. A reversal of any one of them gets its own numbered ADR.
 | # | Date | Status | Decides | Implemented in |
 |---|---|---|---|---|
 | [ADR-037](ADR-037-event-pages-use-stored-title-and-random-slugs.md) | 2026-12-30 | Accepted - Arpan | Stable public event URLs use a normalized title plus six random characters; numeric page links redirect and database ids remain | Full automated verification passed on `0e06fea` plus the feature; [spec](../specs/2026-12-30-event-url-slugs.md) |
+| [ADR-038](ADR-038-event-drafts-live-in-their-own-table.md) | 2026-12-31 | 📝 Proposed 2026-12-31 — awaiting Arpan | Event drafts are rows in `event_drafts`, the form kept as JSON; publishing creates the event · rejected a status column on `events` | `V60`, `EventDraftService.java`; [spec](../specs/2026-12-31-drafts-and-repeating-events.md) |
+| [ADR-039](ADR-039-a-repeating-event-is-one-event-per-date.md) | 2026-12-31 | 📝 Proposed 2026-12-31 — awaiting Arpan | A repeating event is one event per date, tied by `series_id`, for up to a year · rejected one event with a rule | `V61`, `Repeat.java`; [spec](../specs/2026-12-31-drafts-and-repeating-events.md) |
 
 ## Waiting to be written
 

@@ -4,26 +4,36 @@ import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import ClubEventTabButton, { type EventTab } from "@/app/components/club/ClubEventTabButtons";
+import DraftRow from "@/app/components/manage/DraftRow";
 import ManagedEventRow from "@/app/components/manage/ManagedEventRow";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
 import { useEventCounts } from "@/app/hooks/useEventCounts";
 import { listEventsByClub } from "@/app/lib/event";
+import { listEventDrafts } from "@/app/lib/event-drafts";
 import { hasEnded } from "@/app/lib/event-time";
-import type { EventInstance } from "@/app/types";
+import type { EventDraft, EventInstance } from "@/app/types";
 
 /**
- * The club's events, upcoming and past, each with who is going, Edit and Delete.
- *
- * Upcoming and past rather than draft and published: `events` has no status
- * column yet, so the date is the only lifecycle the data can support.
+ * The club's events, upcoming and past, each with who is going, Edit and Delete,
+ * and the drafts only its team sees.
  */
-export default function ClubEventsPage({ params }: { params: Promise<{ clubId: string }> }) {
+export default function ClubEventsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ clubId: string }>;
+  searchParams: Promise<{ tab?: string | string[] }>;
+}) {
   const { clubId } = use(params);
+  const { tab: openTab } = use(searchParams);
   const [events, setEvents] = useState<EventInstance[] | null>(null);
   const [failed, setFailed] = useState(false);
+  /** Null while loading, and `failed` on its own: the events may still have come. */
+  const [drafts, setDrafts] = useState<EventDraft[] | null>(null);
+  const [draftsFailed, setDraftsFailed] = useState(false);
   const counts = useEventCounts(clubId);
-  const [tab, setTab] = useState<EventTab>("upcoming");
+  const [tab, setTab] = useState<EventTab>(openTab === "drafts" ? "drafts" : "upcoming");
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +43,13 @@ export default function ClubEventsPage({ params }: { params: Promise<{ clubId: s
       })
       .catch(() => {
         if (!cancelled) setFailed(true);
+      });
+    listEventDrafts(clubId)
+      .then((clubDrafts) => {
+        if (!cancelled) setDrafts(clubDrafts);
+      })
+      .catch(() => {
+        if (!cancelled) setDraftsFailed(true);
       });
     return () => {
       cancelled = true;
@@ -74,9 +91,39 @@ export default function ClubEventsPage({ params }: { params: Promise<{ clubId: s
         // instead of claiming this club has none.
         upcomingCount={events === null ? null : upcoming.length}
         pastCount={events === null ? null : past.length}
+        draftsCount={draftsFailed ? 0 : (drafts?.length ?? null)}
       />
 
-      {events === null ? (
+      {tab === "drafts" ? (
+        draftsFailed ? (
+          <EmptyState
+            title="Drafts didn't load"
+            body="The server didn't answer. Refresh to try again."
+          />
+        ) : drafts === null ? (
+          <p role="status" className="text-haze-200">
+            Loading drafts…
+          </p>
+        ) : drafts.length === 0 ? (
+          <EmptyState
+            title="No drafts"
+            body="Start an event and save it as a draft. Only your team sees it until you publish it."
+          />
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {drafts.map((draft) => (
+              <li key={draft.id}>
+                <DraftRow
+                  draft={draft}
+                  onDeleted={() =>
+                    setDrafts((prev) => prev?.filter(({ id }) => id !== draft.id) ?? null)
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        )
+      ) : events === null ? (
         <p role="status" className="text-haze-200">
           Loading events…
         </p>
@@ -97,8 +144,15 @@ export default function ClubEventsPage({ params }: { params: Promise<{ clubId: s
                 event={event}
                 counts={counts[event.eventId]}
                 past={tab === "past"}
-                onDeleted={() =>
-                  setEvents((prev) => prev?.filter((e) => e.eventId !== event.eventId) ?? null)
+                onDeleted={(following) =>
+                  setEvents(
+                    (prev) =>
+                      prev?.filter(
+                        (e) =>
+                          e.eventId !== event.eventId &&
+                          !(following && e.seriesId === event.seriesId && e.dateTime >= event.dateTime),
+                      ) ?? null,
+                  )
                 }
               />
             </li>

@@ -25,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @Validated // needed for constraints on @RequestParam, unlike @Valid on a body
@@ -33,30 +34,25 @@ public class EventController {
 
     private static final Logger log = LoggerFactory.getLogger(EventController.class);
 
-    /**
-     * Per axis, not combined. An event may carry eight topics and eight
-     * formats; in practice it carries two or three of each, and the cap is here
-     * to stop anything that is not the form from tagging an event with the
-     * whole vocabulary and matching every student.
-     */
-    private static final int MAX_EVENT_TAGS = 8;
-
     private final EventService eventService;
     private final SearchService searchService;
     private final S3Service s3Service;
     private final MediaBucket mediaBucket;
     private final TaxonomyService taxonomyService;
     private final StoredImageResponses storedImages;
+    private final NewEvents newEvents;
 
     public EventController(EventService eventService, SearchService searchService,
                            S3Service s3Service, MediaBucket mediaBucket,
-                           TaxonomyService taxonomyService, StoredImageResponses storedImages) {
+                           TaxonomyService taxonomyService, StoredImageResponses storedImages,
+                           NewEvents newEvents) {
         this.eventService = eventService;
         this.searchService = searchService;
         this.s3Service = s3Service;
         this.mediaBucket = mediaBucket;
         this.taxonomyService = taxonomyService;
         this.storedImages = storedImages;
+        this.newEvents = newEvents;
     }
 
     /**
@@ -67,13 +63,19 @@ public class EventController {
      * /clubs/{id}/events route: the club dashboard used to fetch every event in
      * the system and filter client-side, which is the only thing this replaces.
      *
+     * seriesId answers with the dates of one repeating event that are not over.
+     *
      * upcoming is opt-in rather than the default because the manage Events page
      * lists a club's past events too (Arpan, 2026-09-15). The two filters do not
      * combine; the planner, the one caller of upcoming, never names a club.
      */
     @GetMapping
     public List<EventDTO> list(@RequestParam(required = false) String organizerId,
+                               @RequestParam(required = false) UUID seriesId,
                                @RequestParam(defaultValue = "false") boolean upcoming) {
+        if (seriesId != null) {
+            return eventService.listSeries(seriesId);
+        }
         if (upcoming) {
             return eventService.listUpcoming();
         }
@@ -105,23 +107,8 @@ public class EventController {
     @PostMapping
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #request.organizerId())")
     public EventDTO create(@RequestBody EventCreateRequest request, Authentication authentication) {
-        Event e = new Event();
-        e.setTitle(request.title());
-        e.setDescription(request.description());
-        e.setDateTime(request.dateTime());
-        e.setEndTime(request.endTime());
-        e.setLocation(request.location());
-        e.setPrice(request.price());
-        e.setCapacity(request.capacity());
-        request.extras().applyTo(e);
-        // Validated against the two vocabularies before anything is written, so
-        // a bad slug is a 400 naming it rather than a foreign-key violation
-        // surfacing as a 500.
-        e.getTopicSlugs().addAll(
-                taxonomyService.requireKnownInterests(request.topics(), MAX_EVENT_TAGS, "topic"));
-        e.getFormatSlugs().addAll(
-                taxonomyService.requireKnownEventFormats(request.formats(), MAX_EVENT_TAGS, "format"));
-        return eventService.create(e, request.organizerId(), (User) authentication.getPrincipal());
+        return eventService.createRepeating(newEvents.from(request), request.organizerId(),
+                (User) authentication.getPrincipal(), request.repeats(), request.repeatUntil());
     }
 
     /**
@@ -135,22 +122,25 @@ public class EventController {
     @PutMapping("/{id}")
     @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
     public EventDTO update(@PathVariable Long id, @RequestBody EventUpdateRequest request,
+                           @RequestParam(defaultValue = "false") boolean following,
                            Authentication authentication) {
         return eventService.update(id, request,
-                taxonomyService.requireKnownInterests(request.topics(), MAX_EVENT_TAGS, "topic"),
-                taxonomyService.requireKnownEventFormats(request.formats(), MAX_EVENT_TAGS, "format"),
-                (User) authentication.getPrincipal());
+                taxonomyService.requireKnownInterests(request.topics(), NewEvents.MAX_EVENT_TAGS, "topic"),
+                taxonomyService.requireKnownEventFormats(request.formats(), NewEvents.MAX_EVENT_TAGS, "format"),
+                following, (User) authentication.getPrincipal());
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
-    public void delete(@PathVariable Long id, Authentication authentication) {
-        eventService.delete(id, (User) authentication.getPrincipal());
+    public void delete(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean following,
+                       Authentication authentication) {
+        eventService.delete(id, following, (User) authentication.getPrincipal());
     }
 
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
-    public void uploadImages(@PathVariable Long id, @RequestPart("files") List<MultipartFile> files) throws IOException {
+    public void uploadImages(@PathVariable Long id, @RequestPart("files") List<MultipartFile> files,
+                             @RequestParam(defaultValue = "false") boolean following) throws IOException {
         // The cap is checked before anything is stored, so an upload that would
         // take the event past ten photos leaves no orphaned objects behind.
         if (eventService.imageCount(id) + files.size() > EventService.MAX_EVENT_IMAGES) {
@@ -170,7 +160,7 @@ public class EventController {
         for (int i = 0; i < keys.size(); i++) {
             s3Service.putObject(mediaBucket.name(), keys.get(i), contents.get(i));
         }
-        eventService.addImages(id, keys);
+        eventService.addImages(id, keys, following);
     }
 
     /**
@@ -180,13 +170,14 @@ public class EventController {
      * own photos. The row is updated first and the object deleted after that
      * commits (s3-media §19), and only a key under this event's own prefix is
      * ever deleted -- never an absolute URL a seeded row holds. A failed delete
-     * is logged, not thrown: the photo is already gone from the page.
+     * is logged, not thrown: the photo is already gone from the page. The dates of
+     * a repeating event share their photos, so the object stays while one shows it.
      */
     @DeleteMapping("/{id}/images/{index}")
     @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
     public EventDTO deleteImage(@PathVariable Long id, @PathVariable int index) {
         String removed = eventService.removeImage(id, index);
-        if (MediaKeys.belongsToEvent(removed, id)) {
+        if (MediaKeys.belongsToEvent(removed, id) && !eventService.showsImage(removed)) {
             try {
                 s3Service.deleteObject(mediaBucket.name(), removed);
             } catch (RuntimeException e) {
