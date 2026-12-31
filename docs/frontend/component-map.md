@@ -113,10 +113,10 @@ My clubs  (protected)/my-clubs/page.tsx
 You  (main)/you/page.tsx, a phone's account menu
 └── you/YouScreen                  layout/AccountMenuItems
 
-Create and edit an event  (protected)/create-event, manage/[clubId]/events/[eventId]/edit
+Create and edit an event  (protected)/create-event, manage/[clubId]/events/[eventId]/edit, …/drafts/[draftId]/edit
 └── event-form/EventForm           CreateEvent picks the club first
     ├── ui/PreviewForm             the form beside EventCardPreview
-    ├── ui/FormSection             EventDateTimeField · EventFormatPicker · GoodToKnowFields · ui/EditablePhotos
+    ├── ui/FormSection             EventDateTimeField · RepeatField · EventFormatPicker · GoodToKnowFields · ui/EditablePhotos
     ├── EventPagePreview           the whole page, before it exists
     └── DeleteEvent                edit only
 
@@ -128,7 +128,7 @@ Club dashboard  (protected)/manage/[clubId]/     a phone's Overview is the menu
 ├── club-sections.ts               the sections, for ui/SideNav and ui/LinkList alike
 ├── Overview                       ui/StatLink · NextUpCard · ClubSetup until the first event · OfficialEmail
 ├── Club page                      ClubEditForm: club/ClubFields · InterestChips · ui/EditablePhotos
-├── Events                         ManagedEventRow
+├── Events                         ManagedEventRow · DraftRow, both with DeletePrompt
 │   └── one event                  EventPeople: who is going
 ├── Instagram                      ClubInstagramPanel
 ├── Team                           TeamMember · InviteAdmin · HandOver
@@ -239,20 +239,20 @@ Sign up  over any page
 | Folder | Components |
 |---|---|
 | `home/` | `HomeEvents` server data · `HomeHero` banner · `Slideshow` its slides, dots and swiping · `HomeFilter` the chosen filter · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
-| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` |
+| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
 | `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `club-page/` | `ClubHero` · `ClubCover` · `ShareClubButton` · `ClubPhotos` · `MoreClubs` |
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |
 | `events-page/` | `EventsAgenda` · `DayTiles` · `AgendaDays` |
 | `search-page/` | `SearchResults` · `ResultMosaic` |
-| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
+| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventDayField` · `RepeatField` · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
 | `you/` | `YouScreen` |
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
 | `my-events/` | `MyEventsList` · `NextEventCard` · `EventDateFilter` · `EmptyFloor` |
 | `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
 | `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
-| `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `EventPeople` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
+| `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `DraftRow` · `DeletePrompt` · `EventPeople` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
 | `admin/` | `AdminRequests` the queue · `RequestCard` one answer · `ProposalPictures` · `AdminInstagramImport` · `ImportRuns` · `AdminClubs` · `DeleteClub`, also on a club's Overview |
 | `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |
 
@@ -279,6 +279,8 @@ Sign up  over any page
 | `club-directory.ts` | Grouping and filtering the clubs page |
 | `agenda.ts` | Events by day, and the ten days of the floor |
 | `event-form.ts` | The event form as values: from the API, back to it, and what is missing |
+| `event-repeat.ts` | The dates of a repeating event, in words, and only its next one for a list |
+| `event-drafts.ts` | Reading, saving and publishing drafts |
 | `club-activity.ts` | How each line of a club's activity reads |
 | `event-path.ts` | The address of an event page |
 | `event-text.ts`, `event-zone.ts` | How dates, places and titles are printed |

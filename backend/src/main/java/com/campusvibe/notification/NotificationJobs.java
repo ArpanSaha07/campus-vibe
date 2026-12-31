@@ -4,6 +4,7 @@ import com.campusvibe.mail.MailSender;
 import com.campusvibe.notification.EmailTemplate.Button;
 import com.campusvibe.notification.EmailTemplate.Content;
 import com.campusvibe.user.profile.TeamUpdateFrequency;
+import com.campusvibe.search.SearchRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Works out which emails are due and sends them.
@@ -157,7 +159,7 @@ public class NotificationJobs {
         Batch batch = new Batch(EmailKind.EVENT_CHANGE);
         jdbc.query("""
                 SELECT * FROM (
-                    SELECT u.id AS user_id, u.email, e.id AS event_id, e.slug, e.title, e.date_time,
+                    SELECT u.id AS user_id, u.email, e.id AS event_id, e.slug, e.title, e.date_time, e.series_id,
                            CONCAT_WS(', ', e.location, e.room, e.address) AS location, c.name AS club_name,
                            e.time_changed_at, e.place_changed_at,
                            GREATEST(e.time_changed_at, e.place_changed_at) AS changed_at,
@@ -182,14 +184,27 @@ public class NotificationJobs {
                     boolean time = isAfter(instant(rs, "time_changed_at"), sitting);
                     boolean place = isAfter(instant(rs, "place_changed_at"), sitting);
                     String what = time && place ? "New time and place" : time ? "New time" : "New place";
-                    EventLine event = eventLine(rs);
-                    return new Due(person(rs), event.id() + "@" + changed.getEpochSecond(),
-                            Content.about(event, what + ": " + event.title(), what));
+                    return new Move(person(rs), eventLine(rs), rs.getString("series_id"), changed, what);
                 },
                 utc(now), utc(now.minus(CHANGE_GRACE)), utc(now.minus(CHANGE_SETTLES)))
-                .forEach(due -> batch.send(due.person(), due.key(),
-                        "You are getting this because you are going to this event or saved it.", due.content()));
+                // Every date of a repeating event that moved together is one
+                // email, about the first date this person has.
+                .stream().collect(Collectors.groupingBy(Move::sameNews, LinkedHashMap::new, Collectors.toList()))
+                .values().forEach(moves -> {
+                    Move move = moves.getFirst();
+                    EventLine event = move.event();
+                    batch.send(move.person(), event.id() + "@" + move.changed().getEpochSecond(),
+                            "You are getting this because you are going to this event or saved it.",
+                            Content.about(event, move.what() + ": " + event.title(),
+                                    moves.size() > 1 ? move.what() + ", and on later dates" : move.what()));
+                });
         batch.report();
+    }
+
+    private record Move(Person person, EventLine event, String seriesId, Instant changed, String what) {
+        List<Object> sameNews() {
+            return List.of(person.id(), seriesId == null ? event.id() : seriesId, changed);
+        }
     }
 
     // -------------------------------------------------------- the club's team
@@ -302,11 +317,11 @@ public class NotificationJobs {
                 JOIN clubs c ON c.id = e.organizer_id
                 JOIN user_followed_clubs f ON f.club_id = c.id
                 JOIN users u ON u.id = f.user_id
-                WHERE e.created_at >= ? AND e.created_at < ? AND e.date_time > ?
+                WHERE e.created_at >= ? AND e.created_at < ? AND e.date_time > ? AND %s
                 ORDER BY u.id, e.date_time, e.id
-                """.formatted(EVENT_COLUMNS),
+                """.formatted(EVENT_COLUMNS, SearchRepository.NEXT_OF_SERIES.formatted("?")),
                 (rs, row) -> byPerson.computeIfAbsent(person(rs), p -> new ArrayList<>()).add(eventLine(rs)),
-                utc(slot.minusDays(1).toInstant()), utc(slot.toInstant()), utc(now));
+                utc(slot.minusDays(1).toInstant()), utc(slot.toInstant()), utc(now), utc(now));
 
         Batch batch = new Batch(EmailKind.CLUB_EVENTS);
         byPerson.forEach((person, events) -> {
@@ -378,7 +393,7 @@ public class NotificationJobs {
                     SELECT %s
                     FROM events e
                     JOIN clubs c ON c.id = e.organizer_id
-                    WHERE e.date_time > ? AND e.date_time < ?
+                    WHERE e.date_time > ? AND e.date_time < ? AND %s
                       AND NOT EXISTS (SELECT 1 FROM user_event_rsvps r
                                       WHERE r.event_id = e.id AND r.user_id = ?)
                     ORDER BY
@@ -393,8 +408,8 @@ public class NotificationJobs {
                     LIMIT ?
                 ) chosen
                 ORDER BY date_time, event_id
-                """.formatted(EVENT_COLUMNS), EVENT,
-                utc(from), utc(until), userId, userId, userId, MOST_DIGEST_EVENTS);
+                """.formatted(EVENT_COLUMNS, SearchRepository.NEXT_OF_SERIES.formatted("?")), EVENT,
+                utc(from), utc(until), utc(from), userId, userId, userId, MOST_DIGEST_EVENTS);
     }
 
     // --------------------------------------------------------------- sending

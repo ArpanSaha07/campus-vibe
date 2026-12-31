@@ -2,8 +2,11 @@ import {
   defaultEnd,
   eventFormValues,
   priceText,
+  toDraftFields,
   toEventFields,
+  validateDraft,
   validateEventForm,
+  type EventFormValues,
 } from "@/app/lib/event-form";
 import type { ApiEvent } from "@/app/types";
 
@@ -32,6 +35,8 @@ const api: ApiEvent = {
   directions: null,
   goodToKnow: [{ title: "Age", text: "18 and over" }],
   ticketUrl: null,
+  seriesId: null,
+  repeats: null,
 };
 
 describe("the event form's values", () => {
@@ -97,4 +102,43 @@ describe("what the event form refuses", () => {
     expect(validateEventForm({ ...values, spots: "0" }).spots).toBeDefined();
     expect(validateEventForm({ ...values, notes: [{ title: "Age", text: "" }] }).notes).toBeDefined();
   });
+});
+
+describe("drafts", () => {
+  it("keeps what was typed, whole or not", () => {
+    const values: EventFormValues = {
+      ...eventFormValues(undefined, "chess"),
+      title: "Blitz",
+      startDay: "2032-01-13",
+      startTime: "18:00",
+      pricing: "paid",
+      ticketUrl: "not yet",
+      notes: [{ title: "Boards", text: "" }],
+      repeats: "WEEKLY",
+      repeatUntil: "2032-01-20",
+    };
+    expect(validateDraft(values)).toEqual({});
+    const fields = toDraftFields(values);
+    expect(fields).toMatchObject({ dateTime: "2032-01-13T23:00:00.000Z", endTime: null, location: null });
+    expect(eventFormValues(fields, "chess")).toEqual(values);
+  });
+
+  it("refuses only what would be lost", () => {
+    const values = { ...eventFormValues(undefined, "chess"), startDay: "2032-01-13", spots: "many" };
+    expect(Object.keys(validateDraft(values)).sort()).toEqual(["spots", "startDay"]);
+  });
+});
+
+it("asks for a last date that makes the event repeat, within a year", () => {
+  const wrong = (repeatUntil: string) =>
+    validateEventForm({
+      ...eventFormValues(undefined, "chess"),
+      startDay: "2032-01-13",
+      repeats: "MONTHLY",
+      repeatUntil,
+    }).repeatUntil;
+  expect(wrong("")).toBeDefined();
+  expect(wrong("2032-02-09")).toBeDefined();
+  expect(wrong("2033-01-14")).toBeDefined();
+  expect(wrong("2032-02-10")).toBeUndefined();
 });

@@ -84,6 +84,15 @@ public class SearchRepository {
         this.minScore = minScore;
     }
 
+    /**
+     * True for an event {@code e} that does not repeat, and for the first date of
+     * one that does which ends after the given moment. A weekly meeting is one
+     * answer, not thirty.
+     */
+    public static final String NEXT_OF_SERIES = """
+            NOT EXISTS (SELECT 1 FROM events s WHERE s.series_id = e.series_id
+                        AND s.end_time > %s AND s.date_time < e.date_time)""";
+
     public List<Long> hybridSearchEventIds(String vectorLiteral, String query, int limit) {
         // A keyword hit always qualifies; minScore only gates semantic-only matches.
         String sql = """
@@ -107,11 +116,12 @@ public class SearchRepository {
                     -- Search is for what a student can still go to: running
                     -- now or still to come, never ended (V35).
                     WHERE e.end_time > now()
+                      AND %s
                 ) ranked
                 WHERE score >= ? OR kw > 0
                 ORDER BY score DESC
                 LIMIT ?
-                """.formatted(EVENT_TAGS_JOIN, EVENT_TEXT);
+                """.formatted(EVENT_TAGS_JOIN, EVENT_TEXT, NEXT_OF_SERIES.formatted("now()"));
         return jdbcTemplate.queryForList(sql, Long.class,
                 semanticWeight, vectorLiteral, keywordWeight, query, minScore, limit);
     }
@@ -123,11 +133,12 @@ public class SearchRepository {
                 JOIN clubs c ON c.id = e.organizer_id
                 %s
                 WHERE e.end_time > now()
+                  AND %s
                   AND (to_tsvector('english', %s) @@ websearch_to_tsquery('english', ?)
                        OR e.title ILIKE '%%' || ? || '%%')
                 ORDER BY ts_rank(to_tsvector('english', %s), websearch_to_tsquery('english', ?)) DESC
                 LIMIT ?
-                """.formatted(EVENT_TAGS_JOIN, EVENT_TEXT, EVENT_TEXT);
+                """.formatted(EVENT_TAGS_JOIN, NEXT_OF_SERIES.formatted("now()"), EVENT_TEXT, EVENT_TEXT);
         return jdbcTemplate.queryForList(sql, Long.class, query, query, query, limit);
     }
 
@@ -224,16 +235,18 @@ public class SearchRepository {
                     ) kw
                     WHERE e.end_time > ?
                       AND e.date_time < ?
+                      AND %s
                 ) ranked
                 WHERE score >= ? OR kw >= ?
                 ORDER BY score DESC
                 LIMIT ?
-                """.formatted(EVENT_TAGS_JOIN, PLANNER_EVENT_DOC, ANY_WORD_QUERY);
+                """.formatted(EVENT_TAGS_JOIN, PLANNER_EVENT_DOC, ANY_WORD_QUERY, NEXT_OF_SERIES.formatted("?"));
         return jdbcTemplate.query(sql,
                 (rs, n) -> new Scored<>(rs.getLong("id"), rs.getDouble("score")),
                 semanticWeight, new SqlParameterValue(Types.VARCHAR, vectorLiteral), keywordWeight,
                 new SqlParameterValue(Types.VARCHAR, keywords == null || keywords.isBlank() ? null : keywords),
                 OffsetDateTime.ofInstant(from, ZoneOffset.UTC), OffsetDateTime.ofInstant(to, ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(from, ZoneOffset.UTC),
                 minScore, PLANNER_MIN_KEYWORD_RANK, limit);
     }
 

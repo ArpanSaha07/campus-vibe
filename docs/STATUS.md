@@ -26,10 +26,10 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 4. **Sign-in follow-ups** (P1): code-delivery alerting and asking McGill IT to allow the domain (Arpan); queued under *Security*.
 5. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
 6. **Terraform follow-ups** (†): the formatting gate, dead `[campusvibe-admin]` credentials section, PowerShell guard gap (P1), IAM import and `plan` in CI.
-7. **What clubs need next** (P1, [review](reviews/2026-09-10-club-and-event-management.md)): event lifecycle status (CEM-11) and repeating events (CEM-18), which are next.
+7. **What clubs need next** ([review](reviews/2026-09-10-club-and-event-management.md)): duplicating (CEM-20) and archiving (CEM-11) an event.
 8. **Smaller** (†): forged `X-Forwarded-For` through CloudFront (P2), first-deploy follow-ups, and whether the deploy role gets `ec2:DeleteLaunchTemplateVersions` (P3; [runbook](architecture/connecting-github-oidc.md) step 3).
 
-**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration must use a free version after V59. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) is also still Proposed, though it is what runs.
+**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed, and so are ADR-038 and ADR-039; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration must use a free version after V61. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) is also still Proposed, though it is what runs.
 
 ## Open bugs that block
 
@@ -60,6 +60,7 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2026-12-31 | Drafts and repeating events (V60, V61); pending merge, backend first ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
 | 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails; pending merge, backend first ([spec](specs/2026-12-31-club-event-management.md)) |
 | 2026-12-31 | Every remaining page rebuilt in design C, with place details for events (V55) and club edits in the activity log, PR #131, merged ([spec](specs/2026-12-31-remaining-design-c-pages.md)) |
 | 2026-12-30 | Readable, stable event URLs; V54 backfill, numeric 308 redirects and slug links including email; full local verification green, pending merge/deployment ([spec](specs/2026-12-30-event-url-slugs.md)) |
@@ -69,4 +70,3 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-28 | Passwordless sign-in and revocable cookie sessions, PR #111 ([spec](specs/2026-12-27-passwordless-sign-in.md)), deployed |
 | 2026-12-28 | An outage or deploy no longer signs people out ([BUG-072](bugs/fixed_bugs.md#bug-072)), deployed |
 | 2026-12-28 | jjwt 0.13.0; tokens from 0.11.5 still work, deployed |
-| 2026-12-28 | PostgreSQL 18 in compose, tests and CI, matching RDS; Boot 4 follow-ups: ADR-029 and ADR-030 accepted, deprecated calls gone, Dependabot held on 4.1.x |

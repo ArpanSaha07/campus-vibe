@@ -13,6 +13,7 @@ import Page from "@/app/components/ui/Page";
 import type { ClubPageProps, EventInstance } from "@/app/types";
 import { getClubById } from "@/app/lib/club";
 import { listEventsByClub } from "@/app/lib/event";
+import { nextOfEach } from "@/app/lib/event-repeat";
 import { hasEnded } from "@/app/lib/event-time";
 import { getInterests, labelFor } from "@/app/lib/taxonomy";
 
@@ -53,9 +54,11 @@ function splitByDate(events: EventInstance[]): {
   const now = new Date();
 
   return {
-    upcoming: events
-      .filter((event) => !hasEnded(event, now))
-      .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime()),
+    upcoming: nextOfEach(
+      events
+        .filter((event) => !hasEnded(event, now))
+        .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime()),
+    ),
     past: events
       .filter((event) => hasEnded(event, now))
       .sort((a, b) => b.dateTime.getTime() - a.dateTime.getTime()),

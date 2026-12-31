@@ -26,6 +26,8 @@ import type {
   ClubAuditLog,
   ClubCategory,
   ClubInvitation,
+  EventDraft,
+  EventDraftFields,
   EventFormat,
   EventNote,
   EventParticipants,
@@ -101,6 +103,35 @@ const eventFields: Record<keyof ApiEvent, true> = {
   directions: true,
   goodToKnow: true,
   ticketUrl: true,
+  seriesId: true,
+  repeats: true,
+};
+
+const eventDraftFields: Record<keyof EventDraft, true> = {
+  id: true,
+  clubId: true,
+  fields: true,
+  imageCount: true,
+  updatedAt: true,
+};
+
+const eventDraftFormFields: Record<keyof EventDraftFields, true> = {
+  title: true,
+  description: true,
+  dateTime: true,
+  endTime: true,
+  location: true,
+  price: true,
+  capacity: true,
+  topics: true,
+  formats: true,
+  room: true,
+  address: true,
+  directions: true,
+  goodToKnow: true,
+  ticketUrl: true,
+  repeats: true,
+  repeatUntil: true,
 };
 
 const eventCountsFields: Record<keyof ApiEventCounts, true> = {
@@ -434,6 +465,8 @@ const MIRRORS: Record<string, Record<string, true>> = {
   EventCountsDTO: eventCountsFields,
   EventParticipantsDTO: eventParticipantsFields,
   EventNote: eventNoteFields,
+  EventDraftDTO: eventDraftFields,
+  EventDraftFields: eventDraftFormFields,
   ClubDTO: clubFields,
   UserDTO: userFields,
   MyEventDTO: myEventFields,

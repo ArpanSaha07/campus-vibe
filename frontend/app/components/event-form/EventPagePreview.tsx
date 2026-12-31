@@ -40,7 +40,7 @@ export default function EventPagePreview({
           <X className="h-[22px] w-[22px]" aria-hidden="true" />
         </button>
         <p className="font-display text-lg leading-tight font-bold">Preview</p>
-        <p className="ml-auto text-right text-sm text-haze-200 lg:text-base">Nothing is saved yet.</p>
+        <p className="ml-auto text-right text-sm text-haze-200 lg:text-base">Not published yet.</p>
       </div>
       <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pt-4 lg:pb-24">
         <EventHero event={event} imported={false} preview />

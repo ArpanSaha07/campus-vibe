@@ -10,6 +10,7 @@ import type {
   EventNote,
   EventParticipants,
   MyEvent,
+  Repeat,
 } from "@/app/types";
 
 export async function listEvents(): Promise<EventInstance[]> {
@@ -35,6 +36,15 @@ export async function listUpcomingEvents(): Promise<EventInstance[]> {
 export async function listEventsByClub(clubId: string): Promise<EventInstance[]> {
 	const events = await apiFetch<ApiEvent[]>(
 		`/api/v1/events?organizerId=${encodeURIComponent(clubId)}`,
+		PUBLIC_READ_CACHE.events,
+	);
+	return events.map(toEventInstance);
+}
+
+/** The dates of one repeating event that are not over, soonest first. */
+export async function listSeries(seriesId: string): Promise<EventInstance[]> {
+	const events = await apiFetch<ApiEvent[]>(
+		`/api/v1/events?seriesId=${encodeURIComponent(seriesId)}`,
 		PUBLIC_READ_CACHE.events,
 	);
 	return events.map(toEventInstance);
@@ -151,7 +161,14 @@ export interface NewEvent {
   topics: string[];
   /** `event_formats` slugs: what kind of thing it is. */
   formats: string[];
+  /** Null for an event that happens once. */
+  repeats: Repeat | null;
+  /** The last day it may repeat on, `2027-01-15`. */
+  repeatUntil: string | null;
 }
+
+/** Makes a change reach the later dates of a repeating event as well. */
+const scope = (following: boolean) => (following ? "?following=true" : "");
 
 /** An emptied field is sent as null, which clears it. */
 const eventBody = <T extends EventFields>(event: T) => ({
@@ -182,8 +199,8 @@ export async function createEvent(event: NewEvent): Promise<EventInstance> {
   return toEventInstance(created);
 }
 
-/** What the edit form sends: everything but the club, which an event cannot change. */
-export type EventFields = Omit<NewEvent, "organizerId">;
+/** What the edit form sends: everything but the club and the dates it repeats on, which an event cannot change. */
+export type EventFields = Omit<NewEvent, "organizerId" | "repeats" | "repeatUntil">;
 
 /**
  * An event exactly as the API holds it, bypassing Next's data cache.
@@ -209,8 +226,12 @@ export async function getEventForEdit(eventId: string): Promise<ApiEvent | null>
  * Full replacement: an emptied description, location or price is sent as null
  * and clears the stored value, and so does an emptied capacity.
  */
-export async function updateEvent(eventId: string, event: EventFields): Promise<EventInstance> {
-  const updated = await apiFetch<ApiEvent>(`/api/v1/events/${eventId}`, {
+export async function updateEvent(
+  eventId: string,
+  event: EventFields,
+  following = false,
+): Promise<EventInstance> {
+  const updated = await apiFetch<ApiEvent>(`/api/v1/events/${eventId}${scope(following)}`, {
     method: "PUT",
     body: JSON.stringify(eventBody(event)),
     auth: true,
@@ -222,8 +243,11 @@ export async function updateEvent(eventId: string, event: EventFields): Promise<
  * Deletes an event. A hard delete: its RSVPs and bookmarks go with it, which
  * the caller must say before asking (CEM-14 is not built).
  */
-export async function deleteEvent(eventId: string): Promise<void> {
-  await apiFetch<void>(`/api/v1/events/${eventId}`, { method: "DELETE", auth: true });
+export async function deleteEvent(eventId: string, following = false): Promise<void> {
+  await apiFetch<void>(`/api/v1/events/${eventId}${scope(following)}`, {
+    method: "DELETE",
+    auth: true,
+  });
 }
 
 /**
@@ -260,11 +284,15 @@ export async function setEventBanner(eventId: string, index: number): Promise<Ap
   });
 }
 
-export async function uploadEventImages(eventId: string, files: File[]): Promise<void> {
+export async function uploadEventImages(
+  eventId: string,
+  files: File[],
+  following = false,
+): Promise<void> {
   if (files.length === 0) return;
   const body = new FormData();
   files.forEach((file) => body.append("files", file));
-  await apiFetch<void>(`/api/v1/events/${eventId}/images`, {
+  await apiFetch<void>(`/api/v1/events/${eventId}/images${scope(following)}`, {
     method: "POST",
     body,
     auth: true,

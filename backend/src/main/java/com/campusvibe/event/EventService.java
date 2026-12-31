@@ -14,14 +14,21 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class EventService {
     /** The longest an event may run (Arpan, 2026-09-15); V35 checks the same. */
     public static final Duration MAX_EVENT_LENGTH = Duration.ofDays(14);
+
+    /** Where every event takes place, so where a weekday and a clock time are read. */
+    private static final ZoneId ZONE = ZoneId.of("America/Toronto");
 
     private final EventRepository eventRepository;
     private final ClubRepository clubRepository;
@@ -82,6 +89,49 @@ public class EventService {
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found")));
     }
 
+    /** The dates of a repeating event that are not over, soonest first. */
+    @Transactional(readOnly = true)
+    public List<EventDTO> listSeries(UUID seriesId) {
+        return eventRepository.findBySeriesIdAndEndTimeAfterOrderByDateTimeAsc(seriesId, Instant.now())
+                .stream().map(eventMapper).toList();
+    }
+
+    /**
+     * Puts up an event on every date it repeats, and answers with the first.
+     *
+     * <p>Each date is an event of its own, so it has its own page and its own
+     * people, and can be moved or deleted without the others.
+     */
+    @Transactional
+    public EventDTO createRepeating(Event event, String organizerId, User actor, Repeat repeats, LocalDate until) {
+        if (repeats == null) return create(event, organizerId, actor);
+        requireValidTimes(event.getDateTime(), event.getEndTime());
+        if (until == null) {
+            throw new RequestValidationException("Say when the event stops repeating");
+        }
+        ZonedDateTime start = event.getDateTime().atZone(ZONE);
+        if (until.isAfter(start.toLocalDate().plusYears(1))) {
+            throw new RequestValidationException("An event can repeat for up to a year");
+        }
+        List<LocalDate> dates = repeats.datesFrom(start.toLocalDate(), until);
+        if (dates.size() < 2) {
+            throw new RequestValidationException("The last date is too early for the event to repeat");
+        }
+        event.setSeriesId(UUID.randomUUID());
+        event.setRepeats(repeats);
+        EventDTO first = create(event, organizerId, actor);
+
+        Duration length = Duration.between(event.getDateTime(), event.getEndTime());
+        for (LocalDate date : dates.subList(1, dates.size())) {
+            // The clock time stays when daylight saving starts or ends in between.
+            Instant at = date.atTime(start.toLocalTime()).atZone(ZONE).toInstant();
+            Event next = event.onAnotherDay(at, at.plus(length));
+            next.setSlug(allocateSlug(next.getTitle()));
+            searchIndexService.indexEvent(eventRepository.save(next));
+        }
+        return first;
+    }
+
     /** @param actor who puts it up, or null for the Instagram import */
     @Transactional
     public EventDTO create(Event event, String organizerId, User actor) {
@@ -114,19 +164,49 @@ public class EventService {
      *
      * <p>The tag sets are cleared and refilled, never reassigned: swapping the
      * PersistentSet out makes Hibernate delete and reinsert every row.
+     *
+     * @param following also changes the later dates of a repeating event, each
+     *                  moved by as many days and to the same time as this one
      */
     @Transactional
     public EventDTO update(Long id, EventUpdateRequest request,
-                           Set<String> topics, Set<String> formats, User actor) {
+                           Set<String> topics, Set<String> formats, boolean following, User actor) {
         requireTitle(request.title());
         requireValidTimes(request.dateTime(), request.endTime());
         EventExtras extras = request.extras();
         Event event = findEvent(id);
-        noteMove(event, request, extras);
+        ZonedDateTime oldStart = event.getDateTime().atZone(ZONE);
+        ZonedDateTime newStart = request.dateTime().atZone(ZONE);
+        long days = ChronoUnit.DAYS.between(oldStart.toLocalDate(), newStart.toLocalDate());
+        Duration length = Duration.between(request.dateTime(), request.endTime());
+
+        Instant now = Instant.now();
+        Event saved = null;
+        for (Event date : fromHereOn(event, following)) {
+            Instant start = date == event ? request.dateTime()
+                    : date.getDateTime().atZone(ZONE).toLocalDate().plusDays(days)
+                            .atTime(newStart.toLocalTime()).atZone(ZONE).toInstant();
+            Event changed = applyUpdate(date, request, extras, topics, formats, start, start.plus(length), now);
+            if (date == event) saved = changed;
+        }
+        record(saved, actor, ClubAuditAction.EVENT_UPDATED);
+        return eventMapper.apply(saved);
+    }
+
+    /** This event and, when asked and when it repeats, its later dates. */
+    private List<Event> fromHereOn(Event event, boolean following) {
+        if (!following || event.getSeriesId() == null) return List.of(event);
+        return eventRepository.findBySeriesIdAndDateTimeGreaterThanEqualOrderByDateTimeAsc(
+                event.getSeriesId(), event.getDateTime());
+    }
+
+    private Event applyUpdate(Event event, EventUpdateRequest request, EventExtras extras,
+                              Set<String> topics, Set<String> formats, Instant start, Instant end, Instant now) {
+        noteMove(event, request, extras, start, end, now);
         event.setTitle(request.title().trim());
         event.setDescription(request.description());
-        event.setDateTime(request.dateTime());
-        event.setEndTime(request.endTime());
+        event.setDateTime(start);
+        event.setEndTime(end);
         event.setLocation(request.location());
         event.setPrice(request.price());
         event.setCapacity(request.capacity());
@@ -140,8 +220,7 @@ public class EventService {
         // text carries the title and tags, so it must describe the event as saved.
         Event saved = eventRepository.saveAndFlush(event);
         searchIndexService.indexEvent(saved);
-        record(saved, actor, ClubAuditAction.EVENT_UPDATED);
-        return eventMapper.apply(saved);
+        return saved;
     }
 
     /**
@@ -149,12 +228,12 @@ public class EventService {
      * {@code NotificationJobs} to tell the people who had it. Only the start and
      * not the end: a talk that runs longer needs nobody to change their plans.
      */
-    private static void noteMove(Event event, EventUpdateRequest request, EventExtras extras) {
-        Instant now = Instant.now();
-        if (!request.endTime().isAfter(now)) return;
+    private static void noteMove(Event event, EventUpdateRequest request, EventExtras extras,
+                                 Instant start, Instant end, Instant now) {
+        if (!end.isAfter(now)) return;
         // To the minute, which is all the form can hold.
         if (!event.getDateTime().truncatedTo(ChronoUnit.MINUTES)
-                .equals(request.dateTime().truncatedTo(ChronoUnit.MINUTES))) {
+                .equals(start.truncatedTo(ChronoUnit.MINUTES))) {
             event.setTimeChangedAt(now);
         }
         if (!samePlace(event.getLocation(), request.location())
@@ -169,10 +248,10 @@ public class EventService {
     }
 
     @Transactional
-    public void delete(Long id, User actor) {
+    public void delete(Long id, boolean following, User actor) {
         Event event = findEvent(id);
         record(event, actor, ClubAuditAction.EVENT_DELETED);
-        eventRepository.delete(event);
+        eventRepository.deleteAll(fromHereOn(event, following));
     }
 
     /** One line in the club's activity log, in the transaction it describes. */
@@ -188,6 +267,12 @@ public class EventService {
      */
     public static final int MAX_EVENT_IMAGES = 10;
 
+    /** Whether any event still shows this photo, so its object must stay. */
+    @Transactional(readOnly = true)
+    public boolean showsImage(String key) {
+        return eventRepository.showsImage(key);
+    }
+
     /** How many photos the event holds now, for the controller's pre-check. */
     @Transactional(readOnly = true)
     public int imageCount(Long id) {
@@ -195,8 +280,11 @@ public class EventService {
     }
 
     @Transactional
-    public void addImages(Long id, List<String> keys) {
-        Event event = findEvent(id);
+    public void addImages(Long id, List<String> keys, boolean following) {
+        for (Event event : fromHereOn(findEvent(id), following)) addImages(event, keys);
+    }
+
+    private static void addImages(Event event, List<String> keys) {
         if (event.getImages().size() + keys.size() > MAX_EVENT_IMAGES) {
             throw new RequestValidationException(
                     "An event can have up to %d photos".formatted(MAX_EVENT_IMAGES));

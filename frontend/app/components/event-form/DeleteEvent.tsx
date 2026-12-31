@@ -7,9 +7,12 @@ import { useDeleteEvent } from "@/app/hooks/useDeleteEvent";
 /** Deletes an event, asking once first: its spots and bookmarks go with it. */
 export default function DeleteEvent({
   eventId,
+  repeats,
   onDeleted,
 }: {
   eventId: string;
+  /** Whether it has later dates that could go with it. */
+  repeats: boolean;
   onDeleted: () => void;
 }) {
   const [asking, setAsking] = useState(false);
@@ -24,7 +27,9 @@ export default function DeleteEvent({
         <p>
           {asking
             ? "Delete this event for good? Everyone who said they are going or saved it loses it too."
-            : "Deleting takes the event off CampusVibe."}
+            : repeats
+              ? "Delete this date, or this one and all later ones."
+              : "Deleting takes the event off CampusVibe."}
         </p>
         {error && <p className="mt-1 text-neon-red">{error}</p>}
       </div>
@@ -33,9 +38,14 @@ export default function DeleteEvent({
           <Button tone="ghost" onClick={() => setAsking(false)} disabled={deleting}>
             Keep it
           </Button>
-          <Button tone="danger" onClick={remove} disabled={deleting}>
-            {deleting ? "Deleting…" : "Yes, delete it"}
+          <Button tone="danger" onClick={() => remove()} disabled={deleting}>
+            {deleting ? "Deleting…" : repeats ? "Delete this date" : "Yes, delete it"}
           </Button>
+          {repeats && (
+            <Button tone="danger" onClick={() => remove(true)} disabled={deleting}>
+              Delete this and later dates
+            </Button>
+          )}
         </div>
       ) : (
         <Button tone="ghost" className="text-neon-red!" onClick={() => setAsking(true)}>

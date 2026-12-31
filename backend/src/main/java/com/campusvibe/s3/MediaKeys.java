@@ -50,6 +50,11 @@ public final class MediaKeys {
         return key("events/" + eventId + "/images", bytes);
     }
 
+    /** A photo of an event that is not up yet. Publishing copies it under {@link #eventImage}. */
+    public static String eventDraftImage(Long draftId, byte[] bytes) {
+        return key("event-drafts/" + draftId + "/images", bytes);
+    }
+
     /**
      * Whether a stored key is one of this club's own objects, and so safe to
      * delete on its behalf.

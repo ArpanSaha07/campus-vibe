@@ -8,6 +8,7 @@ import {
   toEventInputValue,
 } from "@/app/lib/event-zone";
 import { placeOf, turnout } from "@/app/lib/event-text";
+import { nextOfEach } from "@/app/lib/event-repeat";
 import type {
   ClubCreationRequest,
   ClubInvitation,
@@ -100,6 +101,19 @@ function moved({ event, timeChangedAt, placeChangedAt }: MyEvent, now: Date): Ap
   };
 }
 
+/** A change to several dates of a repeating event is one piece of news, about the first of them. */
+function movedOnce(myEvents: MyEvent[], now: Date): MyEvent[] {
+  const seen = new Set<string>();
+  return myEvents
+    .filter(({ event }) => !hasEnded(event, now))
+    .sort((a, b) => a.event.dateTime.getTime() - b.event.dateTime.getTime())
+    .filter(({ event, timeChangedAt, placeChangedAt }) => {
+      if (!event.seriesId) return true;
+      const news = [event.seriesId, timeChangedAt?.getTime(), placeChangedAt?.getTime()].join();
+      return !seen.has(news) && seen.add(news);
+    });
+}
+
 /** For the people who run a club: its event is close, and this many are coming. */
 function teamReminder(clubId: string, counts: EventCounts, now: Date): AppNotification | null {
   const start = counts.dateTime.getTime();
@@ -121,7 +135,8 @@ function teamReminder(clubId: string, counts: EventCounts, now: Date): AppNotifi
 
 function newEvent(event: EventInstance): AppNotification {
   return {
-    id: `new-${event.eventId}`,
+    // One for the whole of a repeating event, whichever date is next.
+    id: `new-${event.seriesId ?? event.eventId}`,
     kind: "new-event",
     href: eventPath(event),
     at: event.createdAt,
@@ -155,11 +170,11 @@ export function buildNotifications({
 }): AppNotification[] {
   const all: AppNotification[] = [
     ...myEvents.map((e) => reminder(e, now)).filter((n) => n !== null),
-    ...myEvents.map((e) => moved(e, now)).filter((n) => n !== null),
+    ...movedOnce(myEvents, now).map((e) => moved(e, now)).filter((n) => n !== null),
     ...teamEvents
       .map(({ clubId, counts }) => teamReminder(clubId, counts, now))
       .filter((n) => n !== null),
-    ...upcoming
+    ...nextOfEach(upcoming)
       .filter(
         (e) =>
           followedClubIds.has(e.organizer) &&

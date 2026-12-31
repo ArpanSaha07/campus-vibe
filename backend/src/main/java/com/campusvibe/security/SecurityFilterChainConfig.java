@@ -99,6 +99,8 @@ public class SecurityFilterChainConfig {
                                 // Who is coming, for the club's team only: it
                                 // carries students' names.
                                 "/api/v1/clubs/*/event-counts",
+                                // Events that are not up yet.
+                                "/api/v1/clubs/*/event-drafts",
                                 "/api/v1/events/*/participants").authenticated()
                         // Proposals for clubs that do not exist yet. Stated
                         // rather than left to anyRequest(): the queue names its

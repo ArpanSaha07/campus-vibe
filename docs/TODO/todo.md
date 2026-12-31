@@ -44,11 +44,7 @@ queue. Every item that was in this section is filed under its topic below.
 ## Backend / Features
 
 - [ ] **P1** Apply the `User.java` collection pattern to `Club.images` and `Event.images` — unmodifiable view plus an `addImages` mutator — and add the tests neither path has. **Do not accept Copilot Autofix on CodeQL alerts 14 and 15**: it returns a copy, which detaches `getImages().addAll(keys)` from Hibernate and loses every uploaded logo and banner silently. That exact fix already broke saving events for a day ([BUG-022](../bugs/fixed_bugs.md#bug-022)). ([BUG-044](../bugs/bugs.md#bug-044))
-- [ ] **P1** **Event lifecycle status — `DRAFT` / `PUBLISHED` / `ARCHIVED`.** `events` has no status column today (`Event.java`), so the club dashboard can only split by `date_time` into upcoming and past, and there is no way to draft an event before announcing it or to retire one without deleting it. Deliberately kept out of the club-governance work on 2026-08-17 so that feature stayed scoped; it is the next thing the club dashboard's Events tab needs.
-
-  **The work:** migration adding `events.status TEXT NOT NULL DEFAULT 'PUBLISHED' CHECK (status IN ('DRAFT','PUBLISHED','ARCHIVED'))` (default `PUBLISHED` so every existing row stays visible), an `EventStatus` enum on `Event`, a publish/unpublish/archive action on `EventService`, and status tabs on `/manage/[clubId]/events`.
-
-  **The trap that makes this P1 rather than P2:** *every* public read path must filter to `PUBLISHED`, or drafts leak onto the homepage, the club page, and search. That means `EventRepository` list queries, `SearchRepository.hybridSearchEventIds`, and `SearchIndexService` (a draft should not be indexed at all, and archiving should evict it). Getting the column in without covering all four is worse than not having it. The update path it needed exists since 2026-09-15 (`PUT /api/v1/events/{id}`, [BUG-006](../bugs/fixed_bugs.md#bug-006)), so the status can be set through it.
+- [ ] **P2** **Archive an event** (CEM-11). A club can delete an event but not retire one and keep who was going. Drafts shipped 2026-12-31 in their own table ([ADR-038](../decisions/ADR-038-event-drafts-live-in-their-own-table.md)). An archived event would still be a row in `events`, so every public read must leave it out: the `EventRepository` lists, `SearchRepository` and `PlannerCandidateRepository`.
 - [ ] **P2** Admin Dashboard API: ~~create clubs~~, manage users, moderate events. *(Creating clubs shipped 2026-09-09 — `POST /api/v1/clubs` is admin-only and makes the creator the owner, and the club-proposal queue approves the other path. Assigning the first club owner was already done. Setting `official_email` shipped in the same unit.)* What is left is **managing users** — there is still no way to grant or revoke `ROLE_ADMIN` through the product — and **moderating events**.
 - [ ] **P2** **Hand the platform to another person.** A platform admin who tries to close their account is told to transfer platform ownership (2026-12-29), and nothing in the app does that: `ROLE_ADMIN` is granted only by the bootstrap runner at startup. Needs a screen in the admin dashboard and an audit entry ([`user-roles.md`](../architecture/user-roles.md), *Possible improvements*).
 - [ ] **P3** **Reduce the number of interests.** Queued by Arpan 2026-12-29. The catalogue offers 95 in twelve groups and a student may pick 20. The same list tags clubs and events and feeds the planner, and `user_interests` refuses to lose an interest someone picked (`ON DELETE RESTRICT`), so the migration that retires one has to move or remove those choices first. Arpan picks the list.
@@ -191,7 +187,7 @@ log. The rest, in the spec's order:
 - [ ] **P3** **The dashboard Overview answers almost nothing** (CEM-23): three tiles, the next four events, the official-email panel. Attendance numbers exist since 2026-12-31.
 - [ ] **P2** **Read ticket sales from Showpass** so a club sees the exact number instead of who says they have a ticket. Showpass has webhooks for purchases and refunds; not decided by Arpan (2026-12-30).
 - [ ] **P3** **Turn a ticket link in an imported Instagram event into the Get tickets button.** Proposed 2026-12-30, not decided.
-- [ ] **P3** **No recurring events, and no way to duplicate one** (CEM-18, CEM-20). A weekly club meeting is created by hand every week. Duplicating is the cheap substitute, and it is small now that the edit form exists.
+- [ ] **P3** **No way to duplicate an event** (CEM-20). Repeating events shipped 2026-12-31; a copy of last year's frosh is still typed again.
 
 ### Taxonomy — built, and almost entirely unread
 
@@ -255,7 +251,6 @@ taxonomy is currently write-only. Ordered by how visible the gap is.
 - [ ] **P3** Stop event cards overlapping in the event section. *(from `frontend/README.md`)*
 - [ ] **P3** Restrict club title input to alphanumeric + spaces on create. *(from `frontend/README.md`)*
 - [ ] **P3** `images` and `categories` are still N+1 on the events list — two statements per event, from the `@ElementCollection` copies in `EventMapper`. Pre-dates the `organizerName` work and is the whole remaining per-event cost (2 of the 13 statements above, times the event count). A batch size or a second entity graph would flatten it.
-- [ ] **P3** Event detail page still shows a static "Save your spot" button and no recurrence. RSVP wiring is tracked above; recurrence has no field in the model at all, so the old hardcoded "Every week on Sunday" line was dropped rather than faked.
 
 ## Friends feature
 

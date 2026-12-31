@@ -10,6 +10,7 @@ import EventLocation from "@/app/components/event-page/EventLocation";
 import EventManageLink from "@/app/components/event-page/EventManageLink";
 import EventTags from "@/app/components/event-page/EventTags";
 import GoodToKnow from "@/app/components/event-page/GoodToKnow";
+import MoreDates from "@/app/components/event-page/MoreDates";
 import MoreThatWeek from "@/app/components/event-page/MoreThatWeek";
 import OrganizerCard from "@/app/components/event-page/OrganizerCard";
 import Page from "@/app/components/ui/Page";
@@ -74,6 +75,9 @@ export default async function EventPage({ params }: EventPageProps) {
             </div>
             <GoodToKnow notes={event.goodToKnow ?? []} />
             <EventLocation location={event.location} />
+            <Suspense fallback={null}>
+              <MoreDates event={event} />
+            </Suspense>
             <EventTags tags={tags} />
           </div>
           <div className="flex flex-col gap-5 lg:sticky lg:top-6">

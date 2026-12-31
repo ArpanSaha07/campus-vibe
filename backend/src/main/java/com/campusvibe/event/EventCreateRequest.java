@@ -1,6 +1,7 @@
 package com.campusvibe.event;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 public record EventCreateRequest(
@@ -18,7 +19,10 @@ public record EventCreateRequest(
         String address,
         String directions,
         List<EventNote> goodToKnow,
-        String ticketUrl
+        String ticketUrl,
+        // Null for an event that happens once. repeatUntil is the last day it may fall on.
+        Repeat repeats,
+        LocalDate repeatUntil
 ) {
     EventExtras extras() {
         return EventExtras.of(room, address, directions, goodToKnow, ticketUrl);

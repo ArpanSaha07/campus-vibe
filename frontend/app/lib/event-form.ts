@@ -4,7 +4,8 @@ import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { isFree } from "@/app/lib/event-text";
 import { normaliseWebLink } from "@/app/lib/links";
 import type { EventFields } from "@/app/lib/event";
-import type { ApiEvent, EventInstance, EventNote } from "@/app/types";
+import { latestRepeatDay, repeatDays } from "@/app/lib/event-repeat";
+import type { ApiEvent, EventDraftFields, EventInstance, EventNote, Repeat } from "@/app/types";
 
 // What the event form holds, and how it becomes an event. Kept apart from the
 // screen so the rules can be tested without one.
@@ -35,6 +36,9 @@ export interface EventFormValues {
   notes: EventNote[];
   topics: string[];
   formats: string[];
+  repeats: Repeat | "";
+  /** The last day it may repeat on, `2027-01-15`, empty until one is picked. */
+  repeatUntil: string;
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
@@ -64,13 +68,18 @@ export function priceText(pricing: EventFormValues["pricing"], amount: string): 
  * From the raw `ApiEvent`, never the adapted `EventInstance`: that one's display
  * values, such as `Location TBA`, would be saved back as real ones.
  */
-export function eventFormValues(event: ApiEvent | undefined, clubId: string): EventFormValues {
-  const [startDay, startTime] = event ? toEventInputValue(new Date(event.dateTime)).split("T") : ["", ""];
-  const [endDay, endTime] = event ? toEventInputValue(new Date(event.endTime)).split("T") : ["", ""];
+export function eventFormValues(event: ApiEvent | EventDraftFields | undefined, clubId: string): EventFormValues {
+  const dayAndTime = (at: string | null | undefined) =>
+    at ? toEventInputValue(new Date(at)).split("T") : ["", ""];
+  const [startDay, startTime] = dayAndTime(event?.dateTime);
+  const [endDay, endTime] = dayAndTime(event?.endTime);
   const price = event?.price?.trim() ?? "";
-  const paid = price !== "" && !isFree({ price });
+  // A draft may have the ticket link before the price.
+  const paid = price !== "" ? !isFree({ price }) : Boolean(event?.ticketUrl);
+  const imported = event !== undefined && "sourceUrl" in event && Boolean(event.sourceUrl);
+  const draft = event !== undefined && "repeatUntil" in event ? event : null;
   return {
-    clubId: event?.organizerId ?? clubId,
+    clubId: event !== undefined && "organizerId" in event ? event.organizerId : clubId,
     title: event?.title ?? "",
     description: event?.description ?? "",
     startDay,
@@ -81,13 +90,16 @@ export function eventFormValues(event: ApiEvent | undefined, clubId: string): Ev
     room: event?.room ?? "",
     address: event?.address ?? "",
     directions: event?.directions ?? "",
-    pricing: paid ? "paid" : price === "" && event?.sourceUrl ? null : "free",
+    pricing: paid ? "paid" : price === "" && imported ? null : "free",
     price: paid ? amountOf(price) : "",
     ticketUrl: event?.ticketUrl ?? "",
     spots: event?.capacity != null ? String(event.capacity) : "",
     notes: event?.goodToKnow ?? [],
     topics: event?.topics ?? [],
     formats: event?.formats ?? [],
+    // An event that is up keeps the dates it has.
+    repeats: draft?.repeats ?? "",
+    repeatUntil: draft?.repeatUntil ?? "",
   };
 }
 
@@ -123,7 +135,56 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
   if (values.notes.some((note) => !note.title.trim() !== !note.text.trim())) {
     errors.notes = "Each fact needs both halves. Fill them in, or remove the fact.";
   }
+  if (values.repeats && values.startDay) {
+    if (!values.repeatUntil) errors.repeatUntil = "Pick the last date.";
+    else if (values.repeatUntil > latestRepeatDay(values.startDay)) {
+      errors.repeatUntil = "An event can repeat for up to a year.";
+    } else if (repeatDays(values.repeats, values.startDay, values.repeatUntil).length < 2) {
+      errors.repeatUntil = "Pick a later date, so it happens at least twice.";
+    }
+  }
   return errors;
+}
+
+/** Only what a draft could not keep: everything else can wait until it is published. */
+export function validateDraft(values: EventFormValues): EventFormErrors {
+  const { clubId, spots } = validateEventForm(values);
+  const errors: EventFormErrors = {};
+  if (clubId) errors.clubId = clubId;
+  if (spots) errors.spots = spots;
+  if (Boolean(values.startDay) !== Boolean(values.startTime)) {
+    errors.startDay = "Pick both a day and a time, so the draft can keep them.";
+  }
+  if (Boolean(values.endDay) !== Boolean(values.endTime)) {
+    errors.endDay = "Pick both a day and a time, so the draft can keep them.";
+  }
+  return errors;
+}
+
+/** Everything as typed. Only for values `validateDraft` has passed. */
+export function toDraftFields(values: EventFormValues): EventDraftFields {
+  const at = (day: string, time: string) =>
+    fromEventInputValue(joinDateTime(day, time))?.toISOString() ?? null;
+  const text = (value: string) => value.trim() || null;
+  return {
+    title: text(values.title),
+    description: text(values.description),
+    dateTime: at(values.startDay, values.startTime),
+    endTime: at(values.endDay, values.endTime),
+    location: text(values.place),
+    room: text(values.room),
+    address: text(values.address),
+    directions: text(values.directions),
+    price: text(priceText(values.pricing, values.price)),
+    // Repaired when it can be, so that publishing sends a whole address.
+    ticketUrl: values.pricing === "paid" ? (ticketLink(values.ticketUrl) ?? text(values.ticketUrl)) : null,
+    capacity: values.spots.trim() ? Number(values.spots) : null,
+    goodToKnow: values.notes.filter((note) => note.title.trim() || note.text.trim()),
+    topics: values.topics,
+    formats: values.formats,
+    repeats: values.repeats || null,
+    repeatUntil: values.repeatUntil || null,
+  };
 }
 
 /** Only for values `validateEventForm` has passed. */

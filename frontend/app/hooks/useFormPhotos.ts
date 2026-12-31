@@ -28,7 +28,7 @@ export function useFormPhotos({
   /** `An event`, for the message about too many. */
   owner: string;
   /** Changes one stored photo and answers with what is stored after it. */
-  changeStored: (action: "banner" | "remove", index: number) => Promise<string[]>;
+  changeStored: (action: "banner" | "remove", index: number, stored: string[]) => Promise<string[]>;
   /** Refreshes the public pages. */
   revalidate: () => Promise<void>;
 }) {
@@ -61,7 +61,7 @@ export function useFormPhotos({
     setBusy(true);
     setError("");
     try {
-      setStored(await changeStored(action, index));
+      setStored(await changeStored(action, index, stored));
     } catch (err) {
       const fallback =
         action === "banner" ? "The banner didn't change." : "That photo wasn't removed.";
@@ -79,7 +79,8 @@ export function useFormPhotos({
 
   const photos: FormPhoto[] = [
     ...stored.map((src, index) => ({
-      key: src,
+      // Not the source: a draft may hold the same photo twice.
+      key: `stored-${index}-${src.slice(-40)}`,
       src,
       onRemove: () => void change("remove", index),
       onMakeBanner: () => void change("banner", index),

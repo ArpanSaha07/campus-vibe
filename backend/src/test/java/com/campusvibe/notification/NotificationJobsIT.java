@@ -223,6 +223,30 @@ class NotificationJobsIT extends AbstractIntegrationTest {
         assertEquals(List.of(), mail().delivered(), "nothing new since yesterday");
     }
 
+    @Test
+    void aRepeatingEventIsOneEmailWhenItIsAddedAndWhenItMoves() {
+        follows(uma, chess);
+        String series = java.util.UUID.randomUUID().toString();
+        for (int week = 1; week <= 3; week++) {
+            Event date = event("Blitz night", WEDNESDAY_NOON.plusWeeks(week));
+            jdbcTemplate.update("UPDATE events SET series_id = CAST(? AS uuid), repeats = 'WEEKLY' WHERE id = ?",
+                    series, date.getId());
+            addedAt(date, WEDNESDAY_FIVE.minusHours(1));
+            saved(uma, date);
+        }
+        run(WEDNESDAY_FIVE);
+        assertEquals("Chess Club: Blitz night", only().subject());
+
+        mail().clear();
+        jdbcTemplate.update("UPDATE user_saved_events SET created_at = NULL");
+        jdbcTemplate.update("UPDATE events SET place_changed_at = ?",
+                WEDNESDAY_NOON.plusDays(1).toOffsetDateTime());
+        run(WEDNESDAY_NOON.plusDays(1).plusMinutes(15));
+        run(WEDNESDAY_NOON.plusDays(1).plusMinutes(30));
+        assertEquals("New place: Blitz night", only().subject());
+        assertTrue(only().text().contains("on later dates"), only().text());
+    }
+
     // ------------------------------------------------- new events from clubs
 
     @Test

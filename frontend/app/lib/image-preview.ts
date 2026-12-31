@@ -11,7 +11,7 @@
  * the file through `validateImageFile` should not blow up because the browser
  * could not render a thumbnail of it.
  */
-export function readPreview(file: File): Promise<string> {
+export function readPreview(file: Blob): Promise<string> {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(reader.result as string);
