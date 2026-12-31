@@ -106,7 +106,7 @@ class ClubDeletionIT extends AbstractIntegrationTest {
         e.setOrganizer(club);
         e.setDateTime(Instant.now().plus(2, ChronoUnit.DAYS));
         e.setEndTime(Instant.now().plus(3, ChronoUnit.DAYS));
-        return eventRepository.save(e);
+        return eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(e));
     }
 
     private String stored(String key) {

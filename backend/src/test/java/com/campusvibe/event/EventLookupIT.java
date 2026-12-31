@@ -31,7 +31,7 @@ class EventLookupIT extends AbstractIntegrationTest {
 		event.setOrganizer(club);
 		event.setDateTime(start);
 		event.setEndTime(end);
-		return eventRepository.save(event);
+		return eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event));
 	}
 
 	@Test

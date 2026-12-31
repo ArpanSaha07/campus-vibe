@@ -9,6 +9,11 @@ paths:
 
 # Frontend
 
+- **Public event links use `eventPath(event)`, not the numeric id.** Numeric
+  page URLs permanently redirect; API writes and management routes still use
+  ids. A pre-upgrade cached DTO may fall back to the numeric redirect until
+  its cache expires. Reopen ADR-037 for editable vanity URLs.
+
 - **This is not the Next.js in your training data.** Read
   `node_modules/next/dist/docs/` before relying on a remembered API shape;
   `frontend/AGENTS.md` says the same thing and is the local authority.
@@ -147,3 +152,8 @@ paths:
 - **`toEventInstance` never returns an event without a picture**: it puts in
   `FALLBACK_EVENT_IMAGE`, so `images.length > 0` is always true. Compare with
   the fallback to ask whether a club added a photo, as `heroEvents` does.
+
+- **Use user-event paste for long submission fixtures when keystrokes are not
+  the behavior under test.** The live club preview redraws per input; typing
+  fixture paragraphs exceeded the default timeout and leaked unfinished input
+  work into later tests. Keep the assertions and timeout intact. (BUG-077)

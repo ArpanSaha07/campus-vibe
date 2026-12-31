@@ -27,17 +27,23 @@ public class EventService {
     private final EventMapper eventMapper;
     private final SearchIndexService searchIndexService;
     private final ClubAuditService clubAuditService;
+    private final EventSlugGenerator slugGenerator;
+    private final EventSlugRepository slugRepository;
 
     public EventService(EventRepository eventRepository,
                         ClubRepository clubRepository,
                         EventMapper eventMapper,
                         SearchIndexService searchIndexService,
-                        ClubAuditService clubAuditService) {
+                        ClubAuditService clubAuditService,
+                        EventSlugGenerator slugGenerator,
+                        EventSlugRepository slugRepository) {
         this.eventRepository = eventRepository;
         this.clubRepository = clubRepository;
         this.eventMapper = eventMapper;
         this.searchIndexService = searchIndexService;
         this.clubAuditService = clubAuditService;
+        this.slugGenerator = slugGenerator;
+        this.slugRepository = slugRepository;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +75,12 @@ public class EventService {
         return eventMapper.apply(findEvent(id));
     }
 
+    @Transactional(readOnly = true)
+    public EventDTO getBySlug(String slug) {
+        return eventMapper.apply(eventRepository.findBySlug(slug)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found")));
+    }
+
     /** @param actor who puts it up, or null for the Instagram import */
     @Transactional
     public EventDTO create(Event event, String organizerId, User actor) {
@@ -77,10 +89,19 @@ public class EventService {
         Club club = clubRepository.findById(organizerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club with id [%s] not found".formatted(organizerId)));
         event.setOrganizer(club);
+        event.setSlug(allocateSlug(event.getTitle()));
         Event saved = eventRepository.save(event);
         searchIndexService.indexEvent(saved);
         record(saved, actor, actor == null ? ClubAuditAction.EVENT_IMPORTED : ClubAuditAction.EVENT_CREATED);
         return eventMapper.apply(saved);
+    }
+
+    private String allocateSlug(String title) {
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String slug = slugGenerator.generate(title);
+            if (slugRepository.reserve(slug)) return slug;
+        }
+        throw new IllegalStateException("Could not allocate a unique event slug");
     }
 
     /**

@@ -35,6 +35,7 @@ public class EventMapper implements Function<Event, EventDTO> {
                 event.getTopicSlugs().stream().sorted().toList(),
                 event.getFormatSlugs().stream().sorted().toList(),
                 event.currentSourceUrl(),
+                event.getSlug(),
                 event.getRoom(),
                 event.getAddress(),
                 event.getDirections(),

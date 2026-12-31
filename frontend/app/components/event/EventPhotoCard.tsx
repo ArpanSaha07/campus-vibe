@@ -1,3 +1,5 @@
+
+import { eventPath } from "@/app/lib/event-path";
 import Image from "next/image";
 import Link from "next/link";
 import { MapPin } from "lucide-react";
@@ -81,7 +83,7 @@ export default function EventPhotoCard({
         </p>
         <Heading className={`font-display leading-[1.12] font-black break-words ${titleClass}`}>
           <Link
-            href={`/events/${event.eventId}`}
+            href={eventPath(event)}
             className="after:absolute after:inset-0 after:content-['']"
           >
             <span className="line-clamp-3">{event.title}</span>

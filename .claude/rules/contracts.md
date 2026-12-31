@@ -12,6 +12,10 @@ paths:
 
 # The API contract
 
+- **`EventDTO.slug` is required for public links.** Preserve it in adapters
+  and nested planner/My events DTOs; numeric ids still identify mutations.
+  Both contract suites include it. (ADR-037)
+
 - **`contracts/api-dto-fields.json` is the one list of JSON field names.**
   `ApiContractTest.java` asserts the backend against it;
   `api-contract.test.ts` asserts the frontend against it.

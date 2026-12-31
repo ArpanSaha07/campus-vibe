@@ -30,6 +30,7 @@ const apiEvent: ApiEvent = {
   address: null,
   directions: null,
   goodToKnow: [],
+  slug: "event-abc123",
 };
 
 const apiClub: ApiClub = {

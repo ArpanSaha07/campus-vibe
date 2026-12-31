@@ -55,7 +55,7 @@ public class NotificationJobs {
     private static final int GIVE_UP_AFTER = 5;
 
     private static final String EVENT_COLUMNS =
-            "e.id AS event_id, e.title, e.date_time, e.location, c.name AS club_name";
+            "e.id AS event_id, e.slug, e.title, e.date_time, e.location, c.name AS club_name";
 
     private static final RowMapper<EventLine> EVENT = (rs, row) -> eventLine(rs);
 
@@ -291,7 +291,7 @@ public class NotificationJobs {
     }
 
     private static EventLine eventLine(ResultSet rs) throws SQLException {
-        return new EventLine(rs.getLong("event_id"), rs.getString("title"),
+        return new EventLine(rs.getLong("event_id"), rs.getString("slug"), rs.getString("title"),
                 rs.getObject("date_time", OffsetDateTime.class).toInstant(),
                 rs.getString("location"), rs.getString("club_name"));
     }

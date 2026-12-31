@@ -87,7 +87,7 @@ class NotificationJobsIT extends AbstractIntegrationTest {
         assertEquals("uma@campus.com", reminder.to());
         assertEquals("Reminder: Blitz night", reminder.subject());
         assertTrue(reminder.text().contains("Thursday, January 14 at 12:00 PM"), reminder.text());
-        assertTrue(reminder.html().contains("/events/" + event.getId()));
+        assertTrue(reminder.html().contains("/events/" + event.getSlug()));
     }
 
     @Test
@@ -98,7 +98,7 @@ class NotificationJobsIT extends AbstractIntegrationTest {
 
         event.setDateTime(WEDNESDAY_NOON.plusHours(22).toInstant());
         event.setEndTime(WEDNESDAY_NOON.plusHours(23).toInstant());
-        eventRepository.save(event);
+        eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event));
         run(WEDNESDAY_NOON.plusMinutes(15));
 
         assertEquals(2, mail().delivered().size());
@@ -348,12 +348,12 @@ class NotificationJobsIT extends AbstractIntegrationTest {
         event.setEndTime(start.toInstant().plus(Duration.ofHours(1)));
         // Long ago, so it is nobody's new event unless a test says so.
         event.setCreatedAt(Instant.parse("2026-01-01T00:00:00Z"));
-        return eventRepository.save(event);
+        return eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event));
     }
 
     private void addedAt(Event event, ZonedDateTime when) {
         event.setCreatedAt(when.toInstant());
-        eventRepository.save(event);
+        eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event));
     }
 
     private void going(User user, Event event) {

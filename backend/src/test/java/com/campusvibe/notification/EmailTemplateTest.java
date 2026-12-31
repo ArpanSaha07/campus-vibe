@@ -16,9 +16,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmailTemplateTest {
 
-    private static final EventLine SKI = new EventLine(7, "Ski day at Tremblant",
+    private static final EventLine SKI = new EventLine(7, "ski-day-abc123", "Ski day at Tremblant",
             Instant.parse("2027-01-16T12:30:00Z"), "Roddick Gates", "Outing Club");
-    private static final EventLine NO_PLACE = new EventLine(8, "Blitz night",
+    private static final EventLine NO_PLACE = new EventLine(8, "blitz-night-def456", "Blitz night",
             Instant.parse("2027-01-15T00:00:00Z"), " ", "Chess Club");
 
     private final EmailTemplate template = new EmailTemplate(
@@ -39,7 +39,7 @@ class EmailTemplateTest {
         assertTrue(mail.html().contains("Saturday, January 16"), mail.html());
         assertTrue(mail.html().contains("7:30 AM"));
         assertTrue(mail.html().contains("Roddick Gates"));
-        assertTrue(mail.html().contains("https://example.com/events/7"));
+        assertTrue(mail.html().contains("https://example.com/events/ski-day-abc123"));
     }
 
     @Test
@@ -52,8 +52,8 @@ class EmailTemplateTest {
     void everyListedEventIsALink() {
         OutgoingMail mail = send(Content.list("Two", "New from your clubs", "Intro.", List.of(NO_PLACE, SKI)));
 
-        assertTrue(mail.html().contains("https://example.com/events/7"));
-        assertTrue(mail.html().contains("https://example.com/events/8"));
+        assertTrue(mail.html().contains("https://example.com/events/ski-day-abc123"));
+        assertTrue(mail.html().contains("https://example.com/events/blitz-night-def456"));
         assertTrue(mail.html().contains("Outing Club · Roddick Gates"));
         assertFalse(mail.text().contains("Chess Club ·"), mail.text());
     }

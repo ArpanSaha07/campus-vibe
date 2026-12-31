@@ -30,6 +30,7 @@ import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
 import { toEventInstance } from "@/app/lib/adapters";
 import { revalidateEvents } from "@/app/lib/actions/revalidate";
 import { dayFromKey } from "@/app/lib/agenda";
+import { eventPath } from "@/app/lib/event-path";
 import { parseApiError } from "@/app/lib/auth-errors";
 import {
   MAX_EVENT_PHOTOS,
@@ -98,7 +99,8 @@ export default function EventForm({
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   /** Set when the event saved but its photos did not: it must not be created twice. */
-  const [savedId, setSavedId] = useState<string | null>(null);
+  /** The event's page, once it saved but its photos did not. */
+  const [savedPath, setSavedPath] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [now] = useState(() => new Date());
   const { photos, pick, busy, error: photoError, files, hasStored } = useFormPhotos({
@@ -152,7 +154,7 @@ export default function EventForm({
   const labels = (slugs: string[], list: { slug: string; label: string }[] | null) =>
     slugs.map((slug) => list?.find((entry) => entry.slug === slug)?.label ?? slug);
 
-  const disabled = saving || savedId !== null;
+  const disabled = saving || savedPath !== null;
   const startDate = dayFromKey(values.startDay);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -170,12 +172,14 @@ export default function EventForm({
     setSaving(true);
     setFailure(null);
     let eventId: string;
+    let path: string;
     try {
       const fields = toEventFields(values);
       const saved = event
         ? await updateEvent(String(event.id), fields)
         : await createEvent({ ...fields, organizerId: values.clubId });
       eventId = saved.eventId;
+      path = eventPath(saved);
     } catch (err) {
       setFailure(parseApiError(err, "That didn't save. Try again in a moment."));
       setSaving(false);
@@ -201,11 +205,11 @@ export default function EventForm({
 
     if (photosFailed) {
       setSaving(false);
-      setSavedId(eventId);
+      setSavedPath(path);
       setFailure(`The event saved, but the photos didn't upload. ${photosFailed}`);
       return;
     }
-    router.push(`/events/${eventId}`);
+    router.push(path);
   }
 
   const submitLabel = event
@@ -220,8 +224,8 @@ export default function EventForm({
   const secondClasses = "min-h-14! px-4! lg:min-h-[50px]!";
   const actions: ReactNode = (
     <>
-      {savedId ? (
-        <Button size="lg" href={`/events/${savedId}`} className="flex-1">
+      {savedPath ? (
+        <Button size="lg" href={savedPath} className="flex-1">
           Go to the event
         </Button>
       ) : (
@@ -231,7 +235,12 @@ export default function EventForm({
       )}
       {event ? (
         // In a new tab, so nothing typed here is lost.
-        <Button tone="ghost" href={`/events/${event.id}`} external className={secondClasses}>
+        <Button
+          tone="ghost"
+          href={eventPath({ slug: event.slug, eventId: String(event.id) })}
+          external
+          className={secondClasses}
+        >
           <Eye className="h-5 w-5" aria-hidden="true" />
           <span>
             View<span className="max-lg:sr-only"> event</span>
@@ -533,7 +542,7 @@ export default function EventForm({
         />
       )}
       {/* It stays when the event saved without its photos: that has to be read. */}
-      <Toast message={failure} onDismiss={() => setFailure(null)} autoHideMs={savedId ? 0 : undefined} />
+      <Toast message={failure} onDismiss={() => setFailure(null)} autoHideMs={savedPath ? 0 : undefined} />
     </>
   );
 }

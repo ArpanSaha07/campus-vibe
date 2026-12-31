@@ -147,6 +147,7 @@ export function previewEvent(
   const start = fromEventInputValue(joinDateTime(values.startDay, values.startTime)) ?? now;
   return {
     eventId: "",
+    slug: "",
     title: values.title.trim() || "Your event",
     details: values.description,
     dateTime: start,

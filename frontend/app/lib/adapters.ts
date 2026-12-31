@@ -129,6 +129,7 @@ function eventImageUrls(eventId: number, images: string[]): string[] {
 export function toEventInstance(api: ApiEvent): EventInstance {
   return {
     eventId: String(api.id),
+    slug: api.slug,
     title: api.title,
     details: api.description ?? "",
     dateTime: new Date(api.dateTime),
@@ -154,7 +155,7 @@ export function toEventInstance(api: ApiEvent): EventInstance {
     topics: api.topics,
     formats: api.formats,
     sourceUrl: api.sourceUrl ?? null,
-    // Absent from a backend deployed before V54.
+    // Absent from a backend deployed before V55.
     goodToKnow: api.goodToKnow ?? [],
   };
 }

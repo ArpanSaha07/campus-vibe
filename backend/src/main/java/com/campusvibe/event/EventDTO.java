@@ -33,6 +33,7 @@ public record EventDTO(
         // post, the story while it is still up, or the account's profile.
         // Null for events typed into CampusVibe. A card with one links there.
         String sourceUrl,
+        String slug,
         // Optional details the club may add to the place, null when it did not.
         String room,
         String address,
@@ -44,9 +45,9 @@ public record EventDTO(
     public EventDTO(Long id, String title, String description, Instant dateTime, Instant endTime,
                     Instant createdAt, String location, String price, String organizerId,
                     String organizerName, Integer followers, List<String> images, Boolean promoted,
-                    Integer capacity, Integer registered, List<String> topics, List<String> formats) {
+                    Integer capacity, Integer registered, List<String> topics, List<String> formats, String slug) {
         this(id, title, description, dateTime, endTime, createdAt, location, price, organizerId,
-                organizerName, followers, images, promoted, capacity, registered, topics, formats, null,
+                organizerName, followers, images, promoted, capacity, registered, topics, formats, null, slug,
                 null, null, null, List.of());
     }
 }

@@ -48,6 +48,7 @@ const apiEvent: ApiEvent = {
   address: null,
   directions: null,
   goodToKnow: [],
+  slug: "event-abc123",
 };
 
 describe("editing an event", () => {
@@ -153,6 +154,30 @@ describe("managing an event's photos", () => {
 describe("getEvent", () => {
   beforeEach(() => jest.clearAllMocks());
 
+  it("resolves the complete stored slug", async () => {
+    mockApiFetch.mockResolvedValue(apiEvent);
+    await expect(getEvent("event-abc123")).resolves.toMatchObject({ slug: "event-abc123" });
+    expect(mockApiFetch).toHaveBeenCalledWith("/api/v1/events/by-slug/event-abc123", PUBLIC_READ_CACHE.events);
+  });
+
+  it("refreshes a pre-upgrade cached DTO before redirecting", async () => {
+    mockApiFetch.mockResolvedValueOnce({ ...apiEvent, slug: undefined }).mockResolvedValueOnce(apiEvent);
+    await expect(getEvent("12")).resolves.toMatchObject({ slug: "event-abc123" });
+    expect(mockApiFetch).toHaveBeenLastCalledWith("/api/v1/events/12", { cache: "no-store" });
+  });
+
+  it("rejects an API without slugs rather than creating a redirect loop", async () => {
+    mockApiFetch.mockResolvedValue({ ...apiEvent, slug: undefined });
+    await expect(getEvent("12")).rejects.toThrow("not been upgraded");
+  });
+
+  it("returns null for missing slugs but propagates backend errors", async () => {
+    mockApiFetch.mockRejectedValueOnce(new ApiError(404, "Missing"));
+    await expect(getEvent("missing-abc123")).resolves.toBeNull();
+    mockApiFetch.mockRejectedValueOnce(new ApiError(503, "Unavailable"));
+    await expect(getEvent("missing-abc123")).rejects.toThrow(ApiError);
+  });
+
   it("fetches the event and maps it to the UI shape", async () => {
     mockApiFetch.mockResolvedValue(apiEvent);
 
@@ -184,7 +209,7 @@ describe("getEvent", () => {
     // than spent on a request the backend can only reject — before this, the
     // slug in the old hardcoded page produced a 500 from a Long path variable
     // that could not convert.
-    it.each(["dance-party", "", "12abc", "1.5", "-3", " 12 "])(
+    it.each(["dance-party", "", "12abc", "1.5", "-3", " 12 ", "9223372036854775808", "x".repeat(48)])(
       "answers null for %p without calling the API",
       async (id) => {
         await expect(getEvent(id)).resolves.toBeNull();

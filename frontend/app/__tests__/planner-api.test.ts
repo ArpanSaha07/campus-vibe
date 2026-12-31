@@ -36,6 +36,7 @@ const apiEvent = (id: number, title: string): ApiEvent => ({
   address: null,
   directions: null,
   goodToKnow: [],
+  slug: "event-abc123",
 });
 
 const apiClub = (id: string, name: string): ApiClub => ({

@@ -19,7 +19,7 @@
  */
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -28,6 +28,7 @@ const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 // dropped in the singular directory is silently never applied.
 const MIGRATIONS_DIR = join(REPO, "backend", "src", "main", "resources", "db", "migrations");
 const REL = "backend/src/main/resources/db/migrations";
+const JAVA_REL = "backend/src/main/java/db/migrations";
 
 const quiet = process.argv.includes("--quiet");
 
@@ -35,18 +36,18 @@ const errors = [];
 const warnings = [];
 
 function error(file, message) {
-  errors.push(file ? `${REL}/${file}: ${message}` : message);
+  errors.push(file ? `${file}: ${message}` : message);
 }
 
 function warn(file, message) {
-  warnings.push(file ? `${REL}/${file}: ${message}` : message);
+  warnings.push(file ? `${file}: ${message}` : message);
 }
 
 // ---------------------------------------------------------------------------
 // Rules
 // ---------------------------------------------------------------------------
 
-const NAME_PATTERN = /^V[0-9]+__[a-z0-9_]+\.sql$/;
+const NAME_PATTERN = /^V[0-9]+__[a-z0-9_]+\.(sql|java)$/;
 
 // Deliberately the same shape as the workflow's grep. It is broad on purpose:
 // a migration runs in EVERY environment including production and is immutable
@@ -69,9 +70,11 @@ function lint() {
     return;
   }
 
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((f) => f.endsWith(".sql"))
-    .sort();
+  const files = [REL, JAVA_REL].flatMap((dir) =>
+    existsSync(join(REPO, dir))
+      ? readdirSync(join(REPO, dir)).filter((f) => /\.(sql|java)$/.test(f)).map((f) => `${dir}/${f}`)
+      : [],
+  ).sort();
 
   if (files.length === 0) {
     error(null, `No .sql files in ${REL}`);
@@ -79,27 +82,27 @@ function lint() {
   }
 
   if (!quiet) {
-    console.log(`Linting ${files.length} migration(s) in ${REL}`);
+    console.log(`Linting ${files.length} migration(s) across SQL and Java locations`);
   }
 
   const versions = new Map();
 
   for (const file of files) {
-    if (!NAME_PATTERN.test(file)) {
-      error(file, `bad name. Expected V<n>__<snake_case>.sql`);
+    if (!NAME_PATTERN.test(basename(file))) {
+      error(file, `bad name. Expected V<n>__<snake_case>.sql or .java`);
       continue;
     }
 
     // Flyway refuses to start on a duplicate version, but only at runtime —
     // which on a shared database means after the bad file has already shipped.
-    const version = file.match(/^V([0-9]+)__/)[1];
+    const version = String(Number(basename(file).match(/^V([0-9]+)__/)[1]));
     if (versions.has(version)) {
       error(file, `duplicate version V${version}, already used by ${versions.get(version)}`);
     } else {
       versions.set(version, file);
     }
 
-    const contents = readFileSync(join(MIGRATIONS_DIR, file), "utf8");
+    const contents = readFileSync(join(REPO, file), "utf8");
 
     contents.split(/\r?\n/).forEach((line, index) => {
       const lineNo = index + 1;

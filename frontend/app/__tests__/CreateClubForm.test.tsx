@@ -114,12 +114,14 @@ function png(name: string) {
 
 /** Fills the fields both paths share. */
 async function fillCommon(name = "Rooftop Astronomy Club") {
-  await userEvent.type(screen.getByLabelText(/^Name/), name);
-  await userEvent.type(
-    screen.getByLabelText(/Description/),
-    "Telescopes on the Burnside roof every clear Thursday night.",
-  );
-  await userEvent.selectOptions(screen.getByLabelText(/Category/), "academic");
+  // These cases test submission, not individual keystrokes. Pasting still
+  // exercises the input handlers without re-rendering the preview 80 times.
+  const actor = userEvent.setup();
+  await actor.click(screen.getByLabelText(/^Name/));
+  await actor.paste(name);
+  await actor.click(screen.getByLabelText(/Description/));
+  await actor.paste("Telescopes on the Burnside roof every clear Thursday night.");
+  await actor.selectOptions(screen.getByLabelText(/Category/), "academic");
 }
 
 beforeEach(() => {

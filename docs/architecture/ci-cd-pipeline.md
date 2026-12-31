@@ -4,7 +4,7 @@
 **`main` is governed by the `Protect main` ruleset; the pipeline is a real merge
 gate** · **one workflow deploys the backend (`deploy-backend.yml`, since 2026-12-05, unproved on GitHub); Vercel deploys the frontend, outside them.**
 **Authors:** main session (pre-dates the agent team).
-**Code as of:** `22d8a37`
+**Code as of:** `0e06fea` - migration counting, lint and immutable-file guards reviewed 2026-12-30; unrelated deployment history below was not re-verified.
 
 **Review scope, 2026-12-29:** the local Compose/CI secret-source boundary was
 reconciled with this unit; historical workflow descriptions were carried forward.
@@ -584,7 +584,7 @@ checksum mismatch or a non-idempotent migration actually shows up.
 Two jobs, split so the cheap one fails first:
 
 - **`lint-migrations`** — no database, seconds. Enforces
-  `V<n>__<snake_case>.sql`, rejects duplicate version numbers and
+  `V<n>__<snake_case>.sql` or `.java`, rejects duplicate version numbers and
   real-looking email addresses, rejects password/secret/api-key/token literals,
   and warns on `INSERT INTO users`. It runs first so a bad filename fails in
   seconds rather than after a Maven build and a Postgres container.
@@ -605,9 +605,20 @@ The double boot is the important part. First boot on an empty schema applies
 every migration; because `application.yml` sets `ddl-auto: validate`, a
 successful start **also** proves the JPA entities still match the migrated
 schema. Then `flyway_schema_history` is compared against the file count. The
-second boot proves migrations are not re-applied and that every checksum still
-matches — an already-applied migration that someone edited fails here rather
-than in production. Nothing else in the repo catches either kind of drift.
+second boot proves migrations are not re-applied and that SQL checksums still
+match. Java migrations do not have a Flyway checksum unless they implement one.
+Both source locations are protected by the shared-file guard.
+
+Since the event-slug change on 2026-12-30, the count includes SQL migrations in
+`backend/src/main/resources/db/migrations` and Java migrations in
+`backend/src/main/java/db/migrations` (`.github/workflows/_database.yml:199`).
+Both compile/package into the same configured Flyway location. Filename lint
+checks a single version namespace across both source directories
+(`scripts/lint-migrations.mjs:73`); the migration guard also refuses cross-language
+version collisions and changes to files already on shared refs
+(`scripts/hooks/guard-migrations.mjs:100`). V54 is Java so the slug backfill uses
+Java normalization without adding a PostgreSQL extension. Never reuse its version
+for a SQL migration.
 
 Both boots wait on `/actuator/health` reporting `UP`, which requires
 `spring-boot-starter-actuator` on the backend classpath — see

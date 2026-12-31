@@ -2,9 +2,16 @@
 description: Flyway migrations — immutability once shared, numbering, and what does not belong in one
 paths:
   - "backend/src/main/resources/db/migrations/**"
+  - "backend/src/main/java/db/migrations/**"
 ---
 
 # Flyway migrations
+
+- **Java migrations share the SQL version namespace.** V54 lives under
+  `backend/src/main/java/db/migrations`, compiling into the existing Flyway
+  location. Count both directories when choosing a version; keep its backfill
+  algorithm frozen. Lint, the shared-file guard and CI counts cover both.
+  Java migrations have no automatic Flyway checksum. (ADR-037)
 
 **Read [`database-lifecycle/SKILL.md`](../skills/database-lifecycle/SKILL.md)
 before changing anything here.** It is mandatory, not a suggestion.

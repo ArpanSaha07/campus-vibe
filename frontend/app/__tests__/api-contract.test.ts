@@ -75,6 +75,7 @@ const CONTRACT: Record<string, string[]> = JSON.parse(
 // strings, they are exhaustive over the interface. Do not replace them with
 // `string[]`, which would compile happily while the interface changed.
 const eventFields: Record<keyof ApiEvent, true> = {
+  slug: true,
   id: true,
   title: true,
   description: true,

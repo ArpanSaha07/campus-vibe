@@ -15,6 +15,7 @@ import { Club } from "@/app/types";
 export const popularEvents: EventInstance[] = [
   {
     eventId: "diwali-lights-night",
+    slug: "demo-event-diwali-lights-night-abc123",
     title: "Diwali Lights Night",
     details: "Draft showcase listing based on McGill ISA's established cultural-programming themes. Celebrate Diwali with music, dance, festive food, and a welcoming community atmosphere. Date, room, admission details, and organizer approval must be confirmed before publication.",
     dateTime: new Date("2026-09-25T19:00:00-04:00"),
@@ -39,6 +40,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "bollywood-dance-workshop",
+    slug: "demo-event-bollywood-dance-workshop-abc123",
     title: "Bollywood Dance Workshop",
     details: "Draft showcase listing based on McGill ISA's established cultural-programming themes. Learn an upbeat beginner-friendly Bollywood routine, meet other students, and enjoy a relaxed dance session. Date, room, instructor, and registration details must be confirmed before publication.",
     dateTime: new Date("2026-10-03T17:30:00-04:00"),
@@ -63,6 +65,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "chai-chaat-social",
+    slug: "demo-event-chai-chaat-social-abc123",
     title: "Chai & Chaat Social",
     details: "Draft showcase listing based on McGill ISA's established cultural-programming themes. Connect with new and returning students over chai, Indian snacks, conversation, and casual games. Date, room, menu, and accessibility details must be confirmed before publication.",
     dateTime: new Date("2026-10-10T16:00:00-04:00"),
@@ -87,6 +90,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "kamayan-community-dinner",
+    slug: "demo-event-kamayan-community-dinner-abc123",
     title: "Kamayan Community Dinner",
     details: "Draft showcase listing inspired by MUFASA's Filipino cultural and community mandate. Gather for a communal Filipino-style meal, cultural sharing, and conversation with students from across McGill. Date, room, food service, pricing, and organizer approval must be confirmed before publication.",
     dateTime: new Date("2026-09-26T18:30:00-04:00"),
@@ -111,6 +115,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "filipino-culture-games-night",
+    slug: "demo-event-filipino-culture-games-night-abc123",
     title: "Filipino Culture & Games Night",
     details: "Draft showcase listing inspired by MUFASA's Filipino cultural and community mandate. Discover Filipino traditions through team games, trivia, music, and low-pressure social activities. Date, room, capacity, and organizer approval must be confirmed before publication.",
     dateTime: new Date("2026-10-08T18:00:00-04:00"),
@@ -135,6 +140,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "halo-halo-study-break",
+    slug: "demo-event-halo-halo-study-break-abc123",
     title: "Halo-Halo Study Break",
     details: "Draft showcase listing inspired by MUFASA's Filipino cultural and community mandate. Take a midterm-season break, meet other students, and enjoy a Filipino dessert-themed social. Date, room, food service, allergens, and organizer approval must be confirmed before publication.",
     dateTime: new Date("2026-10-22T16:00:00-04:00"),
@@ -159,6 +165,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "networking-101-workshop",
+    slug: "demo-event-networking-101-workshop-abc123",
     title: "Networking 101 Workshop",
     details: "Draft showcase listing based on McConnect's established professional-development programming. Practice introductions, build a concise personal pitch, and learn how to follow up after meeting recruiters and professionals. Date, speakers, room, and registration details must be confirmed before publication.",
     dateTime: new Date("2026-09-24T18:00:00-04:00"),
@@ -183,6 +190,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "mcconnect-fall-career-fair",
+    slug: "demo-event-mcconnect-fall-career-fair-abc123",
     title: "McConnect Fall Career Fair",
     details: "Draft showcase listing based on McConnect's established career-fair programming. Meet professionals from several industries, learn about internships and early-career paths, and practise purposeful networking. Date, venue, participating organizations, tickets, and organizer approval must be confirmed before publication.",
     dateTime: new Date("2026-10-05T18:00:00-04:00"),

@@ -26,7 +26,7 @@ class InstagramCreditLineBackfillIT extends AbstractIntegrationTest {
         e.setOrganizer(club);
         e.setDateTime(Instant.parse("2027-01-29T05:00:00Z"));
         e.setEndTime(Instant.parse("2027-02-01T04:59:00Z"));
-        return eventRepository.save(e).getId();
+        return eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(e)).getId();
     }
 
     private String description(Long id) {

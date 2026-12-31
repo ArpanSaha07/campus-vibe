@@ -9,6 +9,7 @@ import type { ApiEvent } from "@/app/types";
 
 const api: ApiEvent = {
   id: 12,
+  slug: "neon-frost-abc123",
   title: "Neon Frost",
   description: "Glow paint at the door.",
   dateTime: "2027-01-16T03:00:00Z",

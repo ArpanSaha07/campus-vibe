@@ -98,6 +98,12 @@ alone. A reversal of any one of them gets its own numbered ADR.
 
 ---
 
+## Event URL decision
+
+| # | Date | Status | Decides | Implemented in |
+|---|---|---|---|---|
+| [ADR-037](ADR-037-event-pages-use-stored-title-and-random-slugs.md) | 2026-12-30 | Accepted - Arpan | Stable public event URLs use a normalized title plus six random characters; numeric page links redirect and database ids remain | Full automated verification passed on `0e06fea` plus the feature; [spec](../specs/2026-12-30-event-url-slugs.md) |
+
 ## Waiting to be written
 
 Each of these constrains future work and has a real alternative, which is the

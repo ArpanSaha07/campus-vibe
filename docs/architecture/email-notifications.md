@@ -1,6 +1,6 @@
 # Email notifications
 
-**Code as of:** `8dff2d2`, plus the commit that adds this file
+**Code as of:** `0e06fea` - notification event queries and HTML/plain-text links reviewed 2026-12-30.
 **Code:** `backend/.../notification/`, `backend/.../mail/`,
 `clubadmin/ClubRequestMailer.java`, `club/ClubDeletionMailer.java`, `V51__create_email_deliveries.sql`,
 `frontend/app/components/unsubscribe/`
@@ -67,6 +67,11 @@ with its title, day and place; one about several is a list. The logo and the pin
 are the only images, since many mail apps block them. They are served from
 `frontend/public/email/`, so **do not move or rename those files**: emails already
 sent point at them.
+
+Event links use the stored public slug, including the single-event button,
+list rows and plain-text body (`EmailTemplate.java:77`, `:147`, `:193`).
+`NotificationJobs.java:57` selects `e.slug` into `EventLine`; numeric ids still
+identify deliveries. See [event URLs](api-and-caching.md#event-url-slugs---adr-037).
 
 ## Unsubscribing
 

@@ -23,6 +23,9 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true, length = 47, updatable = false)
+    private String slug;
+
     @Column(nullable = false)
     private String title;
 
@@ -47,7 +50,7 @@ public class Event {
     private String location;
     private String price;
 
-    /* Optional details of the place (V54). Location stays the venue's name. */
+    /* Optional details of the place (V55). Location stays the venue's name. */
     private String room;
     private String address;
     private String directions;
