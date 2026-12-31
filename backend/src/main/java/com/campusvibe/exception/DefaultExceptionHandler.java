@@ -77,7 +77,9 @@ public class DefaultExceptionHandler {
                 LocalDateTime.now()
         );
 
-        return new ResponseEntity<>(apiError, HttpStatus.FORBIDDEN);
+        // Preset like the others: the planner's stream request with an expired
+        // token arrives here, and left as a bodiless 500 (BUG-081).
+        return json(HttpStatus.FORBIDDEN, apiError);
     }
 
     @ExceptionHandler(BadCredentialsException.class)

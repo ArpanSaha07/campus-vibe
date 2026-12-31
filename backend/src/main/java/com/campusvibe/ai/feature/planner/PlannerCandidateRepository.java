@@ -92,6 +92,17 @@ public class PlannerCandidateRepository {
                 params(window).addValue("limit", limit), Long.class);
     }
 
+    /** The end of the calendar, last first, for a prompt that asks for the last event. */
+    public List<Long> last(PlannerIntent.Window window, int limit) {
+        return jdbc.queryForList("""
+                SELECT e.id FROM events e
+                WHERE %s
+                ORDER BY e.date_time DESC
+                LIMIT :limit
+                """.formatted(NEXT_IN_WINDOW),
+                params(window).addValue("limit", limit), Long.class);
+    }
+
     /** Every event this user is going to, ended or not: what the agent may cancel (ADR-023). */
     public List<Long> goingEventIds(long userId) {
         return jdbc.queryForList("SELECT event_id FROM user_event_rsvps WHERE user_id = :userId",
@@ -128,6 +139,94 @@ public class PlannerCandidateRepository {
                 LIMIT :limit
                 """.formatted(NEXT_IN_WINDOW),
                 params(window).addValue("topics", topics).addValue("limit", limit), Long.class);
+    }
+
+    /** How many events are in the window, a repeating one counted once. */
+    public int count(PlannerIntent.Window window) {
+        Integer count = jdbc.queryForObject("SELECT count(*) FROM events e WHERE " + NEXT_IN_WINDOW,
+                params(window), Integer.class);
+        return count == null ? 0 : count;
+    }
+
+    /** One of the student's own events: going, saved or both. */
+    public record OwnEvent(long id, String title, Instant start, Instant end, String location, String organizer,
+                           boolean going, boolean saved, boolean ended) {}
+
+    /** The student's own events that have not ended, soonest first. */
+    public List<OwnEvent> ownUpcoming(long userId, Instant now, int limit) {
+        return own(userId, now, limit, false, "e.end_time > :now ORDER BY e.date_time, e.id");
+    }
+
+    /** The student's own events that are over, latest first. */
+    public List<OwnEvent> ownPast(long userId, Instant now, int limit) {
+        return own(userId, now, limit, true, "e.end_time <= :now ORDER BY e.date_time DESC, e.id");
+    }
+
+    private List<OwnEvent> own(long userId, Instant now, int limit, boolean ended, String which) {
+        return jdbc.query("""
+                SELECT e.id, e.title, e.date_time, e.end_time, e.location, c.name AS organizer,
+                       r.event_id IS NOT NULL AS going, s.event_id IS NOT NULL AS saved
+                FROM events e
+                JOIN clubs c ON c.id = e.organizer_id
+                LEFT JOIN user_event_rsvps r ON r.event_id = e.id AND r.user_id = :userId
+                LEFT JOIN user_saved_events s ON s.event_id = e.id AND s.user_id = :userId
+                WHERE (r.event_id IS NOT NULL OR s.event_id IS NOT NULL) AND %s
+                LIMIT :limit
+                """.formatted(which),
+                new MapSqlParameterSource("userId", userId).addValue("now", utc(now)).addValue("limit", limit),
+                (rs, n) -> new OwnEvent(rs.getLong("id"), rs.getString("title"),
+                        rs.getObject("date_time", OffsetDateTime.class).toInstant(),
+                        rs.getObject("end_time", OffsetDateTime.class).toInstant(),
+                        rs.getString("location"), rs.getString("organizer"),
+                        rs.getBoolean("going"), rs.getBoolean("saved"), ended));
+    }
+
+    /** What the student chose to say about their studies. Every part may be missing. */
+    public record Studies(String faculty, String degree, List<String> subjects) {
+
+        static final Studies NONE = new Studies(null, null, List.of());
+    }
+
+    public Studies studies(long userId) {
+        MapSqlParameterSource user = new MapSqlParameterSource("userId", userId);
+        List<String> subjects = jdbc.queryForList(
+                "SELECT subject FROM user_profile_subjects WHERE user_id = :userId ORDER BY subject", user, String.class);
+        return jdbc.query("SELECT faculty, degree FROM user_profiles WHERE user_id = :userId", user,
+                        (rs, n) -> new Studies(rs.getString("faculty"), rs.getString("degree"), subjects))
+                .stream().findFirst().orElse(Studies.NONE);
+    }
+
+    /** Clubs about any of these topics, or in the category of the same kind. */
+    public List<String> clubsWithTopics(Collection<String> topics, Collection<String> categories) {
+        if (topics.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.queryForList("""
+                SELECT c.id FROM clubs c
+                WHERE c.category_slug IN (:categories)
+                   OR EXISTS (SELECT 1 FROM club_interests i WHERE i.club_id = c.id AND i.interest_slug IN (:topics))
+                ORDER BY c.id
+                """,
+                new MapSqlParameterSource("topics", topics)
+                        .addValue("categories", categories.isEmpty() ? List.of("") : categories), String.class);
+    }
+
+    /** Clubs for a prompt that names no kind: most shared interests first, then most followed. */
+    public List<String> clubsFor(long userId, int limit) {
+        return jdbc.queryForList("""
+                SELECT c.id FROM clubs c
+                ORDER BY (SELECT count(*) FROM club_interests i JOIN user_interests u ON u.interest_slug = i.interest_slug
+                          WHERE i.club_id = c.id AND u.user_id = :userId) DESC,
+                         c.followers DESC, c.id
+                LIMIT :limit
+                """,
+                new MapSqlParameterSource("userId", userId).addValue("limit", limit), String.class);
+    }
+
+    /** Every club's id and name, to find the ones a prompt names. */
+    public List<PlannerClubNames.Named> clubNames() {
+        return jdbc.query("SELECT id, name FROM clubs ORDER BY name",
+                (rs, n) -> new PlannerClubNames.Named(rs.getString("id"), rs.getString("name")));
     }
 
     private static MapSqlParameterSource params(PlannerIntent.Window window) {

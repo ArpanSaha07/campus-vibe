@@ -110,7 +110,10 @@ class PlannerRetrievalEvalIT extends PlannerIntegrationTest {
     private Set<String> offered(String prompt, String previousPrompt) {
         Map<Long, String> titles = ids.entrySet().stream()
                 .collect(Collectors.toMap(Map.Entry::getValue, Map.Entry::getKey));
-        return retrievalService.retrieve(student.getId(), prompt, previousPrompt, List.of(), now)
+        List<PlannerMessageRepository.Row> history = previousPrompt == null ? List.of() : List.of(
+                new PlannerMessageRepository.Row(1, PlannerMessageRepository.USER, previousPrompt, List.of(), now),
+                new PlannerMessageRepository.Row(2, PlannerMessageRepository.ASSISTANT, "Here.", List.of(), now));
+        return retrievalService.retrieve(student.getId(), prompt, history, now)
                 .events().stream()
                 .map(event -> titles.get(event.id()))
                 .collect(Collectors.toSet());

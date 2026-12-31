@@ -1,11 +1,7 @@
 package com.campusvibe.ai.feature.planner;
 
-import java.time.DayOfWeek;
+import java.text.Normalizer;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.ZonedDateTime;
-import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -19,20 +15,33 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * What a planner prompt names, read without the model: the topics it asks
- * about and the stretch of time it means (spec 2026-11-26-planner-topic-and-date-retrieval).
+ * What a planner prompt asks for, read without the model: the topics, the
+ * stretch of time, and which of a few kinds of question it is
+ * (specs 2026-11-26-planner-topic-and-date-retrieval and 2026-12-31-planner-answers).
  *
  * <p>Pure, so it is tested without a database. Topics come from the
  * {@code interest_catalogue} labels and slugs plus {@link #SYNONYMS}, and a
  * group expands to its children, so <em>tech</em> reaches an event tagged only
- * {@code software-development}. Ranges are Montreal days through
- * {@link PlannerDay#ZONE}. Each is taken from the current prompt, else from the
- * previous one, so <em>what about tomorrow?</em> keeps the topic it follows.
+ * {@code software-development}. Time is read by {@link PlannerDates}.
  *
- * @param topics the slugs asked about, groups expanded; empty when none is named
- * @param range  the time asked about, or null when none is named
+ * <p><b>Only a follow-up inherits.</b> <em>What about tomorrow?</em> keeps the
+ * topic before it; <em>give me all the events</em> does not keep the weekend
+ * before it, which used to answer that there were none (BUG-080).
+ *
+ * @param topics         the slugs asked about, groups expanded; empty when none is named
+ * @param range          the time asked about, or null when none is named
+ * @param rangeInherited the time came from an earlier message, so it may be dropped when it fits nothing
+ * @param followUp       the prompt leans on what was said before
+ * @param everything     every event is asked for, not a kind of event
+ * @param others         something other than the last answer is asked for
+ * @param aboutPrevious  the events of the clubs just recommended are asked for
+ * @param aboutFollowed  the events of the clubs the student follows are asked for
+ * @param byInterests    the student's own interests are the topic
+ * @param byProgram      the student's own program or faculty is the topic
  */
-public record PlannerIntent(Set<String> topics, Window range) {
+public record PlannerIntent(Set<String> topics, Window range, boolean rangeInherited, boolean followUp,
+                            boolean everything, boolean others, boolean aboutPrevious, boolean aboutFollowed,
+                            boolean byInterests, boolean byProgram) {
 
     /** A half-open stretch of time: events overlapping it count. */
     public record Window(Instant from, Instant to) {
@@ -52,6 +61,7 @@ public record PlannerIntent(Set<String> topics, Window range) {
     static final Map<String, String> SYNONYMS = Map.ofEntries(
             Map.entry("tech", "tech"),
             Map.entry("technology", "tech"),
+            Map.entry("technologie", "tech"),
             Map.entry("coding", "software-development"),
             Map.entry("programming", "software-development"),
             Map.entry("software", "software-development"),
@@ -62,7 +72,26 @@ public record PlannerIntent(Set<String> topics, Window range) {
             Map.entry("machine learning", "ai-machine-learning"),
             Map.entry("data", "data-science"),
             Map.entry("web", "web-development"),
-            Map.entry("hackathon", "hackathons"));
+            Map.entry("hackathon", "hackathons"),
+            Map.entry("concert", "music"),
+            Map.entry("gig", "music"),
+            Map.entry("musique", "music"),
+            Map.entry("gym", "sports-fitness"),
+            Map.entry("workout", "sports-fitness"),
+            Map.entry("job", "careers"),
+            Map.entry("internship", "careers"),
+            Map.entry("recruiting", "careers"),
+            Map.entry("emploi", "careers"),
+            Map.entry("volunteer", "volunteering"),
+            Map.entry("benevolat", "volunteering"),
+            Map.entry("startup", "entrepreneurship"),
+            Map.entry("outdoor", "outdoors"),
+            Map.entry("party", "parties"),
+            Map.entry("snack", "food-drink"),
+            Map.entry("pizza", "food-drink"),
+            Map.entry("nourriture", "food-drink"),
+            Map.entry("french", "french-conversation"),
+            Map.entry("gaming", "games"));
 
     /**
      * Label words too common in other senses to name a topic on their own:
@@ -71,37 +100,100 @@ public record PlannerIntent(Set<String> topics, Window range) {
     private static final Set<String> AMBIGUOUS = Set.of("running");
 
     /**
-     * Words that say a prompt is a request for events, or when, and say nothing
-     * about what. Left in, an any-word keyword query matches nearly every event
-     * on them: on 2026-11-26, 18 of 30.
+     * Words that say a prompt is a request for events or clubs, or when, and say
+     * nothing about what. Left in, an any-word keyword query matches nearly every
+     * event on them: on 2026-11-26, 18 of 30. <em>Club</em> is in nearly every
+     * club's name.
      */
     private static final Set<String> FILLER = Set.of(
             "event", "events", "happening", "happen", "happens", "today", "tonight", "tomorrow",
             "weekend", "week", "next", "suggest", "suggestion", "suggestions", "recommend",
             "recommendation", "recommendations", "any", "anything", "something", "thing", "things",
             "stuff", "show", "find", "upcoming", "soon", "now", "campus", "mcgill", "montreal",
-            "plan", "planner", "go", "going", "attend", "on", "near");
+            "plan", "planner", "go", "going", "attend", "on", "near",
+            "club", "clubs", "join", "follow", "following", "student", "students", "society", "people",
+            "like", "month", "give", "tell", "available", "platform", "evenement", "evenements",
+            "des", "les", "une", "pour", "dans", "soir", "semaine", "fin", "demain");
 
-    private static final LocalTime EVENING = LocalTime.of(17, 0);
-    private static final LocalTime LATE_NIGHT_END = LocalTime.of(4, 0);
+    private static final String EVENT_WORDS = "(?:events?|happening|evenements?|activities|activites|things to do)";
+    private static final String BEFORE = "(?:these|those|them|they|their|it|its|that one|this one)";
 
-    private static final Pattern TOMORROW = Pattern.compile("\\b(tomorrow|tmrw|tmr)\\b");
-    private static final Pattern TONIGHT = Pattern.compile("\\b(tonight|this evening)\\b");
-    private static final Pattern TODAY = Pattern.compile("\\btoday\\b");
-    private static final Pattern WEEKEND = Pattern.compile("\\bweekend\\b");
-    private static final Pattern NEXT_WEEK = Pattern.compile("\\bnext week\\b");
+    /** Leans on the last answer: opens like a follow-up, or points back at something. */
+    private static final Pattern FOLLOW_UP = Pattern.compile(
+            "^ (?:(?:what|how) about|and|or|but|also|only|just|make (?:it|them)|ok|okay|yes|sure|et|aussi|plutot) "
+                    + "|\\b(?:" + BEFORE + "|instead|others?|another|else|more|similar|same|different|swap|replace|both"
+                    + "|calmer|cheaper|closer|quieter|earlier|later|autres?"
+                    + "|the (?:first|second|third|fourth|last|other)(?: one)?)\\b");
+    private static final Pattern NOUN = Pattern.compile("\\b(?:" + EVENT_WORDS + "|clubs?)\\b");
 
-    public static PlannerIntent parse(String prompt, String previousPrompt,
+    private static final Pattern EVERYTHING = Pattern.compile(
+            "\\b(?:all|every|each|list|tous|toutes)\\b.*\\b" + EVENT_WORDS + "\\b|\\beverything\\b"
+                    + "|\\bhow many " + EVENT_WORDS + "\\b|^ (?:happening|events?|evenements?) $"
+                    + "|\\b(?:last|latest|final) event\\b");
+    private static final Pattern OTHERS = Pattern.compile(
+            "\\b(?:like (?:these|those|this|that|them|it)|similar|more|others?|another|else|different|autres?)\\b");
+    /** <em>Tell me more</em> is about the same thing, not another one. */
+    private static final Pattern MORE_ABOUT = Pattern.compile(
+            "\\b(?:more (?:about|info|information|details?|on)|tell me more|other (?:people|students))\\b");
+    /** Turns away from the last answer, so its topic no longer holds; its day still does. */
+    private static final Pattern CONTRAST = Pattern.compile(
+            "\\b(?:calmer|quieter|less|different|relaxing|chill|plus calme)\\b");
+    private static final Pattern FOLLOWED = Pattern.compile(
+            "\\b(?:clubs? (?:that )?(?:i|im|ive) (?:am )?(?:already )?(?:follow|following|followed|in)|my clubs|followed clubs)\\b");
+    private static final Pattern DOING = Pattern.compile(
+            "\\b(?:" + EVENT_WORDS + "|doing|hosting|organi[sz]ing|planning|running|up to|coming up)\\b");
+    private static final Pattern OF_PREVIOUS = Pattern.compile("\\b(?:these|those|them|they|their)\\b");
+    private static final Pattern INTERESTS = Pattern.compile("\\bmy interests?\\b|\\bmes interets\\b");
+    private static final Pattern PROGRAM = Pattern.compile(
+            "\\b(?:my|mon|ma) (?:program(?:me)?|major|minor|faculty|degree|field|studies|department|faculte)\\b");
+
+    /** @param earlierPrompts what the student said before, newest first */
+    public static PlannerIntent parse(String prompt, List<String> earlierPrompts,
                                       Collection<Topic> catalogue, Instant now) {
         String current = normalise(prompt);
-        String previous = normalise(previousPrompt);
-
         Set<String> topics = topicsIn(current, catalogue);
-        if (topics.isEmpty()) {
-            topics = topicsIn(previous, catalogue);
+        Window range = PlannerDates.rangeIn(current, now).orElse(null);
+        boolean everything = EVERYTHING.matcher(current).find() && !OF_PREVIOUS.matcher(current).find();
+        boolean followUp = !everything && isFollowUp(current);
+
+        boolean rangeInherited = false;
+        boolean keepsTopic = !CONTRAST.matcher(current).find();
+        // Clubs like these, twice: walk back while each message leaned on the one before it.
+        if (followUp) {
+            for (String earlier : earlierPrompts) {
+                String text = normalise(earlier);
+                if (topics.isEmpty() && keepsTopic) {
+                    topics = topicsIn(text, catalogue);
+                }
+                if (range == null) {
+                    range = PlannerDates.rangeIn(text, now).orElse(null);
+                    rangeInherited = range != null;
+                }
+                if (!isFollowUp(text)) {
+                    break;
+                }
+            }
         }
-        Window range = rangeIn(current, now).or(() -> rangeIn(previous, now)).orElse(null);
-        return new PlannerIntent(Set.copyOf(topics), range);
+        boolean aboutFollowed = FOLLOWED.matcher(current).find() && DOING.matcher(current).find();
+        return new PlannerIntent(Set.copyOf(topics), range, rangeInherited, followUp,
+                everything && topics.isEmpty(),
+                OTHERS.matcher(current).find() && !MORE_ABOUT.matcher(current).find(),
+                OF_PREVIOUS.matcher(current).find() && DOING.matcher(current).find(),
+                aboutFollowed,
+                INTERESTS.matcher(current).find(),
+                PROGRAM.matcher(current).find());
+    }
+
+    /** Points back, or is too short to stand alone: <em>tomorrow?</em>, <em>with food</em>. */
+    private static boolean isFollowUp(String text) {
+        return FOLLOW_UP.matcher(text).find()
+                || !text.isBlank() && text.strip().split(" ").length <= 3 && !NOUN.matcher(text).find();
+    }
+
+    /** The same question without a time an earlier message named. */
+    PlannerIntent withoutRange() {
+        return new PlannerIntent(topics, null, false, followUp, everything, others, aboutPrevious, aboutFollowed,
+                byInterests, byProgram);
     }
 
     /**
@@ -184,51 +276,13 @@ public record PlannerIntent(Set<String> topics, Window range) {
         return Pattern.compile("(?<![a-z0-9])" + Pattern.quote(stem) + "s?(?![a-z0-9])").matcher(text).find();
     }
 
-    static Optional<Window> rangeIn(String text, Instant now) {
-        if (text.isBlank()) {
-            return Optional.empty();
-        }
-        ZonedDateTime local = now.atZone(PlannerDay.ZONE);
-        LocalDate day = local.toLocalDate();
-        if (TOMORROW.matcher(text).find()) {
-            return Optional.of(days(day.plusDays(1), day.plusDays(2)));
-        }
-        if (TONIGHT.matcher(text).find()) {
-            Instant evening = at(day, EVENING);
-            return Optional.of(new Window(evening.isAfter(now) ? evening : now, at(day.plusDays(1), LATE_NIGHT_END)));
-        }
-        if (TODAY.matcher(text).find()) {
-            return Optional.of(new Window(now, at(day.plusDays(1), LocalTime.MIDNIGHT)));
-        }
-        if (WEEKEND.matcher(text).find()) {
-            DayOfWeek weekday = day.getDayOfWeek();
-            boolean inIt = weekday == DayOfWeek.FRIDAY || weekday == DayOfWeek.SATURDAY || weekday == DayOfWeek.SUNDAY;
-            LocalDate friday = day.with(inIt
-                    ? TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY)
-                    : TemporalAdjusters.nextOrSame(DayOfWeek.FRIDAY));
-            Instant start = at(friday, EVENING);
-            return Optional.of(new Window(start.isAfter(now) ? start : now, at(friday.plusDays(3), LocalTime.MIDNIGHT)));
-        }
-        if (NEXT_WEEK.matcher(text).find()) {
-            LocalDate monday = day.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
-            return Optional.of(days(monday, monday.plusDays(7)));
-        }
-        return Optional.empty();
-    }
-
-    private static Window days(LocalDate first, LocalDate end) {
-        return new Window(at(first, LocalTime.MIDNIGHT), at(end, LocalTime.MIDNIGHT));
-    }
-
-    private static Instant at(LocalDate day, LocalTime time) {
-        return day.atTime(time).atZone(PlannerDay.ZONE).toInstant();
-    }
-
-    /** Lower case, every run of anything but a letter or digit one space, padded. */
+    /** Lower case without accents, every run of anything but a letter or digit one space, padded. */
     static String normalise(String text) {
         if (text == null) {
             return "";
         }
-        return " " + text.toLowerCase(Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", " ").strip() + " ";
+        String plain = Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        return " " + plain.toLowerCase(Locale.ROOT).replaceAll("(?<=[a-z])['’](?=(?:s|m|re|ve|d|ll|t)\\b)", "")
+                .replaceAll("[^a-z0-9]+", " ").strip() + " ";
     }
 }

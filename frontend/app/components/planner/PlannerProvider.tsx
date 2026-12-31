@@ -21,6 +21,7 @@ import {
   deleteConversation,
   getConversation,
   getUsage,
+  isRefused,
   listConversations,
   sendPlannerMessage,
 } from "@/app/lib/planner-api";
@@ -83,8 +84,13 @@ export function plannerErrorMessage(err: unknown): string {
     if (err.status === 429) return "You've used all of today's messages. They reset at midnight.";
     if (err.status === 503) return "The planner is unavailable right now. Try again in a few minutes.";
     if (err.status === 404) return "This chat no longer exists.";
+    if (isRefused(err)) return "You've been signed out. Sign in again, then send your message.";
   }
   if (err instanceof PlannerReplyError && err.message) return err.message;
+  // What fetch throws when no answer came, or the connection dropped part way.
+  if (err instanceof TypeError) {
+    return "The planner couldn't be reached. Check your connection, then try again.";
+  }
   return "Something went wrong with that reply. Try again.";
 }
 

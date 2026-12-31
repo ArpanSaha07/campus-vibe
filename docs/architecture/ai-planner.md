@@ -1,6 +1,6 @@
 # AI planner — Implementation & Design Decisions
 
-**Status:** 2026-11-26 · **the planner agent unit is committed as `927f5f5`**
+**Status:** 2026-12-31, the answers unit ([spec](../specs/2026-12-31-planner-answers.md)): built and tested without the real model. Before it, 2026-11-26 · **the planner agent unit is committed as `927f5f5`**
 (2026-11-17), with one behaviour-neutral refactor since (`8c41f59`). Tested
 only against `ScriptedLlmClient`: `verify.mjs --full` green, 8 new
 `PlannerAgentIT` cases. **Never run against the real model**, so whether it
@@ -8,13 +8,13 @@ picks the right tool from a student's wording is unproven. Arpan reported the
 backend carrying the agent deployed to Elastic Beanstalk on 2026-11-23
 (`STATUS.md`), not checked here; the planner itself was first seen working on
 the local stack on 2026-09-16.
-**Uncommitted on `bd07440`: retrieval honours the topic and the day a prompt
+**Retrieval honours the topic and the day a prompt
 names** ([spec](../specs/2026-11-26-planner-topic-and-date-retrieval.md)) —
 `PlannerIntent`, the window on every source, the weighted keyword leg, two
 prompt rules and the first evaluation set; `verify.mjs --backend --full` green,
 not yet tried on `/planner` by hand.
 **Authors:** main session.
-**Code as of:** `0e06fea` - PickCard event links reviewed 2026-12-30; retrieval, model behavior and the other historical sections retain their prior review scope.
+**Code as of:** `e22d879` plus the answers unit - retrieval, intent, ranking and the prompt re-read 2026-12-31; other sections keep their earlier review scope and line numbers.
 **Specs:** [`2026-09-16-planner-chat-ui.md`](../specs/2026-09-16-planner-chat-ui.md)
 (frontend) · [`2026-09-16-planner-backend.md`](../specs/2026-09-16-planner-backend.md)
 (backend) · [`2026-11-16-planner-agent.md`](../specs/2026-11-16-planner-agent.md)
@@ -34,7 +34,8 @@ sidebar, at most 15 per person, and a person may send 15 messages a day across
 all of them, reset at midnight Montreal time. An answer is a short intro, one
 row of real event or club cards, one line per card saying why it fits, and a
 few follow-up prompts to tap. The server picks at most 15 events that have not
-ended and at most 6 clubs, asks OpenAI to choose among only those, streams the
+ended and at most 12 clubs, adds the student's profile, followed clubs and own
+events, asks OpenAI to choose among only those, streams the
 intro as it is written, and throws away any pick it did not offer. A reply that
 fails leaves nothing behind and gives the message back; one the person stops
 leaves nothing behind and still counts. **Since 2026-11-16 it is also an
@@ -200,51 +201,59 @@ cannot both pass. 429 carries `Retry-After` through the existing
 
 ### `PlannerRetrievalService.java` · `PlannerCandidateRepository.java` · `SearchRepository` (planner part)
 
-`retrieve` (`:106`) first reads what the prompt names, through
-`PlannerIntent.parse` (`:108`), then pools up to 30 ids from each source, all
-inside one `PlannerIntent.Window`: still running at a start that is never before
-now (ADR-020), and starting before an end at most 30 days away
-(`PlannerCandidateRepository.IN_WINDOW`, `:27`). The bounds are bound from the
-`now` the reply was given, not the database's `now()`, which is what lets
-`PlannerRetrievalEvalIT` pin a calendar a week ahead.
+`retrieve` reads what the prompt names through `PlannerIntent.parse`, pools up to
+30 ids from each source, ranks them, and returns `Candidates`: events, clubs, the
+`Student` and a few `facts`. Everything is inside one `PlannerIntent.Window`: still
+running at a start that is never before now (ADR-020), and starting before an end at
+most a year away (`PlannerLimits.WINDOW`; 30 days hid half of the listed events,
+[BUG-080](../bugs/fixed_bugs.md#bug-080)). The bounds come from the `now` the reply was
+given, not the database's `now()`, which is what lets the ITs pin a calendar.
 
-- hybrid search on the prompt plus the previous prompt, one embedding through
-  `QueryEmbeddingCache` (`:118`), keyword-only when it returns nothing;
-- saved and going events; events of followed clubs;
-- events tagged with a topic the prompt names (`withTopics`, `:143`);
-- the previous answer's items: after clubs, their events; after events, their
-  organizers (`:161`);
-- the soonest-starting events (`:138`), the only source that can answer *what's
-  on now?*, which names nothing search could match.
+**Events** come from hybrid search on the prompt, the student's saved and going events,
+followed clubs, the topic named, the previous answer's items, clubs named in the prompt
+(`PlannerClubNames`), and the soonest to start. Then:
 
-**A named topic filters** (`:152`): when at least one pooled event carries a
-named topic, every event that carries none is dropped. With none, it is moot and
-the normal ranking runs (Arpan, 2026-11-26: filter whenever one matches).
-**A named day filters too**, through the window, so a day with nothing on
-offers the model no events at all and it answers kind none. Clubs are never
-filtered by either.
+- **A named topic filters** whenever one pooled event carries it (Arpan, 2026-11-26).
+- **A named day filters** through the window. A day the message only inherited is
+  dropped when nothing fits it, because it was a guess.
+- ***Upcoming events from these clubs*** offers only the clubs just recommended, and
+  *the clubs I follow* only those.
+- **A named club** with events of its own keeps only them.
+- ***More*, *others* and *like these*** leave out everything this chat already showed.
+- **Asked for everything**, order is by start, not by score.
 
-### `PlannerIntent.java`
+**Clubs** tagged with the topic, or in the category that means it, come first. Search
+adds others only when fewer than four unseen ones are about it. With no topic, clubs
+that suit the student fill the list to 12. A club already followed is marked, and left
+out unless the message is about it or its topic.
+
+**The student** is their interests, faculty and studies, followed clubs (40), upcoming
+events (30) and past ones (10), each marked going or saved. `hasEvent` and `hasClub`
+accept these too, so *which events did I save?* can show cards.
+
+**The facts** are lines the model cannot work out from the lists: the time meant, how
+many events and clubs there are, that nothing matched, that a named club has no events.
+Why the server does this instead of the model:
+[ADR-041](../decisions/ADR-041-the-planner-is-given-the-students-facts.md).
+
+### `PlannerIntent.java` · `PlannerDates.java`
 
 Pure, unit-tested (`PlannerIntentTest`), and deliberately not a model call.
 
-- **Topics** come from the `interest_catalogue` labels, each side of an
-  ampersand in a label, and the slug as words, plus `SYNONYMS` (`:52`) for the
-  words students use that no label contains (*coding*, *AI*, *dev*). A group
-  expands to its children, which is the whole fix for *tech*: the five tech
-  events of 2026-11-26 were tagged `software-development`,
-  `ai-machine-learning`, `web-development`, never with a word *tech* stems to.
-  Whole words only, with or without a final s. `AMBIGUOUS` (`:71`) keeps
+- **Topics** come from the `interest_catalogue` labels, each side of an ampersand in a
+  label, and the slug as words, plus `SYNONYMS` for the words students use that no label
+  contains (*coding*, *AI*, *dev*). A group expands to its children, which is the whole
+  fix for *tech*. Whole words only, with or without a final s. `AMBIGUOUS` keeps
   *running* from naming the sport in *what's running now*.
-- **Ranges** (`rangeIn`, `:187`), Montreal days through `PlannerDay.ZONE`:
-  *today* now to midnight; *tonight* 17:00 or now to 04:00; *tomorrow* the next
-  day; *this weekend* Friday 17:00 to Monday, from now when already in it;
-  *next week* next Monday to the Monday after. *Tomorrow* is checked first, so
-  *tomorrow night* is tomorrow.
-- **Follow-ups**: topic and range are each taken from the current prompt, else
-  the previous one (`:94`), so *what about tomorrow?* stays on tech.
-- **`keywordText`** (`:122`) drops `FILLER` (`:78`) before the keyword leg sees
-  the prompt; the embedding still gets the whole text.
+- **Ranges** (`PlannerDates`), Montreal days through `PlannerDay.ZONE`: today, tonight,
+  tomorrow, weekdays, weekends, weeks, months, dates and spans of them, *next two
+  weeks*, parts of a day, common typos and French. *Next Wednesday* is the one in the
+  next calendar week. *Tomorrow night* is tomorrow evening.
+- **Follow-ups:** only a message that reads as one (*what about tomorrow?*, *more*,
+  *make it free*) takes the topic or day it lacks from the message before, back through
+  a chain of them. A new question starts clean.
+- **`keywordText`** drops `FILLER` before the keyword leg sees the prompt; the embedding
+  still gets the whole text.
 
 ### The search leg
 
@@ -484,9 +493,10 @@ are saved, and three starters, which send in one tap.
 The six endpoint calls, and the stream reader. `createSseParser` (`:116`) holds
 text until a blank line closes a frame, normalises CRLF, skips `:` comments
 (the server's keep-alives) and joins multi-line `data`. `sendPlannerMessage`
-(`:161`) rejects with `ApiError` when the request is refused,
-`PlannerReplyError` on an `error` frame, whose message the page shows
-as written, and `INCOMPLETE_STREAM` when the body ends without `done`. A
+(`:161`) renews the token and asks once more on a 401 or 403
+([BUG-081](../bugs/fixed_bugs.md#bug-081)), then rejects with `ApiError` when the
+request is still refused, `PlannerReplyError` on an `error` frame, whose message the
+page shows as written, and `INCOMPLETE_STREAM` when the body ends without `done`. A
 `status` frame goes to the optional `onStatus` (`:192`).
 `getConversation` maps a 404 to null, because another user's chat is a 404 too.
 
@@ -524,6 +534,12 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
 
 ### Tests
 
+- **The questions:** `PlannerQuestionsIT` asks the 107 in
+  `src/test/resources/planner-questions.json` over a seeded calendar and checks what the
+  model is given: events, clubs, own events, facts. It writes
+  `target/planner-questions.txt`. The 12 marked `model` depend on wording and are only
+  listed. Add a phrasing here when a student's question goes wrong. Against the code
+  before this unit, 31 of 95 passed.
 - **The evaluation set:** `PlannerRetrievalEvalIT`, eleven prompts against a
   seeded Thursday a week ahead mirroring 2026-11-26, each asserting the exact
   events retrieval offers (not what the model picks). No embedding key, so it
@@ -661,8 +677,7 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
    whether the real model chooses the right tool.
 2. **Fix BUG-065** — either fix shape in the bug.
 3. **Grow the evaluation set** to assert order, and the model's picks against
-   the real key, before touching the ranker weights. Next phrases for
-   `PlannerIntent.rangeIn`: named weekdays and *this week*.
+   the real key, before touching the ranker weights.
 4. **Cache the taxonomy labels** — when a profile shows retrieval or prompt
    building in the reply's latency.
 5. **A chat surfaces section in `design-guidelines.md`** — waiting on Arpan's
@@ -681,3 +696,5 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
 - 2026-11-16 — main session: the planner agent unit (ADR-023): the tool loop,
   the executor and its fence, V37, the `status` frame, the actions row and the
   follow refresh; the daily limit back to 15 and the temporary note removed.
+- 2026-12-31 — planner answers: a year ahead, follow-ups only inherit, topic clubs
+  first, the student's profile and events in the prompt (ADR-041), and the question set.

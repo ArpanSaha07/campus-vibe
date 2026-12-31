@@ -166,15 +166,8 @@ public class PlannerReplyService {
             Instant now = Instant.now();
             List<PlannerMessageRepository.Row> history =
                     messageRepository.findRecent(conversationId, PlannerLimits.HISTORY_MESSAGES);
-            String previousPrompt = history.stream()
-                    .filter(row -> PlannerMessageRepository.USER.equals(row.role()))
-                    .reduce((first, second) -> second).map(PlannerMessageRepository.Row::content).orElse(null);
-            List<PlannerPickDTO> previousPicks = history.stream()
-                    .filter(row -> PlannerMessageRepository.ASSISTANT.equals(row.role()))
-                    .reduce((first, second) -> second).map(PlannerMessageRepository.Row::picks).orElse(List.of());
-
             PlannerRetrievalService.Candidates candidates =
-                    retrievalService.retrieve(userId, prompt, previousPrompt, previousPicks, now);
+                    retrievalService.retrieve(userId, prompt, history, now);
             Map<String, String> names = retrievalService.namesFor(
                     history.stream().flatMap(row -> row.picks().stream()).toList());
             LlmRequest request = promptBuilder.build(prompt, history, names, candidates, now);

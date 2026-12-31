@@ -16,28 +16,32 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
- * Chooses what the model may recommend for one message: at most 15 events that
- * have not ended and start within 30 days, and at most 6 clubs.
+ * Chooses what the model is told for one message: at most 15 events that have
+ * not ended and start within a year, at most 12 clubs, the student's own
+ * events, clubs and studies, and a few facts the model could not work out.
  *
- * <p>Sources, merged and then ranked by {@link PlannerRanker}:
+ * <p>Event sources, merged and then ranked by {@link PlannerRanker}:
  * <ul>
- *   <li>hybrid search on the prompt and the previous prompt, one embedding
- *       through {@link QueryEmbeddingCache}; when no embedding can be had,
- *       keywords alone (Arpan, 2026-09-16)</li>
+ *   <li>hybrid search on the prompt, and on the one before it when this one is
+ *       a follow-up, one embedding through {@link QueryEmbeddingCache}; when no
+ *       embedding can be had, keywords alone (Arpan, 2026-09-16)</li>
  *   <li>the events the person saved or is going to</li>
- *   <li>events from the clubs they follow</li>
+ *   <li>events from the clubs they follow, and from clubs the prompt names</li>
  *   <li>the items of the previous answer: after a clubs answer, those clubs'
  *       events; after an events answer, their organizers, so a follow-up chip
  *       has something to point at</li>
@@ -48,7 +52,9 @@ import java.util.stream.Collectors;
  * <p>What the prompt names narrows the events ({@link PlannerIntent}): a day
  * keeps every source inside it, so a day with nothing on offers no events; a
  * topic keeps only events tagged with it or one of its children, whenever at
- * least one exists (spec 2026-11-26-planner-topic-and-date-retrieval).
+ * least one exists (spec 2026-11-26-planner-topic-and-date-retrieval). A day
+ * that came from an earlier message is dropped when nothing fits it. A topic
+ * puts the clubs about it first (spec 2026-12-31-planner-answers).
  *
  * <p>The model sees nothing else, and {@link PlannerAnswers} drops any pick
  * that is not one of these.
@@ -86,111 +92,289 @@ public class PlannerRetrievalService {
         this.interestRepository = interestRepository;
     }
 
-    /** What the model is offered, best first, with what it needs to describe them. */
-    public record Candidates(List<EventDTO> events, List<ClubDTO> clubs, Set<String> interests) {
+    /** The student as the model sees them. */
+    public record Student(Set<String> interests, PlannerCandidateRepository.Studies studies,
+                          List<PlannerCandidateRepository.OwnEvent> ownEvents,
+                          List<PlannerClubNames.Named> followedClubs) {}
 
-        public boolean hasEvent(String id) {
-            return events.stream().anyMatch(event -> String.valueOf(event.id()).equals(id));
+    /**
+     * What the model is offered, best first, with what it needs to describe them.
+     *
+     * @param facts lines about this message the model cannot work out itself: the
+     *              time meant, how many events there are, a club with none
+     */
+    public record Candidates(List<EventDTO> events, List<ClubDTO> clubs, Student student, List<String> facts) {
+
+        /** Without anything about the student but their interests, for tests that do not look at it. */
+        public Candidates(List<EventDTO> events, List<ClubDTO> clubs, Set<String> interests) {
+            this(events, clubs, new Student(interests, PlannerCandidateRepository.Studies.NONE, List.of(), List.of()),
+                    List.of());
         }
 
+        /** Offered, or the student's own and not over. */
+        public boolean hasEvent(String id) {
+            return events.stream().anyMatch(event -> String.valueOf(event.id()).equals(id))
+                    || student.ownEvents().stream().anyMatch(own -> !own.ended() && String.valueOf(own.id()).equals(id));
+        }
+
+        /** Offered, or already followed. */
         public boolean hasClub(String id) {
-            return clubs.stream().anyMatch(club -> club.id().equals(id));
+            return clubs.stream().anyMatch(club -> club.id().equals(id))
+                    || student.followedClubs().stream().anyMatch(club -> club.id().equals(id));
         }
     }
 
-    /**
-     * @param previousPrompt the person's previous message in this chat, or null
-     * @param previousPicks  the picks of the answer before this message, or empty
-     */
+    /** The club category that is the same thing as a topic group. */
+    private static final Map<String, String> CATEGORY_OF_TOPIC = Map.of(
+            "tech", "tech",
+            "sports-fitness", "athletic-and-recreational-sports",
+            "arts-culture", "fine-art-dance-and-performance",
+            "languages", "language-and-publications");
+
+    /** This many clubs about the topic are enough to leave every other club out. */
+    private static final int ENOUGH_TOPICAL_CLUBS = 4;
+
+    /** @param history the earlier messages of this chat, oldest first */
     @Transactional(readOnly = true)
-    public Candidates retrieve(long userId, String prompt, String previousPrompt,
-                               List<PlannerPickDTO> previousPicks, Instant now) {
-        PlannerIntent intent = PlannerIntent.parse(prompt, previousPrompt,
-                interestRepository.findAll().stream()
-                        .map(entry -> new PlannerIntent.Topic(entry.getSlug(), entry.getLabel(), entry.getParentSlug()))
-                        .toList(),
-                now);
-        PlannerIntent.Window window = intent.window(now);
-        String searchText = previousPrompt == null ? prompt : prompt + "\n" + previousPrompt;
+    public Candidates retrieve(long userId, String prompt, List<PlannerMessageRepository.Row> history, Instant now) {
+        List<String> earlierPrompts = history.stream()
+                .filter(row -> PlannerMessageRepository.USER.equals(row.role()))
+                .map(PlannerMessageRepository.Row::content).toList().reversed();
+        List<PlannerPickDTO> previousPicks = history.stream()
+                .filter(row -> PlannerMessageRepository.ASSISTANT.equals(row.role()))
+                .reduce((first, second) -> second).map(PlannerMessageRepository.Row::picks).orElse(List.of());
+
+        List<PlannerIntent.Topic> catalogue = interestRepository.findAll().stream()
+                .map(entry -> new PlannerIntent.Topic(entry.getSlug(), entry.getLabel(), entry.getParentSlug()))
+                .toList();
+        PlannerIntent intent = PlannerIntent.parse(prompt, earlierPrompts, catalogue, now);
+        Set<String> followed = new HashSet<>(candidateRepository.followedClubIds(userId));
+        Set<String> interests = new HashSet<>(candidateRepository.interestSlugs(userId));
+        PlannerCandidateRepository.Studies studies = candidateRepository.studies(userId);
+        String program = String.join(" ", studies.subjects())
+                + (studies.faculty() == null ? "" : " " + studies.faculty().replaceFirst("(?i)^(\\w+ )?faculty of ", ""));
+
+        // My interests, my program: the profile says what the prompt only points at.
+        Set<String> topics = intent.topics();
+        if (topics.isEmpty() && intent.byInterests()) {
+            topics = interests;
+        } else if (topics.isEmpty() && intent.byProgram()) {
+            topics = PlannerIntent.topicsIn(PlannerIntent.normalise(program), catalogue);
+        }
+
+        String searchText = intent.byProgram() ? prompt + "\n" + program : prompt;
+        if (intent.followUp() && !earlierPrompts.isEmpty()) {
+            searchText += "\n" + earlierPrompts.get(0);
+        }
         String keywords = PlannerIntent.keywordText(searchText);
         // Empty when the key is unset or the provider failed: search ranks by
         // keywords alone and the reply still runs.
         String vector = queryEmbeddingCache.embed(searchText).map(SearchIndexService::toVectorLiteral).orElse(null);
 
-        Set<String> followed = new HashSet<>(candidateRepository.followedClubIds(userId));
-        Set<String> interests = new HashSet<>(candidateRepository.interestSlugs(userId));
+        // The items the last answer was about, and those another one must not repeat.
+        Set<Long> previousEvents = eventIds(previousPicks);
+        Set<String> previousClubs = clubIds(previousPicks);
+        List<PlannerPickDTO> everyPick = history.stream().flatMap(row -> row.picks().stream()).toList();
+        boolean othersWanted = intent.others() && !previousPicks.isEmpty();
+        Set<Long> shownEvents = othersWanted ? eventIds(everyPick) : Set.of();
+        Set<String> shownClubs = othersWanted ? clubIds(everyPick) : Set.of();
 
-        Set<Long> contextEvents = new LinkedHashSet<>();
-        Set<String> contextClubs = new LinkedHashSet<>();
-        for (PlannerPickDTO pick : previousPicks) {
-            if (PlannerPickDTO.EVENT.equals(pick.kind())) {
-                parseEventId(pick.id()).ifPresent(contextEvents::add);
-            } else if (PlannerPickDTO.CLUB.equals(pick.kind())) {
-                contextClubs.add(pick.id());
-            }
+        List<PlannerClubNames.Named> clubNames = candidateRepository.clubNames();
+        Set<String> namedClubs = PlannerClubNames.in(prompt, clubNames);
+        boolean ofPrevious = intent.aboutPrevious() && !previousClubs.isEmpty();
+        // Events of certain clubs only: the ones just recommended, or the ones followed.
+        Set<String> onlyClubs = ofPrevious ? previousClubs : intent.aboutFollowed() ? followed : Set.of();
+        boolean onlyTheirs = ofPrevious || intent.aboutFollowed();
+
+        EventQuery query = new EventQuery(userId, vector, keywords, topics, previousEvents,
+                union(previousClubs, namedClubs), onlyTheirs, onlyClubs, shownEvents, PlannerRanker.asksForLast(prompt));
+        PlannerIntent.Window window = intent.window(now);
+        EventPool pool = eventsIn(query, window);
+        boolean topicMissed = !topics.isEmpty() && !pool.onTopic();
+        if (intent.rangeInherited() && (pool.events().isEmpty() || topicMissed)) {
+            // The earlier day was a guess at what this message means; nothing fits it.
+            intent = intent.withoutRange();
+            window = intent.window(now);
+            pool = eventsIn(query, window);
+            topicMissed = !topics.isEmpty() && !pool.onTopic();
         }
-        contextEvents.addAll(candidateRepository.fromClubs(contextClubs, window, POOL));
+        // A club named with events of its own is asked about, so only its events count.
+        Map<Long, Event> events = pool.events();
+        if (!onlyTheirs && events.values().stream().anyMatch(event -> namedClubs.contains(event.getOrganizer().getId()))) {
+            events.values().removeIf(event -> !namedClubs.contains(event.getOrganizer().getId()));
+        }
 
-        Map<Long, Double> eventScores = searchRepository
-                .plannerEventCandidates(vector, keywords, window.from(), window.to(), POOL).stream()
+        List<PlannerRanker.EventFacts> facts = events.values().stream()
+                .map(event -> new PlannerRanker.EventFacts(event.getId(), event.getDateTime(), event.getEndTime(),
+                        event.getOrganizer().getId(), Set.copyOf(event.getTopicSlugs())))
+                .toList();
+        List<PlannerRanker.EventFacts> rankedEvents = intent.everything()
+                ? PlannerRanker.byStart(facts, PlannerRanker.asksForLast(prompt), PlannerLimits.MAX_CANDIDATE_EVENTS)
+                : PlannerRanker.rankEvents(facts,
+                        new PlannerRanker.EventSignals(pool.searchScores(), pool.savedOrGoing(), pool.context(),
+                                pool.soonest(), followed, interests),
+                        PlannerRanker.asksAboutNow(prompt), now, PlannerLimits.MAX_CANDIDATE_EVENTS);
+
+        // After an events answer, the clubs that run those events.
+        Set<String> contextClubs = new LinkedHashSet<>(union(previousClubs, namedClubs));
+        previousEvents.stream().map(events::get).filter(Objects::nonNull)
+                .forEach(event -> contextClubs.add(event.getOrganizer().getId()));
+        List<String> organizers = rankedEvents.stream().map(PlannerRanker.EventFacts::organizerId).distinct().toList();
+        List<Club> clubs = clubsFor(userId, topics, vector, keywords, contextClubs, namedClubs, shownClubs,
+                organizers, followed, interests);
+
+        return new Candidates(
+                rankedEvents.stream().map(event -> eventMapper.apply(events.get(event.id()))).toList(),
+                clubs.stream().map(clubMapper).toList(),
+                new Student(Set.copyOf(interests), studies,
+                        Stream.concat(candidateRepository.ownUpcoming(userId, now, PlannerLimits.MAX_OWN_EVENTS).stream(),
+                                candidateRepository.ownPast(userId, now, PlannerLimits.MAX_PAST_EVENTS).stream()).toList(),
+                        clubNames.stream().filter(club -> followed.contains(club.id()))
+                                .limit(PlannerLimits.MAX_FOLLOWED_CLUBS).toList()),
+                facts(intent, window, now, topicMissed, topics, onlyTheirs, onlyClubs, namedClubs, clubNames));
+    }
+
+    /** What the event sources need to know, the same for each window tried. */
+    private record EventQuery(long userId, String vector, String keywords, Set<String> topics, Set<Long> previousEvents,
+                              Set<String> contextClubs, boolean onlyTheirs, Set<String> onlyClubs,
+                              Set<Long> shown, boolean lastFirst) {}
+
+    private record EventPool(Map<Long, Event> events, boolean onTopic, Map<Long, Double> searchScores,
+                             Set<Long> savedOrGoing, Set<Long> context, List<Long> soonest) {}
+
+    private EventPool eventsIn(EventQuery query, PlannerIntent.Window window) {
+        Map<Long, Double> scores = searchRepository
+                .plannerEventCandidates(query.vector(), query.keywords(), window.from(), window.to(), POOL).stream()
                 .collect(Collectors.toMap(SearchRepository.Scored::id, SearchRepository.Scored::score, Math::max));
-        Set<Long> savedOrGoing = new LinkedHashSet<>(candidateRepository.savedOrGoing(userId, window));
+        Set<Long> context = new LinkedHashSet<>(query.previousEvents());
+        context.addAll(candidateRepository.fromClubs(query.contextClubs(), window, POOL));
+        Set<Long> savedOrGoing = new LinkedHashSet<>(candidateRepository.savedOrGoing(query.userId(), window));
         List<Long> soonest = candidateRepository.soonest(window, POOL);
 
-        Set<Long> eventIds = new LinkedHashSet<>(eventScores.keySet());
-        eventIds.addAll(savedOrGoing);
-        eventIds.addAll(candidateRepository.fromFollowedClubs(userId, window, POOL));
-        eventIds.addAll(candidateRepository.withTopics(intent.topics(), window, POOL));
-        eventIds.addAll(contextEvents);
-        eventIds.addAll(soonest);
+        Set<Long> ids = new LinkedHashSet<>();
+        if (query.onlyTheirs()) {
+            ids.addAll(candidateRepository.fromClubs(query.onlyClubs(), window, POOL));
+        } else {
+            ids.addAll(scores.keySet());
+            ids.addAll(savedOrGoing);
+            ids.addAll(candidateRepository.fromFollowedClubs(query.userId(), window, POOL));
+            ids.addAll(candidateRepository.withTopics(query.topics(), window, POOL));
+            ids.addAll(context);
+            ids.addAll(soonest);
+            if (query.lastFirst()) {
+                ids.addAll(candidateRepository.last(window, POOL));
+            }
+        }
+        ids.removeAll(query.shown());
 
         // The previous answer's own events come in by id, so the window is
         // applied again here; every other source already applied it in SQL.
-        Map<Long, Event> events = eventRepository.findAllById(eventIds).stream()
+        Map<Long, Event> events = eventRepository.findAllById(ids).stream()
                 .filter(event -> event.getEndTime().isAfter(window.from()) && event.getDateTime().isBefore(window.to()))
                 .collect(Collectors.toMap(Event::getId, Function.identity(), (a, b) -> a, HashMap::new));
         // A named topic filters whenever one event has it; with none, it is moot.
-        if (events.values().stream().anyMatch(event -> about(event, intent.topics()))) {
-            events.values().removeIf(event -> !about(event, intent.topics()));
+        // Not for certain clubs' events: hackathon clubs, then their events, means all of them.
+        boolean onTopic = events.values().stream().anyMatch(event -> about(event, query.topics()));
+        if (onTopic && !query.onlyTheirs()) {
+            events.values().removeIf(event -> !about(event, query.topics()));
         }
+        return new EventPool(events, onTopic || query.onlyTheirs(), scores, savedOrGoing, context, soonest);
+    }
 
-        // After an events answer, the clubs that run those events.
-        for (Long id : contextEvents) {
-            Event event = events.get(id);
-            if (event != null && previousPicksInclude(previousPicks, PlannerPickDTO.EVENT, String.valueOf(id))) {
-                contextClubs.add(event.getOrganizer().getId());
-            }
-        }
-
-        List<PlannerRanker.EventFacts> rankedEvents = PlannerRanker.rankEvents(
-                events.values().stream()
-                        .map(event -> new PlannerRanker.EventFacts(event.getId(), event.getDateTime(),
-                                event.getEndTime(), event.getOrganizer().getId(), Set.copyOf(event.getTopicSlugs())))
-                        .toList(),
-                new PlannerRanker.EventSignals(eventScores, savedOrGoing, contextEvents, soonest, followed, interests),
-                PlannerRanker.asksAboutNow(prompt), now, PlannerLimits.MAX_CANDIDATE_EVENTS);
-
-        List<String> organizers = rankedEvents.stream().map(PlannerRanker.EventFacts::organizerId).distinct().toList();
-        Map<String, Double> clubScores = searchRepository
-                .plannerClubCandidates(vector, keywords, POOL).stream()
+    /**
+     * The clubs offered: about the topic first, then what search found. With
+     * neither, the ones that suit the student. A club already followed is told
+     * separately, so it is offered only when this message is about it or its topic.
+     */
+    private List<Club> clubsFor(long userId, Set<String> topics, String vector, String keywords,
+                                Set<String> context, Set<String> named, Set<String> shown, List<String> organizers,
+                                Set<String> followed, Set<String> interests) {
+        Map<String, Double> scores = searchRepository.plannerClubCandidates(vector, keywords, POOL).stream()
                 .collect(Collectors.toMap(SearchRepository.Scored::id, SearchRepository.Scored::score, Math::max));
+        Set<String> categories = topics.stream().map(CATEGORY_OF_TOPIC::get).filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<String> topical = new LinkedHashSet<>(candidateRepository.clubsWithTopics(topics, categories));
 
-        Set<String> clubIds = new LinkedHashSet<>(clubScores.keySet());
-        clubIds.addAll(organizers);
-        clubIds.addAll(contextClubs);
-        Map<String, Club> clubs = clubRepository.findAllById(clubIds).stream()
+        Set<String> ids = new LinkedHashSet<>(topical);
+        if (topical.stream().filter(id -> !shown.contains(id)).count() < ENOUGH_TOPICAL_CLUBS) {
+            ids.addAll(scores.keySet());
+        }
+        if (topics.isEmpty()) {
+            ids.addAll(organizers);
+        }
+        ids.addAll(context);
+        ids.removeIf(id -> followed.contains(id) && !context.contains(id) && !topical.contains(id));
+        ids.removeIf(id -> shown.contains(id) && !named.contains(id));
+        if (topics.isEmpty() && ids.size() < PlannerLimits.MAX_CANDIDATE_CLUBS) {
+            candidateRepository.clubsFor(userId, POOL + followed.size() + shown.size()).stream()
+                    .filter(id -> !followed.contains(id) && !shown.contains(id) && !ids.contains(id))
+                    .limit((long) PlannerLimits.MAX_CANDIDATE_CLUBS - ids.size())
+                    .forEach(ids::add);
+        }
+
+        Map<String, Club> clubs = clubRepository.findAllById(ids).stream()
                 .collect(Collectors.toMap(Club::getId, Function.identity()));
+        return PlannerRanker.rankClubs(
+                        clubs.values().stream()
+                                .map(club -> new PlannerRanker.ClubFacts(club.getId(), Set.copyOf(club.getInterestSlugs())))
+                                .toList(),
+                        scores, topical, context, organizers, followed, interests, PlannerLimits.MAX_CANDIDATE_CLUBS)
+                .stream().map(club -> clubs.get(club.id())).toList();
+    }
 
-        List<PlannerRanker.ClubFacts> rankedClubs = PlannerRanker.rankClubs(
-                clubs.values().stream()
-                        .map(club -> new PlannerRanker.ClubFacts(club.getId(), Set.copyOf(club.getInterestSlugs())))
-                        .toList(),
-                clubScores, contextClubs, organizers, followed, interests, PlannerLimits.MAX_CANDIDATE_CLUBS);
+    /** What the model cannot work out from the lists, one line each. */
+    private List<String> facts(PlannerIntent intent, PlannerIntent.Window window, Instant now, boolean topicMissed,
+                               Set<String> topics, boolean onlyTheirs, Set<String> onlyClubs, Set<String> named,
+                               List<PlannerClubNames.Named> clubNames) {
+        List<String> facts = new ArrayList<>();
+        int all = candidateRepository.count(new PlannerIntent.Window(now, now.plus(PlannerLimits.WINDOW)));
+        facts.add("CampusVibe has " + plural(all, "upcoming event") + " and " + plural(clubNames.size(), "club")
+                + " in all. The lists below may hold only some of them.");
+        if (intent.range() != null) {
+            facts.add("The student means " + PlannerPromptBuilder.when(window.from(), window.to())
+                    + (window.isEmpty() ? ", which is over."
+                            : ". " + plural(candidateRepository.count(window), "event") + " on then."));
+        }
+        if (topicMissed) {
+            facts.add("No event" + (intent.range() == null ? "" : " then") + " is tagged with what the student named ("
+                    + topics.stream().sorted().limit(3).collect(Collectors.joining(", "))
+                    + "). If they asked for events about it, say so before offering anything else.");
+        }
+        if (onlyTheirs) {
+            facts.add(onlyClubs.isEmpty() ? "The student asks about clubs they follow, and follows none."
+                    : "The student asks about events of certain clubs. Only events of those clubs are listed.");
+        }
+        Set<String> asked = union(named, onlyClubs);
+        if (!asked.isEmpty()) {
+            Set<String> busy = eventRepository.findAllById(candidateRepository.fromClubs(asked, window, POOL)).stream()
+                    .map(event -> event.getOrganizer().getId()).collect(Collectors.toSet());
+            clubNames.stream().filter(club -> asked.contains(club.id()) && !busy.contains(club.id()))
+                    .forEach(club -> facts.add(PlannerPromptBuilder.oneLine(club.name()) + " has no upcoming events"
+                            + (intent.range() == null ? "." : " then.")));
+        }
+        return List.copyOf(facts);
+    }
 
-        return new Candidates(
-                rankedEvents.stream().map(facts -> eventMapper.apply(events.get(facts.id()))).toList(),
-                rankedClubs.stream().map(facts -> clubMapper.apply(clubs.get(facts.id()))).toList(),
-                Set.copyOf(interests));
+    private static String plural(long count, String noun) {
+        return count + " " + noun + (count == 1 ? "" : "s");
+    }
+
+    private static Set<String> union(Set<String> first, Set<String> second) {
+        Set<String> all = new LinkedHashSet<>(first);
+        all.addAll(second);
+        return all;
+    }
+
+    private static Set<Long> eventIds(Collection<PlannerPickDTO> picks) {
+        Set<Long> ids = new LinkedHashSet<>();
+        picks.stream().filter(pick -> PlannerPickDTO.EVENT.equals(pick.kind()))
+                .forEach(pick -> parseEventId(pick.id()).ifPresent(ids::add));
+        return ids;
+    }
+
+    private static Set<String> clubIds(Collection<PlannerPickDTO> picks) {
+        return picks.stream().filter(pick -> PlannerPickDTO.CLUB.equals(pick.kind()))
+                .map(PlannerPickDTO::id).collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     /**
@@ -200,15 +384,8 @@ public class PlannerRetrievalService {
      */
     @Transactional(readOnly = true)
     public Map<String, String> namesFor(Collection<PlannerPickDTO> picks) {
-        Set<Long> eventIds = new HashSet<>();
-        Set<String> clubIds = new HashSet<>();
-        for (PlannerPickDTO pick : picks) {
-            if (PlannerPickDTO.EVENT.equals(pick.kind())) {
-                parseEventId(pick.id()).ifPresent(eventIds::add);
-            } else if (PlannerPickDTO.CLUB.equals(pick.kind())) {
-                clubIds.add(pick.id());
-            }
-        }
+        Set<Long> eventIds = eventIds(picks);
+        Set<String> clubIds = clubIds(picks);
         Map<String, String> names = new HashMap<>();
         if (!eventIds.isEmpty()) {
             eventRepository.findAllById(eventIds)
@@ -223,10 +400,6 @@ public class PlannerRetrievalService {
 
     private static boolean about(Event event, Set<String> topics) {
         return event.getTopicSlugs().stream().anyMatch(topics::contains);
-    }
-
-    private static boolean previousPicksInclude(List<PlannerPickDTO> picks, String kind, String id) {
-        return picks.stream().anyMatch(pick -> kind.equals(pick.kind()) && id.equals(pick.id()));
     }
 
     private static Optional<Long> parseEventId(String id) {
