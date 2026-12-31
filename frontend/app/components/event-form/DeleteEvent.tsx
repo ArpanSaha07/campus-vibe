@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 import Button from "@/app/components/ui/Button";
-import { revalidateEvents } from "@/app/lib/actions/revalidate";
-import { parseApiError } from "@/app/lib/auth-errors";
-import { deleteEvent } from "@/app/lib/event";
+import { useDeleteEvent } from "@/app/hooks/useDeleteEvent";
 
 /** Deletes an event, asking once first: its spots and bookmarks go with it. */
 export default function DeleteEvent({
@@ -15,27 +13,7 @@ export default function DeleteEvent({
   onDeleted: () => void;
 }) {
   const [asking, setAsking] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState("");
-
-  async function remove() {
-    setDeleting(true);
-    setError("");
-    try {
-      await deleteEvent(eventId);
-    } catch (err) {
-      setError(parseApiError(err, "The event was not deleted. Try again."));
-      setDeleting(false);
-      return;
-    }
-    // Past the write, never inside its try (BUG-045).
-    try {
-      await revalidateEvents();
-    } catch {
-      // The public pages catch up within five minutes.
-    }
-    onDeleted();
-  }
+  const { remove, deleting, error } = useDeleteEvent(eventId, onDeleted);
 
   return (
     <section

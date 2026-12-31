@@ -1,43 +1,26 @@
 "use client";
 
 import { use, useEffect, useMemo, useState } from "react";
-import { deleteEvent, listEventsByClub } from "@/app/lib/event";
-import { parseApiError } from "@/app/lib/auth-errors";
-import { revalidateEvents } from "@/app/lib/actions/revalidate";
-import type { EventInstance } from "@/app/types";
-import SectionTitle from "@/app/components/ui/SectionTitle";
-import EmptyState from "@/app/components/ui/EmptyState";
-import Button from "@/app/components/ui/Button";
-import EventPhotoCard from "@/app/components/event/EventPhotoCard";
+import { Plus } from "lucide-react";
 import ClubEventTabButton, { type EventTab } from "@/app/components/club/ClubEventTabButtons";
+import ManagedEventRow from "@/app/components/manage/ManagedEventRow";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import { listEventsByClub } from "@/app/lib/event";
 import { hasEnded } from "@/app/lib/event-time";
+import type { EventInstance } from "@/app/types";
 
 /**
- * The club's events, split into upcoming and past, each with Edit and Delete.
+ * The club's events, upcoming and past, each with Edit and Delete.
  *
- * Upcoming/past rather than draft/published/archived: `events` has no status
- * column yet, so date is the only lifecycle the data can actually support.
- * Adding real statuses is queued as its own task in todo.md — it needs every
- * public read path to filter on status, or drafts leak onto the homepage.
- *
- * Delete is a hard delete that takes every RSVP and bookmark with it (CEM-14
- * is not built), so it asks inline first and says so. Not `window.confirm`,
- * which blocks the page and cannot be styled or read as part of the card.
+ * Upcoming and past rather than draft and published: `events` has no status
+ * column yet, so the date is the only lifecycle the data can support.
  */
-export default function ClubEventsPage({
-  params,
-}: {
-  params: Promise<{ clubId: string }>;
-}) {
+export default function ClubEventsPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = use(params);
   const [events, setEvents] = useState<EventInstance[] | null>(null);
   const [failed, setFailed] = useState(false);
-  // Lives here, not in ClubEventTabButton: the cards below are drawn from it.
   const [tab, setTab] = useState<EventTab>("upcoming");
-
-  const [confirming, setConfirming] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -46,9 +29,7 @@ export default function ClubEventsPage({
         if (!cancelled) setEvents(clubEvents);
       })
       .catch(() => {
-        if (cancelled) return;
-        setEvents([]);
-        setFailed(true);
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
@@ -58,11 +39,9 @@ export default function ClubEventsPage({
   const { upcoming, past } = useMemo(() => {
     const now = new Date();
     const all = events ?? [];
+    // Split on the end, not the start: a running event is still upcoming here,
+    // and moves to Past only once it is over (V35).
     return {
-      // Soonest first for what is still to come; most recent first for what is
-      // done — in both cases the event you are most likely to want is on top.
-      // Split on the end, not the start: a running event is still upcoming
-      // here, and moves to Past only once it is over (V35).
       upcoming: all
         .filter((event) => !hasEnded(event, now))
         .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime()),
@@ -72,131 +51,61 @@ export default function ClubEventsPage({
     };
   }, [events]);
 
-  const shown = tab === "past" ? past : upcoming;
-
-  async function confirmDelete(eventId: string) {
-    setDeleting(true);
-    setDeleteError("");
-    try {
-      await deleteEvent(eventId);
-    } catch (error) {
-      setDeleteError(parseApiError(error, "That event couldn't be deleted. Try again."));
-      return;
-    } finally {
-      setDeleting(false);
-    }
-    setEvents((prev) => prev?.filter((event) => event.eventId !== eventId) ?? null);
-    setConfirming(null);
-    // After the write (BUG-045), caught on its own (BUG-047).
-    try {
-      await revalidateEvents();
-    } catch {
-      // Public lists catch up within five minutes.
-    }
+  if (failed) {
+    return (
+      <EmptyState
+        title="Events didn't load"
+        body="The server didn't answer. Refresh to try again."
+      />
+    );
   }
 
+  const shown = tab === "past" ? past : upcoming;
+
   return (
-    <div>
-      <SectionTitle
-        size="md"
-        subtitle="Everything this club has put on, and everything still to come."
-      >
-        Events
-      </SectionTitle>
+    <div className="flex flex-col gap-4 lg:gap-5">
+      <ClubEventTabButton
+        value={tab}
+        onChange={setTab}
+        // null while the fetch is in flight, so the pill reads as pending
+        // instead of claiming this club has none.
+        upcomingCount={events === null ? null : upcoming.length}
+        pastCount={events === null ? null : past.length}
+      />
 
-      <div className="my-6 flex flex-wrap items-center justify-between gap-4">
-        <ClubEventTabButton
-          value={tab}
-          onChange={setTab}
-          // null rather than 0 while the fetch is in flight, so the pill
-          // reads as pending instead of claiming this club has none.
-          upcomingCount={events === null ? null : upcoming.length}
-          pastCount={events === null ? null : past.length}
-        />
-
-        <Button href="/create-event">Create event</Button>
-      </div>
-
-      {events === null && (
-        <p className="text-sm text-haze-200">Loading events…</p>
-      )}
-
-      {failed && (
+      {events === null ? (
+        <p role="status" className="text-haze-200">
+          Loading events…
+        </p>
+      ) : shown.length === 0 ? (
         <EmptyState
-          title="Events didn't load"
-          body="The server didn't answer. Refresh to try again."
-        />
-      )}
-
-      {events !== null && !failed && shown.length === 0 && (
-        <EmptyState
-          title={tab === "upcoming" ? "Nothing coming up" : "Nothing in the past"}
+          title={tab === "upcoming" ? "Nothing coming up" : "No past events yet"}
           body={
             tab === "upcoming"
-              ? "No events yet — be the first to host one. Give your followers something to show up for."
-              : "Once an event has been and gone, it lands here."
-          }
-          action={
-            tab === "upcoming" ? <Button href="/create-event">Create event</Button> : undefined
+              ? "Put one up and your followers hear about it."
+              : "Once an event is over, it moves here."
           }
         />
-      )}
-
-      {shown.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+      ) : (
+        <ul className="flex flex-col gap-2">
           {shown.map((event) => (
-            <div key={event.eventId} className="flex flex-col gap-3">
-              <EventPhotoCard event={event} className="min-h-[280px] flex-1" />
-
-              {confirming === event.eventId ? (
-                <div
-                  role="group"
-                  aria-label={`Confirm deleting ${event.title}`}
-                  className="rounded-card bg-night-800 p-5 ring-1 ring-neon-red ring-inset"
-                >
-                  <p className="text-sm font-semibold text-white">Delete this event?</p>
-                  <p className="mt-1 text-sm text-haze-200">
-                    It can&apos;t be undone. Everyone&apos;s RSVP and bookmark goes with it.
-                  </p>
-                  {deleteError && (
-                    <p className="mt-2 text-sm text-neon-red">{deleteError}</p>
-                  )}
-                  <div className="mt-3 flex gap-2">
-                    <Button tone="danger" onClick={() => confirmDelete(event.eventId)} disabled={deleting}>
-                      {deleting ? "Deleting…" : "Delete event"}
-                    </Button>
-                    <Button
-                      tone="ghost"
-                      onClick={() => {
-                        setConfirming(null);
-                        setDeleteError("");
-                      }}
-                      disabled={deleting}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex gap-2">
-                  <Button
-                    href={`/manage/${clubId}/events/${event.eventId}/edit`}
-                    tone="ghost"
-                  >
-                    Edit
-                  </Button>
-                  <Button tone="danger" onClick={() => {
-                      setConfirming(event.eventId);
-                      setDeleteError("");
-                    }}>
-                    Delete
-                  </Button>
-                </div>
-              )}
-            </div>
+            <li key={event.eventId}>
+              <ManagedEventRow
+                event={event}
+                past={tab === "past"}
+                onDeleted={() =>
+                  setEvents((prev) => prev?.filter((e) => e.eventId !== event.eventId) ?? null)
+                }
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
+
+      <Button href={`/create-event?club=${clubId}`} className="min-h-[52px]! lg:hidden">
+        <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+        Create event
+      </Button>
     </div>
   );
 }

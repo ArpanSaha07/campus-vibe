@@ -19,6 +19,10 @@ export function placeOf(event: Pick<EventInstance, "location">): { place: string
   return { place: place.trim(), room: rest.join(",").trim() };
 }
 
+/** Null when the club set no limit, which is most events. */
+export const spotsLeft = (event: Pick<EventInstance, "capacity" | "registered">) =>
+  event.capacity > 0 ? Math.max(0, event.capacity - event.registered) : null;
+
 /** Whether getting in costs nothing. A club that typed no price means free. */
 export const isFree = (event: Pick<EventInstance, "price">) =>
   /^(free|\$?\s*0+([.,]0+)?\s*\$?)$/i.test(event.price.trim());

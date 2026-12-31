@@ -10,12 +10,14 @@ import com.campusvibe.s3.MediaBucket;
 import com.campusvibe.s3.S3Service;
 import com.campusvibe.s3.StoredImageResponses;
 import com.campusvibe.taxonomy.TaxonomyService;
+import com.campusvibe.user.User;
 import com.campusvibe.search.SearchLimits;
 import com.campusvibe.search.SearchService;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -97,7 +99,7 @@ public class EventController {
 
     @PostMapping
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #request.organizerId())")
-    public EventDTO create(@RequestBody EventCreateRequest request) {
+    public EventDTO create(@RequestBody EventCreateRequest request, Authentication authentication) {
         Event e = new Event();
         e.setTitle(request.title());
         e.setDescription(request.description());
@@ -114,7 +116,7 @@ public class EventController {
                 taxonomyService.requireKnownInterests(request.topics(), MAX_EVENT_TAGS, "topic"));
         e.getFormatSlugs().addAll(
                 taxonomyService.requireKnownEventFormats(request.formats(), MAX_EVENT_TAGS, "format"));
-        return eventService.create(e, request.organizerId());
+        return eventService.create(e, request.organizerId(), (User) authentication.getPrincipal());
     }
 
     /**
@@ -127,16 +129,18 @@ public class EventController {
      */
     @PutMapping("/{id}")
     @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
-    public EventDTO update(@PathVariable Long id, @RequestBody EventUpdateRequest request) {
+    public EventDTO update(@PathVariable Long id, @RequestBody EventUpdateRequest request,
+                           Authentication authentication) {
         return eventService.update(id, request,
                 taxonomyService.requireKnownInterests(request.topics(), MAX_EVENT_TAGS, "topic"),
-                taxonomyService.requireKnownEventFormats(request.formats(), MAX_EVENT_TAGS, "format"));
+                taxonomyService.requireKnownEventFormats(request.formats(), MAX_EVENT_TAGS, "format"),
+                (User) authentication.getPrincipal());
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
-    public void delete(@PathVariable Long id) {
-        eventService.delete(id);
+    public void delete(@PathVariable Long id, Authentication authentication) {
+        eventService.delete(id, (User) authentication.getPrincipal());
     }
 
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

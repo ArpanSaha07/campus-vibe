@@ -600,7 +600,19 @@ export interface OwnershipTransfer {
  * typo in the sentence does not mean redeploying the API.
  */
 export type ClubAuditAction =
+  | "CLUB_CREATED"
+  | "CLUB_OWNER_INSTALLED"
+  | "CLUB_PROPOSAL_APPROVED"
   | "CLUB_DELETED"
+  | "CLUB_OFFICIAL_EMAIL_SET"
+  | "CLUB_UPDATED"
+  | "CLUB_LOGO_CHANGED"
+  | "CLUB_PHOTOS_ADDED"
+  | "CLUB_PHOTO_REMOVED"
+  | "EVENT_CREATED"
+  | "EVENT_IMPORTED"
+  | "EVENT_UPDATED"
+  | "EVENT_DELETED"
   | "CLUB_ADMIN_INVITED"
   | "CLUB_ADMIN_ADDED"
   | "CLUB_ADMIN_DECLINED"
@@ -781,24 +793,6 @@ export interface ClubFormData {
    * admin creating a club directly is not asking anyone's permission.
    */
   message: string;
-}
-
-export interface LogoPreviewProps {
-  logoPreview: string | null;
-  onRemove: () => void;
-  onUploadClick: () => void;
-  isDisabled?: boolean;
-  error?: string;
-}
-
-export interface ImageGalleryProps {
-  imagePreviews: string[];
-  imageCount: number;
-  maxImages: number;
-  onRemove: (index: number) => void;
-  onUploadClick: () => void;
-  isDisabled?: boolean;
-  error?: string;
 }
 
 // Error Types

@@ -13,19 +13,29 @@ import type { EventInstance } from "@/app/types";
 export default function EventRow({
   event,
   when,
+  detail,
   actions,
+  stacked = false,
   dimmed = false,
 }: {
   event: EventInstance;
   /** The time alone under a day's heading, the day as well anywhere else. */
   when: string;
+  /** In place of the venue and the price. */
+  detail?: string;
   actions?: ReactNode;
+  /** Puts wide buttons under the row on a phone. */
+  stacked?: boolean;
   /** For an event that is over. */
   dimmed?: boolean;
 }) {
   return (
-    <article className="relative flex items-center gap-3.5 rounded-card bg-night-800 p-2.5 transition-colors hover:bg-night-700 lg:gap-6 lg:p-3">
-      <div className="relative h-[92px] w-[92px] flex-none overflow-hidden rounded-control lg:h-[164px] lg:w-[264px]">
+    <article className={`relative flex items-center gap-3.5 rounded-card bg-night-800 p-2.5 transition-colors hover:bg-night-700 lg:gap-6 lg:p-3 ${stacked ? "max-lg:flex-wrap" : ""}`}>
+      <div
+        className={`relative h-[92px] w-[92px] flex-none overflow-hidden rounded-control lg:h-[164px] ${
+          stacked ? "lg:w-[164px] xl:w-[264px]" : "lg:w-[264px]"
+        }`}
+      >
         <Image
           src={event.images[0] || FALLBACK_EVENT_IMAGE}
           alt=""
@@ -45,10 +55,16 @@ export default function EventRow({
           </Link>
         </h3>
         <p className="truncate text-sm text-haze-200 lg:text-[17px]">
-          {[placeOf(event).place, event.price].filter(Boolean).join(", ")}
+          {detail ?? [placeOf(event).place, event.price].filter(Boolean).join(", ")}
         </p>
       </div>
-      {actions && <div className="relative z-10 flex flex-none gap-2 lg:pr-3">{actions}</div>}
+      {actions && (
+        <div
+          className={`relative z-10 flex flex-none gap-2 lg:pr-3 ${stacked ? "max-lg:w-full" : ""}`}
+        >
+          {actions}
+        </div>
+      )}
     </article>
   );
 }

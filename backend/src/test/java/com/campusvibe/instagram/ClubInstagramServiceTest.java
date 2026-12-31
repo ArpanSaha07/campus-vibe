@@ -72,7 +72,7 @@ class ClubInstagramServiceTest {
         when(sources.findByHandle("mcgillchess")).thenReturn(Optional.empty());
         when(sources.maxPriority()).thenReturn(461);
 
-        ClubInstagramDTO dto = service.update("chess", new ClubInstagramUpdateRequest("@McGillChess", true));
+        ClubInstagramDTO dto = service.update("chess", new ClubInstagramUpdateRequest("@McGillChess", true), null);
 
         ArgumentCaptor<InstagramSource> saved = ArgumentCaptor.forClass(InstagramSource.class);
         verify(sources).save(saved.capture());
@@ -83,7 +83,7 @@ class ClubInstagramServiceTest {
         assertThat(saved.getValue().getClub()).isSameAs(club);
 
         ArgumentCaptor<ClubUpdateRequest> update = ArgumentCaptor.forClass(ClubUpdateRequest.class);
-        verify(clubService).update(eq("chess"), update.capture());
+        verify(clubService).update(eq("chess"), update.capture(), any());
         assertThat(update.getValue().socialLinks())
                 .contains("\"instagram\":\"mcgillchess\"")
                 .contains("https://chess.ca");
@@ -96,8 +96,8 @@ class ClubInstagramServiceTest {
     void savingTheHandleOrTheToggleNeverStartsAnImport() {
         when(sources.findByHandle("mcgillchess")).thenReturn(Optional.empty());
 
-        service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", true));
-        service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", false));
+        service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", true), null);
+        service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", false), null);
 
         verify(importService, never()).startSourceRun(anyLong(), any());
         verify(importService, never()).startBackgroundRun();
@@ -112,7 +112,7 @@ class ClubInstagramServiceTest {
         when(sources.findByHandle("mcgillchess")).thenReturn(Optional.of(seeded));
         when(sources.countRankedAhead(10)).thenReturn(9L);
 
-        ClubInstagramDTO dto = service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", null));
+        ClubInstagramDTO dto = service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", null), null);
 
         assertThat(seeded.getEnabled()).isTrue();
         assertThat(seeded.getClubOptedIn()).isFalse();
@@ -126,9 +126,9 @@ class ClubInstagramServiceTest {
         when(sources.findByHandle("mcgillchess")).thenReturn(Optional.of(seeded));
         when(sources.countRankedAhead(300)).thenReturn(299L);
 
-        assertThat(service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", null)).autoImport())
+        assertThat(service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", null), null).autoImport())
                 .isFalse();
-        assertThat(service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", true)).autoImport())
+        assertThat(service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", true), null).autoImport())
                 .isTrue();
     }
 
@@ -138,7 +138,7 @@ class ClubInstagramServiceTest {
         when(sources.findByHandle("mcgillchess")).thenReturn(Optional.of(seeded));
         when(sources.countRankedAhead(1)).thenReturn(0L);
 
-        ClubInstagramDTO dto = service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", false));
+        ClubInstagramDTO dto = service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", false), null);
 
         assertThat(seeded.getEnabled()).isFalse();
         assertThat(dto.autoImport()).isFalse();
@@ -152,9 +152,9 @@ class ClubInstagramServiceTest {
         taken.setClub(other);
         when(sources.findByHandle("mcgillchess")).thenReturn(Optional.of(taken));
 
-        assertThatThrownBy(() -> service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", true)))
+        assertThatThrownBy(() -> service.update("chess", new ClubInstagramUpdateRequest("mcgillchess", true), null))
                 .isInstanceOf(DuplicateResourceException.class);
-        verify(clubService, never()).update(any(), any());
+        verify(clubService, never()).update(any(), any(), any());
     }
 
     @Test
@@ -165,7 +165,7 @@ class ClubInstagramServiceTest {
         when(sources.findFirstByClubId("chess")).thenReturn(Optional.of(old));
         when(sources.findByHandle("newchess")).thenReturn(Optional.empty());
 
-        service.update("chess", new ClubInstagramUpdateRequest("newchess", false));
+        service.update("chess", new ClubInstagramUpdateRequest("newchess", false), null);
 
         // The club's choice goes with it: the account returns to its place in
         // the ranked list, checked only if it falls inside the admin's N.

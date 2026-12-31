@@ -2,133 +2,153 @@
 
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useManageClub } from "@/app/lib/manage-club-context";
-import { listClubAdmins, setClubOfficialEmail } from "@/app/lib/club-admin-requests";
-import { useAuth } from "@/app/lib/auth-context";
-import { isAdmin } from "@/app/lib/user";
-import { listEventsByClub } from "@/app/lib/event";
-import type { EventInstance, ManagedClub } from "@/app/types";
-import SectionTitle from "@/app/components/ui/SectionTitle";
-import StatTile from "@/app/components/ui/StatTile";
-import EmptyState from "@/app/components/ui/EmptyState";
-import Button from "@/app/components/ui/Button";
+import { Eye, Plus } from "lucide-react";
 import DeleteClub from "@/app/components/admin/DeleteClub";
-import EventGrid from "@/app/components/event/EventGrid";
-import { inputClasses } from "@/app/components/ui/FormField";
+import { CLUB_SECTIONS } from "@/app/components/manage/club-sections";
+import ClubSetup from "@/app/components/manage/ClubSetup";
+import NextUpCard from "@/app/components/manage/NextUpCard";
+import OfficialEmail from "@/app/components/manage/OfficialEmail";
+import StatLink from "@/app/components/manage/StatLink";
+import Button from "@/app/components/ui/Button";
+import EmptyState from "@/app/components/ui/EmptyState";
+import LinkList, { LinkRow } from "@/app/components/ui/LinkList";
+import SectionTitle from "@/app/components/ui/SectionTitle";
+import { parseSocialLinks } from "@/app/lib/adapters";
+import { useAuth } from "@/app/lib/auth-context";
+import { listClubAdmins } from "@/app/lib/club-admin-requests";
+import { listEventsByClub } from "@/app/lib/event";
 import { hasEnded } from "@/app/lib/event-time";
+import { useManageClub } from "@/app/lib/manage-club-context";
+import { getClubForEdit } from "@/app/lib/services/clubService";
+import { isAdmin } from "@/app/lib/user";
+import type { ApiClub, ClubAdmin, EventInstance } from "@/app/types";
+
+interface Overview {
+  events: EventInstance[];
+  team: ClubAdmin[];
+  page: ApiClub;
+}
 
 /**
- * Club overview: the three numbers that answer "how is the club doing", and
- * the next few events.
- *
- * Deliberately no analytics beyond counts. Anything richer needs data the
- * backend does not collect yet, and a tile showing a plausible-looking number
- * nobody computed is worse than no tile.
+ * How the club is doing: three counts and its next event. A club that has never
+ * had an event gets its first steps instead, because it has nothing to count.
  */
-export default function ClubOverviewPage({
-  params,
-}: {
-  params: Promise<{ clubId: string }>;
-}) {
+export default function ClubOverviewPage({ params }: { params: Promise<{ clubId: string }> }) {
   const { clubId } = use(params);
-  // From the layout, which already resolved it — including for a platform admin
-  // who holds no assignment here and so appears in no managed-clubs list.
-  const { club } = useManageClub();
+  // From the layout, which resolved it for a platform admin too: they hold no
+  // assignment here, so the club is in no managed-clubs list of theirs.
+  const { club, setSettingUp } = useManageClub();
   const { user } = useAuth();
   const router = useRouter();
 
-  const [events, setEvents] = useState<EventInstance[] | null>(null);
-  const [adminCount, setAdminCount] = useState<number | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const [data, setData] = useState<Overview | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-
-    // Both calls are club-scoped, so this page costs two requests regardless of
-    // how many events the club has — the old dashboard fetched every event on
-    // the platform and filtered in the browser.
-    Promise.all([listEventsByClub(clubId), listClubAdmins(clubId)])
-      .then(([clubEvents, admins]) => {
-        if (cancelled) return;
-        setEvents(clubEvents);
-        setAdminCount(admins.length);
+    Promise.all([listEventsByClub(clubId), listClubAdmins(clubId), getClubForEdit(clubId)])
+      .then(([events, team, page]) => {
+        if (!cancelled) setData({ events, team, page });
       })
       .catch(() => {
-        if (cancelled) return;
-        setEvents([]);
-        setLoadFailed(true);
+        if (!cancelled) setFailed(true);
       });
-
     return () => {
       cancelled = true;
     };
   }, [clubId]);
 
+  const isNew = data !== null && data.events.length === 0;
+  useEffect(() => {
+    setSettingUp(isNew);
+    return () => setSettingUp(false);
+  }, [isNew, setSettingUp]);
+
   const now = new Date();
   // Still attendable means not yet ended, so a running event counts (V35).
-  const upcoming = events?.filter((event) => !hasEnded(event, now)) ?? [];
-  const nextUp = [...upcoming].sort(
-    (a, b) => a.dateTime.getTime() - b.dateTime.getTime(),
-  );
+  const upcoming = (data?.events ?? [])
+    .filter((event) => !hasEnded(event, now))
+    .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime());
+  const active = data?.team.filter(({ status }) => status === "ACTIVE").length ?? null;
+  const base = `/manage/${clubId}`;
 
   return (
-    <div className="space-y-10">
-      <section>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:gap-5">
-          <StatTile
-            label="Followers"
-            value={club.followers}
-            hint="Students following this club"
-          />
-          <StatTile
-            label="Upcoming events"
-            value={events === null ? "…" : upcoming.length}
-            hint="Still to happen"
-          />
-          <StatTile
-            label="Team"
-            value={adminCount === null ? "…" : adminCount}
-            hint="Owner and admins"
-          />
-        </div>
+    <div className="flex flex-col gap-3">
+      {isNew ? (
+        <ClubSetup
+          clubId={clubId}
+          progress={{
+            logo: Boolean(data.page.logo),
+            description: Boolean(data.page.description?.trim()),
+            event: false,
+            instagram: Boolean(parseSocialLinks(data.page.socialLinks).instagram),
+            // An invitation counts: asking is the step, not the answer.
+            team: data.team.length > 1,
+          }}
+        />
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-1.5 lg:gap-2">
+            <StatLink value={club.followers} label="Followers" hue="yellow" href={`/clubs/${clubId}`} />
+            <StatLink
+              value={data && upcoming.length}
+              label="Upcoming events"
+              shortLabel="Upcoming"
+              hue="pink"
+              href={`${base}/events`}
+            />
+            <StatLink
+              value={active}
+              label="People on the team"
+              shortLabel="On the team"
+              hue="cyan"
+              href={`${base}/admins`}
+            />
+          </div>
 
-        {loadFailed && (
-          <p className="mt-4 text-sm text-neon-red">
-            Some of this club&apos;s data didn&apos;t load. Refresh to try again.
-          </p>
-        )}
-      </section>
+          {failed ? (
+            <EmptyState
+              title="Your events didn't load"
+              body="The server didn't answer. Refresh to try again."
+            />
+          ) : data === null ? (
+            <p role="status" className="py-4 text-haze-200">
+              Loading events…
+            </p>
+          ) : upcoming.length > 0 ? (
+            <NextUpCard event={upcoming[0]} />
+          ) : (
+            <EmptyState title="Nothing coming up" body="Your next event will show here." />
+          )}
+        </>
+      )}
 
-      <section className="flex flex-col gap-5">
-        <SectionTitle size="md" subtitle="The events your followers are about to see." moreHref={`/manage/${clubId}/events`} moreLabel="All events">
-Next up
-</SectionTitle>
+      <OfficialEmail club={club} />
 
-        {events === null && (
-          <p className="text-sm text-haze-200">Loading events…</p>
-        )}
+      {!isNew && (
+        <Button href={`/create-event?club=${clubId}`} className="min-h-[52px]! lg:hidden">
+          <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+          Create event
+        </Button>
+      )}
 
-        {events !== null && nextUp.length === 0 && (
-          <EmptyState
-            title="Nothing on the calendar"
-            body="No events yet — be the first to host one. Your followers get notified as soon as you publish."
-            action={<Button href="/create-event">Create event</Button>}
-          />
-        )}
-
-        {nextUp.length > 0 && (
-          <EventGrid events={nextUp.slice(0, 3)} />
-        )}
-      </section>
-
-      <OfficialEmailPanel clubId={clubId} club={club} />
+      <nav aria-label="Club dashboard" className="mt-2 lg:hidden">
+        <LinkList>
+          {CLUB_SECTIONS.filter(({ segment }) => segment).map(({ segment, label, icon }) => (
+            <LinkRow key={segment} label={label} href={`${base}/${segment}`} icon={icon} />
+          ))}
+          <LinkRow label="View club page" href={`/clubs/${clubId}`} icon={Eye} />
+        </LinkList>
+      </nav>
 
       {isAdmin(user) && (
-        <section className="rounded-card bg-night-800 p-6">
-          <SectionTitle size="md">Delete this club</SectionTitle>
-          <p className="mt-2 mb-4 text-haze-200">
-            Only the CampusVibe team sees this. It removes the club and all its events for good.
-          </p>
+        <section className="mt-7 flex flex-col gap-4 rounded-card p-5 ring-[1.5px] ring-night-500 ring-inset lg:flex-row lg:items-center lg:gap-6 lg:px-8 lg:py-6">
+          <div className="flex-1">
+            <SectionTitle size="md">Delete this club</SectionTitle>
+            <p className="mt-1 text-haze-200">
+              Only the CampusVibe team sees this. It removes the club and all its events for good.
+            </p>
+          </div>
           <DeleteClub
             clubId={clubId}
             name={club.clubName}
@@ -138,128 +158,5 @@ Next up
         </section>
       )}
     </div>
-  );
-}
-
-/**
- * The club's official email, and — for a platform admin — the field that writes
- * it.
- *
- * <p>Read-only for everyone else, and that is the design rather than a
- * limitation: the address is the club's recovery channel, so whoever currently
- * runs the club must not be able to point it somewhere they control. The
- * backend enforces it with `hasRole('ADMIN')`; this only decides what to draw.
- *
- * <p>Saving always leaves the address unverified. That is not a bug in this
- * panel — verified means somebody opened the club inbox and redeemed a link
- * sent to it, which no administrative write can stand in for (ADR-006). The
- * round trip ships with SES; until then every club reads as unverified, which
- * is true.
- */
-function OfficialEmailPanel({ clubId, club }: { clubId: string; club: ManagedClub }) {
-  const { user } = useAuth();
-  const platformAdmin = isAdmin(user);
-
-  // Seeded from the club the layout resolved, then owned locally: the context
-  // holds one immutable club and has no setter, so without this the panel would
-  // go on showing the old address until a reload.
-  const [officialEmail, setOfficialEmail] = useState(club?.officialEmail ?? null);
-  const [verified, setVerified] = useState(club?.officialEmailVerified ?? false);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(club?.officialEmail ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  async function save() {
-    setError("");
-    setSaving(true);
-    try {
-      const trimmed = draft.trim();
-      const updated = await setClubOfficialEmail(clubId, trimmed === "" ? null : trimmed);
-      setOfficialEmail(updated.officialEmail);
-      setVerified(updated.officialEmailVerified);
-      setEditing(false);
-    } catch {
-      setError("That didn't save. Check the address and try again.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section className="rounded-card bg-night-800 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <SectionTitle size="md">Official club email</SectionTitle>
-        {platformAdmin && !editing && (
-          <Button
-            tone="ghost"
-            onClick={() => {
-              setDraft(officialEmail ?? "");
-              setEditing(true);
-            }}
-          >
-            {officialEmail ? "Change" : "Set"}
-          </Button>
-        )}
-      </div>
-
-      {editing ? (
-        <div className="mt-4">
-          <label htmlFor="officialEmail" className="mb-2 block text-base font-semibold">
-            Address
-          </label>
-          <input
-            id="officialEmail"
-            type="email"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            disabled={saving}
-            placeholder="robotics@campus.com"
-            className={inputClasses}
-          />
-          <p className="mt-2 text-sm text-haze-200">
-            Leave it empty to clear the address. Saving always marks it unverified — the
-            club has to confirm it from that inbox, which is what makes it trustworthy.
-          </p>
-          {error && <p className="mt-2 text-sm text-neon-red">{error}</p>}
-          <div className="mt-3 flex gap-2">
-            <Button onClick={save} disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </Button>
-            <Button
-              tone="ghost"
-              onClick={() => {
-                setEditing(false);
-                setError("");
-              }}
-              disabled={saving}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      ) : officialEmail ? (
-        <>
-          <p className="mt-2 text-base font-semibold break-all">{officialEmail}</p>
-          <p className="mt-2 text-sm text-haze-200">
-            {verified
-              ? "Verified. Security notices about your club go here."
-              : "Not verified yet, so it can't be used to confirm admin changes."}
-          </p>
-        </>
-      ) : (
-        <p className="mt-2 text-sm text-haze-200">
-          Not set yet. This is your club&apos;s own address — the one that stays with the
-          club as execs change — and it&apos;s where security notices go.
-        </p>
-      )}
-
-      {!platformAdmin && (
-        <p className="mt-3 text-sm text-haze-200">
-          Only the CampusVibe team can set or change this, so it stays a reliable way to
-          recover the club. Email us to have it updated.
-        </p>
-      )}
-    </section>
   );
 }

@@ -49,7 +49,7 @@ export default function NextEventCard({ event }: { event: EventInstance }) {
           <AddToCalendarLink event={event} className={button} />
           <InviteIconButton
             event={event}
-            labelled
+            label="Invite friends"
             className={buttonClasses("pink", "sm", `whitespace-nowrap lg:text-base ${button}`)}
           />
         </div>

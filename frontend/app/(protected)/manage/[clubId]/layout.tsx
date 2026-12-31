@@ -2,6 +2,7 @@
 
 import { use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { useSelectedLayoutSegments } from "next/navigation";
+import { Eye, Plus } from "lucide-react";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import { ManageClubProvider } from "@/app/lib/manage-club-context";
 import { getManagedClub } from "@/app/lib/club-admin-requests";
@@ -9,16 +10,18 @@ import { ApiError } from "@/app/lib/api";
 import type { ManagedClub } from "@/app/types";
 import InitialsTile from "@/app/components/ui/InitialsTile";
 import ClubRoleBadge from "@/app/components/manage/ClubRoleBadge";
-import ManageSidebar from "@/app/components/manage/ManageSidebar";
+import { CLUB_SECTIONS } from "@/app/components/manage/club-sections";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Button from "@/app/components/ui/Button";
-import PageTitle from "@/app/components/ui/PageTitle";
 import Page from "@/app/components/ui/Page";
-import BackLink from "@/app/components/ui/BackLink";
+import ScreenTitle from "@/app/components/ui/ScreenTitle";
+import SideNav from "@/app/components/ui/SideNav";
+import { titleSize } from "@/app/lib/event-text";
 
 /**
  * The shell every club-management screen sits in: club identity, the caller's
- * role, and the section rail.
+ * role, and the menu of sections. A phone has no menu: the overview lists the
+ * sections, and each of them has a title row that leads back to it.
  *
  * The club is loaded from `GET /clubs/{id}/managed` rather than picked out of
  * the managed-clubs list. The list is built from assignments, and a platform
@@ -40,10 +43,12 @@ export default function ManageClubLayout({
   params: Promise<{ clubId: string }>;
 }) {
   const { clubId } = use(params);
-  // Only for the back-link: it is about the clubs you run, which is a different
-  // question from the one above.
+  // Only for the way back: the clubs you run, a different question from the one above.
   const { clubs } = useManagedClubs();
-  const editingEvent = useSelectedLayoutSegments().at(-1) === "edit";
+  const segments = useSelectedLayoutSegments();
+  const current = segments[0] ?? "";
+  const editingEvent = segments.at(-1) === "edit";
+  const [settingUp, setSettingUp] = useState(false);
 
   const [club, setClub] = useState<ManagedClub | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "denied" | "failed">("loading");
@@ -80,7 +85,7 @@ export default function ManageClubLayout({
   if (state === "loading") {
     return (
       <Page width="site">
-        <p className="text-sm text-haze-200">Loading your club…</p>
+        <p className="text-haze-200">Loading your club…</p>
       </Page>
     );
   }
@@ -115,37 +120,95 @@ export default function ManageClubLayout({
     );
   }
 
-  if (editingEvent) {
-    return (
-      <ManageClubProvider club={club} reload={reload}>
-        {children}
-      </ManageClubProvider>
-    );
-  }
+  const { segment, label } = CLUB_SECTIONS.find((section) => section.segment === current)
+    ?? CLUB_SECTIONS[0];
+
+  const page = (
+    <ManageClubProvider club={club} reload={reload} setSettingUp={setSettingUp}>
+      {children}
+    </ManageClubProvider>
+  );
+
+  // One long form, with a title and buttons of its own.
+  if (editingEvent) return page;
 
   return (
-    <Page width="site">
-      {/* Shown only to people who manage more than one club — for everyone else
-          it would point at a picker holding a single card. A platform admin
-          browsing a club they do not run gets it only if they run several of
-          their own, which is the right answer: the picker lists theirs. */}
-      {clubs.length > 1 && (
-        <BackLink href="/manage">All your clubs</BackLink>
-      )}
+    <Page width="site" className="pt-0! lg:pt-10!">
+      <div className="lg:hidden">
+        {segment ? (
+          <ScreenTitle
+            backTo={`/manage/${clubId}`}
+            action={
+              <span className="flex items-center gap-2 text-sm font-semibold text-haze-200">
+                <span className="max-w-[32vw] truncate max-[359px]:hidden">{club.clubName}</span>
+                <InitialsTile
+                  name={club.clubName}
+                  image={club.logo}
+                  className="h-[34px] w-[34px] text-[11px]"
+                />
+              </span>
+            }
+          >
+            {label}
+          </ScreenTitle>
+        ) : (
+          <ScreenTitle
+            // The list of clubs sends someone with one club straight back here.
+            backTo={clubs.length > 1 ? "/manage" : "/you"}
+            action={<ClubRoleBadge role={club.role} />}
+          >
+            <span className="flex items-center gap-2.5">
+              <InitialsTile
+                name={club.clubName}
+                image={club.logo}
+                className="h-11 w-11 text-sm max-[359px]:hidden"
+              />
+              <span lang="en" className="min-w-0 text-lg leading-[1.1] hyphens-auto">
+                {club.clubName}
+              </span>
+            </span>
+          </ScreenTitle>
+        )}
+      </div>
 
-      <header className="mt-3 flex items-center gap-4 lg:gap-6">
-        <InitialsTile name={club.clubName} image={club.logo} className="h-16 w-16 text-xl" />
-        <div className="min-w-0">
-          <PageTitle className="[&>h1]:text-xl lg:[&>h1]:text-3xl">{club.clubName}</PageTitle>
-          <ClubRoleBadge role={club.role} className="mt-2" />
+      <header className="hidden items-center gap-6 lg:flex">
+        <InitialsTile
+          name={club.clubName}
+          image={club.logo}
+          className="h-[92px] w-[92px] rounded-card! text-[28px]"
+        />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+          <h1
+            className={`font-display min-w-0 leading-[1.05] font-black break-words ${titleSize(
+              club.clubName,
+              "text-[32px] xl:text-[44px]",
+              "text-[26px] xl:text-[34px]",
+              "text-2xl",
+            )}`}
+          >
+            {club.clubName}
+          </h1>
+          <ClubRoleBadge role={club.role} />
+        </div>
+        <div className="flex flex-none gap-2">
+          <Button tone="ghost" href={`/clubs/${clubId}`} className="min-h-[50px]!">
+            <Eye className="h-5 w-5" aria-hidden="true" />
+            View club page
+          </Button>
+          <Button
+            tone={settingUp && !segment ? "ghost" : "pink"}
+            href={`/create-event?club=${clubId}`}
+            className="min-h-[50px]!"
+          >
+            <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />
+            Create event
+          </Button>
         </div>
       </header>
 
-      <div className="mt-6 flex flex-col gap-6 lg:mt-10 lg:flex-row lg:gap-10">
-        <ManageSidebar clubId={clubId} />
-        <div className="min-w-0 flex-1">
-          <ManageClubProvider club={club} reload={reload}>{children}</ManageClubProvider>
-        </div>
+      <div className="mt-2 lg:mt-9 lg:flex lg:items-start lg:gap-10">
+        <SideNav label="Club dashboard" base={`/manage/${clubId}`} sections={CLUB_SECTIONS} />
+        <div className="min-w-0 flex-1">{page}</div>
       </div>
     </Page>
   );

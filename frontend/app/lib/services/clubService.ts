@@ -133,18 +133,49 @@ export async function uploadClubLogo(clubId: string, file: File): Promise<void> 
   });
 }
 
+/** Under the 10 MB the server takes in one request, with room for the multipart text. */
+const MAX_REQUEST_BYTES = 9 * 1024 * 1024;
+
 /**
- * A club's banner images. Multipart, part name `files`, sent in one request.
+ * Adds photos to a club, in order. Multipart, part name `files`.
  *
- * The server takes at most 10 MB in a request, so several photos can be too much.
+ * As few requests as the size limit allows, because each one is a line in the
+ * club's activity. In turn, so the order picked is the order stored.
  */
 export async function uploadClubImages(clubId: string, files: File[]): Promise<void> {
-  if (files.length === 0) return;
-  const body = new FormData();
-  files.forEach((file) => body.append("files", file));
-  await apiFetch<void>(`/api/v1/clubs/${encodeURIComponent(clubId)}/images`, {
-    method: "POST",
-    body,
+  const batches: File[][] = [];
+  let size = 0;
+  for (const file of files) {
+    if (batches.length === 0 || size + file.size > MAX_REQUEST_BYTES) {
+      batches.push([]);
+      size = 0;
+    }
+    batches[batches.length - 1].push(file);
+    size += file.size;
+  }
+  for (const batch of batches) {
+    const body = new FormData();
+    batch.forEach((file) => body.append("files", file));
+    await apiFetch<void>(`/api/v1/clubs/${encodeURIComponent(clubId)}/images`, {
+      method: "POST",
+      body,
+      auth: true,
+    });
+  }
+}
+
+/** Removes one photo by its position, and answers with the club as it now stands. */
+export async function deleteClubImage(clubId: string, index: number): Promise<ApiClub> {
+  return apiFetch<ApiClub>(`/api/v1/clubs/${encodeURIComponent(clubId)}/images/${index}`, {
+    method: "DELETE",
+    auth: true,
+  });
+}
+
+/** Makes one photo the banner, which is the first, and answers with the club. */
+export async function setClubBanner(clubId: string, index: number): Promise<ApiClub> {
+  return apiFetch<ApiClub>(`/api/v1/clubs/${encodeURIComponent(clubId)}/images/${index}/banner`, {
+    method: "PUT",
     auth: true,
   });
 }
@@ -249,10 +280,7 @@ export async function createClubWithMedia(club: NewClub, media: ClubMedia): Prom
   if (Object.values(media.socialLinks).some((v) => v && v.trim() !== "")) {
     await updateClubSocialLinks(created.clubId, media.socialLinks);
   }
-  // One request each, for the size limit. In turn, so the first stays the cover.
-  for (const photo of media.photos) {
-    await uploadClubImages(created.clubId, [photo]);
-  }
+  await uploadClubImages(created.clubId, media.photos);
 
   return created;
 }

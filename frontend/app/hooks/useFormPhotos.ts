@@ -1,45 +1,54 @@
 "use client";
 
 import { useState } from "react";
-import { toEventInstance } from "@/app/lib/adapters";
+import type { FormPhoto } from "@/app/components/ui/EditablePhotos";
 import { parseApiError } from "@/app/lib/auth-errors";
-import { revalidateEvents } from "@/app/lib/actions/revalidate";
-import { MAX_EVENT_PHOTOS, deleteEventImage, setEventBanner } from "@/app/lib/event";
 import { readPreview } from "@/app/lib/image-preview";
 import { validateImageFile } from "@/app/lib/validators/clubValidator";
-import type { FormPhoto } from "@/app/components/event-form/EventPhotosField";
-import type { ApiEvent } from "@/app/types";
 
 /**
- * An event's photos while it is being edited. The first is the banner (Arpan,
- * 2026-09-15), stored as its position, so choosing one is a reorder.
+ * The photos of an event or a club while it is being edited. The first is the
+ * banner (Arpan, 2026-09-15), stored as its position, so choosing one is a
+ * reorder.
  *
- * Photos already on the event change on the server at once: they are stored
- * objects, not form fields. New picks wait for the save, and go up in their
- * order, which becomes the stored order.
+ * Photos already stored change on the server at once: they are objects there,
+ * not form fields. New picks wait for the save, and go up in their order, which
+ * becomes the stored order.
  */
-export function useEventPhotos(initial?: ApiEvent) {
-  /** The event as the server last answered, for its stored photos. */
+export function useFormPhotos({
+  initial,
+  max,
+  owner,
+  changeStored,
+  revalidate,
+}: {
+  /** Browser URLs, through the adapter (BUG-042). */
+  initial: string[];
+  max: number;
+  /** `An event`, for the message about too many. */
+  owner: string;
+  /** Changes one stored photo and answers with what is stored after it. */
+  changeStored: (action: "banner" | "remove", index: number) => Promise<string[]>;
+  /** Refreshes the public pages. */
+  revalidate: () => Promise<void>;
+}) {
   const [stored, setStored] = useState(initial);
   const [picks, setPicks] = useState<{ file: File; src: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Browser URLs for the stored keys, through the adapter (BUG-042).
-  const storedSrcs = stored && stored.images.length > 0 ? toEventInstance(stored).images : [];
-
   async function pick(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     // Emptied, or picking the same file again after removing it does nothing.
     event.target.value = "";
-    const room = MAX_EVENT_PHOTOS - storedSrcs.length - picks.length;
+    const room = Math.max(0, max - stored.length - picks.length);
     const refused = files.find((file) => !validateImageFile(file).valid);
     const usable = files.filter((file) => validateImageFile(file).valid);
     setError(
       refused
         ? `${refused.name}: ${validateImageFile(refused).error}`
         : usable.length > room
-          ? `An event can have ${MAX_EVENT_PHOTOS} photos, so the rest were left out.`
+          ? `${owner} can have ${max} photos, so the rest were left out.`
           : "",
     );
     const added = await Promise.all(
@@ -48,33 +57,32 @@ export function useEventPhotos(initial?: ApiEvent) {
     setPicks((prev) => [...prev, ...added]);
   }
 
-  async function changeStored(action: "banner" | "remove", index: number) {
-    if (!stored) return;
+  async function change(action: "banner" | "remove", index: number) {
     setBusy(true);
     setError("");
     try {
-      const change = action === "banner" ? setEventBanner : deleteEventImage;
-      setStored(await change(String(stored.id), index));
+      setStored(await changeStored(action, index));
     } catch (err) {
-      const fallback = action === "banner" ? "The banner didn't change." : "That photo wasn't removed.";
+      const fallback =
+        action === "banner" ? "The banner didn't change." : "That photo wasn't removed.";
       setError(parseApiError(err, fallback));
       return;
     } finally {
       setBusy(false);
     }
     try {
-      await revalidateEvents();
+      await revalidate();
     } catch {
       // The public pages catch up within five minutes.
     }
   }
 
   const photos: FormPhoto[] = [
-    ...storedSrcs.map((src, index) => ({
+    ...stored.map((src, index) => ({
       key: src,
       src,
-      onRemove: () => void changeStored("remove", index),
-      onMakeBanner: () => void changeStored("banner", index),
+      onRemove: () => void change("remove", index),
+      onMakeBanner: () => void change("banner", index),
     })),
     ...picks.map(({ src }, index) => ({
       key: `${index}-${src.length}`,
@@ -82,7 +90,7 @@ export function useEventPhotos(initial?: ApiEvent) {
       onRemove: () => setPicks((prev) => prev.filter((_, i) => i !== index)),
       // Stored photos come first until the save, so a new one cannot lead yet.
       onMakeBanner:
-        storedSrcs.length === 0
+        stored.length === 0
           ? () => setPicks((prev) => [prev[index], ...prev.filter((_, i) => i !== index)])
           : undefined,
     })),
@@ -94,6 +102,11 @@ export function useEventPhotos(initial?: ApiEvent) {
     busy,
     error,
     files: picks.map(({ file }) => file),
-    hasStored: storedSrcs.length > 0,
+    hasStored: stored.length > 0,
+    /** After a save that stays on the page: the picks are stored photos now. */
+    reset: (next: string[]) => {
+      setStored(next);
+      setPicks([]);
+    },
   };
 }

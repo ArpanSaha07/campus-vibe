@@ -1,7 +1,9 @@
 package com.campusvibe.instagram;
 
+import com.campusvibe.user.User;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 /**
@@ -27,8 +29,9 @@ public class ClubInstagramController {
 
     @PutMapping
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #clubId)")
-    public ClubInstagramDTO update(@PathVariable String clubId, @RequestBody ClubInstagramUpdateRequest request) {
-        return service.update(clubId, request);
+    public ClubInstagramDTO update(@PathVariable String clubId, @RequestBody ClubInstagramUpdateRequest request,
+                                   Authentication authentication) {
+        return service.update(clubId, request, (User) authentication.getPrincipal());
     }
 
     /** 202: the run is started in the background and the page polls for its end. */

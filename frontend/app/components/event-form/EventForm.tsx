@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, MapPin } from "lucide-react";
-import AddButton from "@/app/components/event-form/AddButton";
+import AddButton from "@/app/components/ui/AddButton";
 import DeleteEvent from "@/app/components/event-form/DeleteEvent";
 import EventCardPreview from "@/app/components/event-form/EventCardPreview";
 import EventDateTimeField from "@/app/components/event-form/EventDateTimeField";
 import EventFormatPicker from "@/app/components/event-form/EventFormatPicker";
 import EventPagePreview from "@/app/components/event-form/EventPagePreview";
-import EventPhotosField from "@/app/components/event-form/EventPhotosField";
+import EditablePhotos from "@/app/components/ui/EditablePhotos";
 import GoodToKnowFields from "@/app/components/event-form/GoodToKnowFields";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
 import Button from "@/app/components/ui/Button";
@@ -25,12 +25,20 @@ import InitialsTile from "@/app/components/ui/InitialsTile";
 import PreviewForm from "@/app/components/ui/PreviewForm";
 import Toast from "@/app/components/ui/Toast";
 import { useEventFormats } from "@/app/hooks/useEventFormats";
-import { useEventPhotos } from "@/app/hooks/useEventPhotos";
+import { useFormPhotos } from "@/app/hooks/useFormPhotos";
 import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
+import { toEventInstance } from "@/app/lib/adapters";
 import { revalidateEvents } from "@/app/lib/actions/revalidate";
 import { dayFromKey } from "@/app/lib/agenda";
 import { parseApiError } from "@/app/lib/auth-errors";
-import { MAX_EVENT_PHOTOS, createEvent, updateEvent, uploadEventImages } from "@/app/lib/event";
+import {
+  MAX_EVENT_PHOTOS,
+  createEvent,
+  deleteEventImage,
+  setEventBanner,
+  updateEvent,
+  uploadEventImages,
+} from "@/app/lib/event";
 import {
   MAX_TAGS,
   defaultEnd,
@@ -58,6 +66,10 @@ const PLACE_DETAILS: { key: Exclude<Detail, "spots">; label: string; hint?: stri
     max: 300,
   },
 ];
+
+/** None, rather than the stand-in photo the adapter gives an event without one. */
+const storedPhotos = (event: ApiEvent) =>
+  event.images.length > 0 ? toEventInstance(event).images : [];
 
 /**
  * Creating an event, and editing one. One form for both, so the fields cannot
@@ -89,7 +101,16 @@ export default function EventForm({
   const [savedId, setSavedId] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [now] = useState(() => new Date());
-  const { photos, pick, busy, error: photoError, files, hasStored } = useEventPhotos(event);
+  const { photos, pick, busy, error: photoError, files, hasStored } = useFormPhotos({
+    initial: event ? storedPhotos(event) : [],
+    max: MAX_EVENT_PHOTOS,
+    owner: "An event",
+    changeStored: async (action, index) =>
+      storedPhotos(
+        await (action === "banner" ? setEventBanner : deleteEventImage)(String(event?.id), index),
+      ),
+    revalidate: revalidateEvents,
+  });
   const { formats } = useEventFormats();
   const { interests } = useInterestCatalogue();
 
@@ -316,7 +337,7 @@ export default function EventForm({
             hasStored ? " Changes to photos already here save at once." : ""
           }`}
         >
-          <EventPhotosField
+          <EditablePhotos
             photos={photos}
             max={MAX_EVENT_PHOTOS}
             onPick={pick}

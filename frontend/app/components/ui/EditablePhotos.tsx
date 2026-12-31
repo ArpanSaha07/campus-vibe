@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import Image from "next/image";
 import { ImagePlus } from "lucide-react";
-import { RemoveButton } from "@/app/components/PhotoFileUploadPreview";
+import RemoveButton from "@/app/components/ui/RemoveButton";
 import { ACCEPTED_IMAGE_TYPES } from "@/app/lib/validators/clubValidator";
 
 export interface FormPhoto {
@@ -15,7 +15,7 @@ export interface FormPhoto {
 }
 
 /** The banner large, the others under it, and room to add more. */
-export default function EventPhotosField({
+export default function EditablePhotos({
   photos,
   max,
   onPick,

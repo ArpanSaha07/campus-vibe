@@ -2,41 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import { ChevronRight, Info, LogOut } from "lucide-react";
 import { FOOTER_LINKS } from "@/app/components/layout/footer-links";
 import { useAccountLinks, type AccountLink } from "@/app/components/layout/useAccountLinks";
 import { useSignOut } from "@/app/components/layout/useSignOut";
 import Button from "@/app/components/ui/Button";
-import CountBadge from "@/app/components/ui/CountBadge";
 import FloorTiles from "@/app/components/ui/FloorTiles";
 import InitialsTile from "@/app/components/ui/InitialsTile";
+import LinkList, { linkIconClasses, LinkRow, linkRowClasses } from "@/app/components/ui/LinkList";
 import Page from "@/app/components/ui/Page";
 import { useAuth } from "@/app/lib/auth-context";
 import { useAuthModal } from "@/app/lib/auth-modal-context";
 import { hueAt, LIT } from "@/app/lib/hues";
 
-const rowClasses =
-  "flex min-h-[58px] w-full cursor-pointer items-center gap-3.5 px-4 text-left text-[17px] font-semibold hover:bg-night-700";
-const iconClasses = "h-[22px] w-[22px] flex-none text-haze-200";
 const chevron = <ChevronRight className="h-5 w-5 flex-none text-haze-200" aria-hidden="true" />;
 
 const ABOUT: AccountLink = { label: "About", href: "/about", icon: Info };
-
-function Row({ label, href, icon: Icon, count }: AccountLink) {
-  return (
-    <Link href={href} className={rowClasses}>
-      <Icon className={iconClasses} aria-hidden="true" />
-      <span className="flex-1">{label}</span>
-      {count !== undefined && <CountBadge count={count} />}
-      {chevron}
-    </Link>
-  );
-}
-
-const Group = ({ children }: { children: ReactNode }) => (
-  <div className="divide-y divide-night-500 overflow-hidden rounded-2xl bg-night-800">{children}</div>
-);
 
 function SignedIn() {
   const { user } = useAuth();
@@ -75,22 +57,22 @@ function SignedIn() {
           ))}
         </div>
         {middle.length > 0 && (
-          <Group>
+          <LinkList>
             {middle.map((link) => (
-              <Row key={link.href} {...link} />
+              <LinkRow key={link.href} {...link} />
             ))}
-          </Group>
+          </LinkList>
         )}
-        <Group>
-          <Row {...settings} />
-          <Row {...ABOUT} />
-        </Group>
-        <Group>
-          <button type="button" onClick={signOut} className={rowClasses}>
-            <LogOut className={iconClasses} aria-hidden="true" />
+        <LinkList>
+          <LinkRow {...settings} />
+          <LinkRow {...ABOUT} />
+        </LinkList>
+        <LinkList>
+          <button type="button" onClick={signOut} className={linkRowClasses}>
+            <LogOut className={linkIconClasses} aria-hidden="true" />
             Sign out
           </button>
-        </Group>
+        </LinkList>
       </nav>
       {error && (
         <p role="alert" className="mt-3 text-sm text-neon-red">
@@ -118,9 +100,9 @@ function SignedOut() {
         </Button>
       </div>
       <div className="mt-3">
-        <Group>
-          <Row {...ABOUT} />
-        </Group>
+        <LinkList>
+          <LinkRow {...ABOUT} />
+        </LinkList>
       </div>
     </>
   );

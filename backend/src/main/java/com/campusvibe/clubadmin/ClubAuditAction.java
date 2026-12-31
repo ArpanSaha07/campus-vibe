@@ -8,10 +8,7 @@ package com.campusvibe.clubadmin;
  * an audit log whose old entries no longer decode is not an audit log. Add
  * values freely; rename them never.
  *
- * <p>Scoped to administration and ownership for now. Club-page edits and event
- * changes are the obvious next additions — §21's own UI example shows them — and
- * they arrive with {@code EventService.update}, which that work has to build
- * anyway.
+ * <p>Covers who runs the club, what changed on its page, and its events.
  */
 public enum ClubAuditAction {
 
@@ -43,6 +40,20 @@ public enum ClubAuditAction {
      * club. A change of it is exactly the event an owner should be able to see.
      */
     CLUB_OFFICIAL_EMAIL_SET,
+
+    /** Words on the club page changed. {@code changed} lists which, comma separated. */
+    CLUB_UPDATED,
+    CLUB_LOGO_CHANGED,
+    /** {@code count} photos were added to the club page. */
+    CLUB_PHOTOS_ADDED,
+    CLUB_PHOTO_REMOVED,
+
+    /** An event was put up by a person. {@code title} is its title then, on all four. */
+    EVENT_CREATED,
+    /** The Instagram import put one up, so nobody is named. */
+    EVENT_IMPORTED,
+    EVENT_UPDATED,
+    EVENT_DELETED,
 
     /** An address was invited to help administer the club. */
     CLUB_ADMIN_INVITED,

@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { X } from "lucide-react";
-import AddButton from "@/app/components/event-form/AddButton";
+import AddButton from "@/app/components/ui/AddButton";
 import { inputClasses } from "@/app/components/ui/FormField";
 import { MAX_NOTES } from "@/app/lib/event-form";
 import type { EventNote } from "@/app/types";

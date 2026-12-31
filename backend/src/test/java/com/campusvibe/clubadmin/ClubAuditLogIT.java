@@ -401,4 +401,92 @@ class ClubAuditLogIT extends AbstractIntegrationTest {
                 String.class);
         assertTrue(applied.contains("17"), "expected V17 to be applied, got " + applied);
     }
+
+    // --- the page and its events --------------------------------------------
+
+    private List<ClubAuditAction> actionsFor(String clubId) {
+        return entriesFor(clubId).stream().map(ClubAuditLog::getAction).toList();
+    }
+
+    @Test
+    void changingThePageSaysWhatChangedAndSavingItUnchangedSaysNothing() throws Exception {
+        Club club = createClub("robotics", "Robotics");
+        User sarah = createConfirmedUser("Sarah", "sarah@campus.com");
+        makeClubOwner(club, sarah);
+        String body = json(Map.of("name", "Robotics Guild", "description", "We build things."));
+
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(put("/api/v1/clubs/robotics")
+                            .header("Authorization", bearer(sarah))
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isOk());
+        }
+
+        assertEquals(List.of(ClubAuditAction.CLUB_UPDATED), actionsFor("robotics"));
+        ClubAuditLog entry = latest("robotics");
+        assertEquals("name,description", entry.getMetadata().get("changed"));
+        assertEquals(sarah.getId(), entry.getActorUserId());
+    }
+
+    @Test
+    void anEventLeavesALineWhenItIsPutUpEditedAndDeleted() throws Exception {
+        Club club = createClub("robotics", "Robotics");
+        User sarah = createConfirmedUser("Sarah", "sarah@campus.com");
+        makeClubOwner(club, sarah);
+        Map<String, Object> event = Map.of("title", "Bot Night", "description", "Bring a bot.",
+                "organizerId", "robotics", "location", "Trottier",
+                "dateTime", "2099-01-01T18:00:00Z", "endTime", "2099-01-01T20:00:00Z");
+
+        String created = mockMvc.perform(post("/api/v1/events")
+                        .header("Authorization", bearer(sarah))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(event)))
+                .andExpect(status().is2xxSuccessful())
+                .andReturn().getResponse().getContentAsString();
+        long id = objectMapper.readTree(created).get("id").asLong();
+        mockMvc.perform(put("/api/v1/events/" + id)
+                        .header("Authorization", bearer(sarah))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(event)))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/v1/events/" + id).header("Authorization", bearer(sarah)))
+                .andExpect(status().is2xxSuccessful());
+
+        assertEquals(List.of(ClubAuditAction.EVENT_DELETED, ClubAuditAction.EVENT_UPDATED,
+                ClubAuditAction.EVENT_CREATED), actionsFor("robotics"));
+        for (ClubAuditLog entry : entriesFor("robotics")) {
+            assertEquals("Bot Night", entry.getMetadata().get("title"));
+            assertEquals(String.valueOf(id), entry.getEntityId());
+        }
+    }
+
+    @Test
+    void aClubPhotoCanBecomeTheBannerOrBeRemovedByTheTeamOnly() throws Exception {
+        Club club = createClub("robotics", "Robotics");
+        club.getImages().addAll(List.of("a", "b", "c"));
+        clubRepository.save(club);
+        User sarah = createConfirmedUser("Sarah", "sarah@campus.com");
+        User emma = createConfirmedUser("Emma", "emma@campus.com");
+        makeClubOwner(club, sarah);
+
+        mockMvc.perform(delete("/api/v1/clubs/robotics/images/0").header("Authorization", bearer(emma)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/v1/clubs/robotics/images/0/banner").header("Authorization", bearer(emma)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(put("/api/v1/clubs/robotics/images/2/banner").header("Authorization", bearer(sarah)))
+                .andExpect(status().isOk());
+        assertEquals(List.of("c", "a", "b"), imagesOf("robotics"));
+
+        mockMvc.perform(delete("/api/v1/clubs/robotics/images/1").header("Authorization", bearer(sarah)))
+                .andExpect(status().isOk());
+        assertEquals(List.of("c", "b"), imagesOf("robotics"));
+        assertEquals(List.of(ClubAuditAction.CLUB_PHOTO_REMOVED), actionsFor("robotics"));
+
+        mockMvc.perform(delete("/api/v1/clubs/robotics/images/2").header("Authorization", bearer(sarah)))
+                .andExpect(status().isNotFound());
+    }
+
+    private List<String> imagesOf(String clubId) {
+        return jdbcTemplate.queryForList(
+                "SELECT url FROM club_images WHERE club_id = ? ORDER BY sort_order", String.class, clubId);
+    }
 }

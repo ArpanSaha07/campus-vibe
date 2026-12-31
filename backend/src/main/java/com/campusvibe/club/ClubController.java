@@ -119,8 +119,9 @@ public class ClubController {
 
     @PutMapping("/{id}")
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #id)")
-    public ClubDTO update(@PathVariable String id, @RequestBody ClubUpdateRequest request) {
-        return clubService.update(id, request);
+    public ClubDTO update(@PathVariable String id, @RequestBody ClubUpdateRequest request,
+                          Authentication authentication) {
+        return clubService.update(id, request, (User) authentication.getPrincipal());
     }
 
     /**
@@ -200,25 +201,26 @@ public class ClubController {
      */
     @PostMapping(path = "/{id}/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #id)")
-    public void uploadLogo(@PathVariable String id, @RequestPart("file") MultipartFile file) throws IOException {
+    public void uploadLogo(@PathVariable String id, @RequestPart("file") MultipartFile file,
+                           Authentication authentication) throws IOException {
         byte[] bytes = file.getBytes();
         String key = MediaKeys.clubLogo(id, bytes);
         s3Service.putObject(mediaBucket.name(), key, bytes);
         // If this throws, the object just stored is orphaned. Accepted: S3 and
         // PostgreSQL are not one transaction (§21), and an orphan is harmless.
-        String previous = clubService.updateLogo(id, key);
-        deleteReplacedLogo(id, previous);
+        String previous = clubService.updateLogo(id, key, (User) authentication.getPrincipal());
+        deleteOwnObject(id, previous);
     }
 
     /**
-     * Deletes a replaced logo's object, after {@code updateLogo} has committed.
+     * Deletes the object of a replaced logo or a removed photo, after the row has committed.
      *
      * <p>Only one of this club's own stored objects is ever deleted -- never
      * the absolute URL a seeded demo club holds, never another club's key. A
-     * failure is logged, not thrown: the club already shows the new logo, and
+     * failure is logged, not thrown: the page already shows the change, and
      * failing the request would tell the user it had not.
      */
-    private void deleteReplacedLogo(String clubId, String previousKey) {
+    private void deleteOwnObject(String clubId, String previousKey) {
         if (!MediaKeys.belongsToClub(previousKey, clubId)) {
             return;
         }
@@ -236,7 +238,8 @@ public class ClubController {
 
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #id)")
-    public void uploadImages(@PathVariable String id, @RequestPart("files") List<MultipartFile> files) throws IOException {
+    public void uploadImages(@PathVariable String id, @RequestPart("files") List<MultipartFile> files,
+                             Authentication authentication) throws IOException {
         // Every file is checked before any is stored, so one refused file does
         // not leave the ones ahead of it uploaded and the request answering 400.
         List<byte[]> contents = new ArrayList<>();
@@ -249,6 +252,21 @@ public class ClubController {
         for (int i = 0; i < keys.size(); i++) {
             s3Service.putObject(mediaBucket.name(), keys.get(i), contents.get(i));
         }
-        clubService.addImages(id, keys);
+        clubService.addImages(id, keys, (User) authentication.getPrincipal());
+    }
+
+    /** Removes one of the club's photos, by position, and returns the club. */
+    @DeleteMapping("/{id}/images/{index}")
+    @PreAuthorize("@clubPermissionService.canManageClub(authentication, #id)")
+    public ClubDTO deleteImage(@PathVariable String id, @PathVariable int index, Authentication authentication) {
+        deleteOwnObject(id, clubService.removeImage(id, index, (User) authentication.getPrincipal()));
+        return clubService.get(id);
+    }
+
+    /** Makes one photo the banner of the club page by moving it to the front. */
+    @PutMapping("/{id}/images/{index}/banner")
+    @PreAuthorize("@clubPermissionService.canManageClub(authentication, #id)")
+    public ClubDTO makeBanner(@PathVariable String id, @PathVariable int index) {
+        return clubService.makeBanner(id, index);
     }
 }

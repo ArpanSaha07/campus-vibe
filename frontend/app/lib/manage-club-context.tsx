@@ -29,6 +29,11 @@ interface ManageClubContextType {
    * Called by the club editor after a save, so a new name or logo shows at once.
    */
   reload: () => Promise<void>;
+  /**
+   * True while the overview is walking a new club through its first steps. One
+   * of them is the first event, so the header's own Create event steps back.
+   */
+  setSettingUp: (settingUp: boolean) => void;
 }
 
 const ManageClubContext = createContext<ManageClubContextType | undefined>(undefined);
@@ -36,15 +41,17 @@ const ManageClubContext = createContext<ManageClubContextType | undefined>(undef
 export function ManageClubProvider({
   club,
   reload,
+  setSettingUp,
   children,
 }: {
   club: ManagedClub;
   reload: () => Promise<void>;
+  setSettingUp: (settingUp: boolean) => void;
   children: ReactNode;
 }) {
   return (
     <ManageClubContext.Provider
-      value={{ club, role: club.role, viaPlatformAdmin: club.role === null, reload }}
+      value={{ club, role: club.role, viaPlatformAdmin: club.role === null, reload, setSettingUp }}
     >
       {children}
     </ManageClubContext.Provider>
