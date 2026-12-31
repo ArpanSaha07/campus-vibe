@@ -16,6 +16,9 @@ public class NotificationPreferencesMapper
 				preferences.isClubAnnouncements(),
 				preferences.isWeeklyDigest(),
 				preferences.isNewFollowerEvents(),
-				preferences.isProductNews());
+				preferences.isProductNews(),
+				preferences.isEventChanges(),
+				preferences.isClubTeamUpdates(),
+				preferences.getTeamUpdateFrequency());
 	}
 }

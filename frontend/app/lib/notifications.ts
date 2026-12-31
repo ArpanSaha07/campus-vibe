@@ -3,12 +3,15 @@ import { hasEnded, isOngoing } from "@/app/lib/event-time";
 import {
   eventDaysBetween,
   formatEventClock,
+  formatEventDay,
   fromEventInputValue,
   toEventInputValue,
 } from "@/app/lib/event-zone";
+import { placeOf, turnout } from "@/app/lib/event-text";
 import type {
   ClubCreationRequest,
   ClubInvitation,
+  EventCounts,
   EventInstance,
   MyEvent,
   OwnershipTransfer,
@@ -19,7 +22,13 @@ import type {
 // true things today. When an endpoint exists, only this file and
 // notifications-context.tsx change; the components take AppNotification as is.
 
-export type NotificationKind = "reminder" | "new-event" | "invitation" | "club-request";
+export type NotificationKind = 
+  | "reminder"
+  | "event-moved"
+  | "team-reminder"
+  | "new-event"
+  | "invitation"
+  | "club-request";
 
 export interface AppNotification {
   id: string;
@@ -37,6 +46,10 @@ export interface AppNotification {
 
 const DAY_MS = 86_400_000;
 const NEW_EVENT_DAYS = 14;
+/** The second time a club's team hears about an event. The emails use the same two. */
+const TEAM_SOON_MS = 2 * 3_600_000;
+/** Changes the club made this close together are one piece of news. */
+const SAME_SITTING_MS = 3_600_000;
 const MAX_NOTIFICATIONS = 20;
 
 function reminder({ event }: MyEvent, now: Date): AppNotification | null {
@@ -57,6 +70,52 @@ function reminder({ event }: MyEvent, now: Date): AppNotification | null {
       : `starts ${day} at ${formatEventClock(event.dateTime)}`,
     image: event.images[0],
     tileName: event.title,
+  };
+}
+
+/** A saved event, or one you are going to, that got a new time or place. */
+function moved({ event, timeChangedAt, placeChangedAt }: MyEvent, now: Date): AppNotification | null {
+  const time = timeChangedAt?.getTime() ?? 0;
+  const place = placeChangedAt?.getTime() ?? 0;
+  const at = Math.max(time, place);
+  if (at === 0 || hasEnded(event, now)) return null;
+  const isNew = (change: number) => at - change < SAME_SITTING_MS;
+  const when = `${formatEventDay(event.dateTime)}, ${formatEventClock(event.dateTime)}`;
+  const { place: venue, room } = placeOf(event);
+  const where = [venue, room].filter(Boolean).join(", ");
+  return {
+    id: `moved-${event.eventId}`,
+    kind: "event-moved",
+    href: eventPath(event),
+    at: new Date(at),
+    subject: event.title,
+    after:
+      isNew(time) && isNew(place)
+        ? `has a new time and place: ${when}, ${where}`
+        : isNew(time)
+          ? `has a new time: ${when}`
+          : `has a new place: ${where}`,
+    image: event.images[0],
+    tileName: event.title,
+  };
+}
+
+/** For the people who run a club: its event is close, and this many are coming. */
+function teamReminder(clubId: string, counts: EventCounts, now: Date): AppNotification | null {
+  const start = counts.dateTime.getTime();
+  const untilStart = start - now.getTime();
+  if (untilStart > DAY_MS || untilStart <= 0) return null;
+  const day = eventDaysBetween(now, counts.dateTime) === 0 ? "today" : "tomorrow";
+  return {
+    id: `team-${counts.eventId}`,
+    kind: "team-reminder",
+    href: `/manage/${clubId}/events/${counts.eventId}`,
+    // Two hours before, it becomes news again.
+    at: new Date(start - (untilStart <= TEAM_SOON_MS ? TEAM_SOON_MS : DAY_MS)),
+    before: "Your event",
+    subject: counts.title,
+    after: `starts ${day} at ${formatEventClock(counts.dateTime)}. ${turnout(counts)}`,
+    tileName: counts.title,
   };
 }
 
@@ -81,6 +140,7 @@ export function buildNotifications({
   invitations,
   transfers,
   clubRequests,
+  teamEvents = [],
 }: {
   now: Date;
   myEvents: MyEvent[];
@@ -90,9 +150,15 @@ export function buildNotifications({
   transfers: OwnershipTransfer[];
   /** Clubs waiting for review. Only a platform admin has any. */
   clubRequests: ClubCreationRequest[];
+  /** The events of the clubs this person helps run, with how many are coming. */
+  teamEvents?: { clubId: string; counts: EventCounts }[];
 }): AppNotification[] {
   const all: AppNotification[] = [
     ...myEvents.map((e) => reminder(e, now)).filter((n) => n !== null),
+    ...myEvents.map((e) => moved(e, now)).filter((n) => n !== null),
+    ...teamEvents
+      .map(({ clubId, counts }) => teamReminder(clubId, counts, now))
+      .filter((n) => n !== null),
     ...upcoming
       .filter(
         (e) =>

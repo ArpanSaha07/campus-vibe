@@ -1,7 +1,7 @@
 package com.campusvibe.user.profile;
 
 /**
- * The five email switches. Mirrors {@code NotificationPreferences} in
+ * The email switches, and how often a club's team hears. Mirrors {@code NotificationPreferences} in
  * {@code frontend/app/types/index.ts}.
  *
  * <p>Nothing here can silence a sign-in code. That is transactional, the person
@@ -12,5 +12,8 @@ public record NotificationPreferencesDTO(
 		boolean clubAnnouncements,
 		boolean weeklyDigest,
 		boolean newFollowerEvents,
-		boolean productNews
+		boolean productNews,
+		boolean eventChanges,
+		boolean clubTeamUpdates,
+		TeamUpdateFrequency teamUpdateFrequency
 ) {}

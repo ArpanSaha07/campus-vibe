@@ -28,9 +28,10 @@ public record EventUpdateRequest(
         String room,
         String address,
         String directions,
-        List<EventNote> goodToKnow
+        List<EventNote> goodToKnow,
+        String ticketUrl
 ) {
     EventExtras extras() {
-        return EventExtras.of(room, address, directions, goodToKnow);
+        return EventExtras.of(room, address, directions, goodToKnow, ticketUrl);
     }
 }

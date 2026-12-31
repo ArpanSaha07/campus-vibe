@@ -8,6 +8,8 @@ jest.mock("@/app/lib/profile", () => ({
   getNotificationPreferences: () => mockGet(),
   saveNotificationPreferences: (preferences: unknown) => mockSave(preferences),
 }));
+let managed: { clubId: string }[] = [];
+jest.mock("@/app/lib/managed-clubs-context", () => ({ useManagedClubs: () => ({ clubs: managed }) }));
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
 
 const ALL_ON = {
@@ -16,9 +18,13 @@ const ALL_ON = {
   weeklyDigest: true,
   newFollowerEvents: true,
   productNews: true,
+  eventChanges: true,
+  clubTeamUpdates: true,
+  teamUpdateFrequency: "WEEKLY",
 };
 
 beforeEach(() => {
+  managed = [];
   mockGet.mockReset().mockResolvedValue(ALL_ON);
   mockSave.mockReset().mockImplementation(async (preferences) => preferences);
 });
@@ -56,6 +62,17 @@ it("offers only the emails that exist, and keeps the others as they were stored"
   mockGet.mockResolvedValue({ ...ALL_ON, clubAnnouncements: false });
   render(<NotificationsPage />);
   await userEvent.click(await digest());
-  expect(screen.getAllByRole("switch")).toHaveLength(3);
+  expect(screen.getAllByRole("switch")).toHaveLength(4);
   expect(mockSave).toHaveBeenCalledWith({ ...ALL_ON, clubAnnouncements: false, weeklyDigest: false });
+});
+
+it("lets people who run a club choose how often they hear about its events", async () => {
+  managed = [{ clubId: "chess" }];
+  render(<NotificationsPage />);
+  expect(await screen.findByRole("button", { name: "Every Monday too" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Only before events" }));
+  expect(mockSave).toHaveBeenCalledWith({ ...ALL_ON, teamUpdateFrequency: "BEFORE_EVENTS" });
+
+  await userEvent.click(screen.getByRole("switch", { name: "Events you run" }));
+  expect(screen.queryByRole("button", { name: "Every day too" })).not.toBeInTheDocument();
 });

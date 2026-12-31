@@ -19,9 +19,23 @@ export function placeOf(event: Pick<EventInstance, "location">): { place: string
   return { place: place.trim(), room: rest.join(",").trim() };
 }
 
-/** Null when the club set no limit, which is most events. */
-export const spotsLeft = (event: Pick<EventInstance, "capacity" | "registered">) =>
-  event.capacity > 0 ? Math.max(0, event.capacity - event.registered) : null;
+/**
+ * Null when the club set no limit, which is most events, and when it sells
+ * tickets elsewhere: only the ticket page knows how many of those are left.
+ */
+export const spotsLeft = (event: Pick<EventInstance, "capacity" | "registered" | "ticketUrl">) =>
+  event.capacity > 0 && !event.ticketUrl ? Math.max(0, event.capacity - event.registered) : null;
+
+/** `47 going, 12 saved`. For an event with tickets, how many say they have one. */
+export function turnout(
+  { going, saved }: { going: number; saved?: number },
+  { past = false, ticketed = false }: { past?: boolean; ticketed?: boolean } = {},
+): string {
+  const verb = ticketed ? `${going === 1 ? "says" : "say"} they have a ticket` : past ? "went" : "going";
+  const parts = [`${going.toLocaleString("en-US")} ${verb}`];
+  if (saved !== undefined) parts.push(`${saved.toLocaleString("en-US")} saved`);
+  return parts.join(", ");
+}
 
 /** Whether getting in costs nothing. A club that typed no price means free. */
 export const isFree = (event: Pick<EventInstance, "price">) =>

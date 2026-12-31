@@ -45,6 +45,8 @@ export type EventInstance = {
   sourceUrl?: string | null;
   /** Good to know, up to four, in the club's order. */
   goodToKnow?: EventNote[];
+  /** Where the club sells its tickets. CampusVibe sells none itself. */
+  ticketUrl?: string | null;
   // recurrence?
 };
 
@@ -60,7 +62,37 @@ export type MyEvent = {
   event: EventInstance;
   going: boolean;
   saved: boolean;
+  /** When the start last moved, if it did after this person saved or joined. */
+  timeChangedAt?: Date | null;
+  /** The same for the place. */
+  placeChangedAt?: Date | null;
 };
+
+/** How one event of a club is doing. Only the club's team can read it. */
+export interface ApiEventCounts {
+  eventId: number;
+  slug: string;
+  title: string;
+  dateTime: string;
+  endTime: string;
+  going: number;
+  saved: number;
+  /** How many of `going` joined in the last seven days. */
+  newGoing: number;
+}
+
+export type EventCounts = Omit<ApiEventCounts, "eventId" | "dateTime" | "endTime"> & {
+  eventId: string;
+  dateTime: Date;
+  endTime: Date;
+};
+
+/** Who is going to one event. Names only, and nobody who only saved it. */
+export interface EventParticipants {
+  going: number;
+  saved: number;
+  names: string[];
+}
 
 /** Which badge a card shows. "going" wins when both are true. */
 export type MyEventStatus = "going" | "saved";
@@ -149,7 +181,7 @@ export type PlannerActionType =
  * actually happened: `done` changed the account, `offered` is a calendar link
  * for the student to click, the rest changed nothing.
  */
-export type PlannerActionOutcome = "done" | "unchanged" | "offered" | "ended" | "not_found" | "not_allowed";
+export type PlannerActionOutcome = "done" | "unchanged" | "offered" | "ended" | "full" | "needs_ticket" | "not_found" | "not_allowed";
 
 export interface ApiPlannerAction {
   type: PlannerActionType;
@@ -342,7 +374,15 @@ export interface NotificationPreferences {
   weeklyDigest: boolean;
   newFollowerEvents: boolean;
   productNews: boolean;
+  /** A new time or place, for an event you saved or are going to. */
+  eventChanges: boolean;
+  /** About the events of a club you help run. */
+  clubTeamUpdates: boolean;
+  teamUpdateFrequency: TeamUpdateFrequency;
 }
+
+/** The emails a day and two hours before an event always come; this adds to them. */
+export type TeamUpdateFrequency = "BEFORE_EVENTS" | "WEEKLY" | "DAILY";
 
 /**
  * One entry of the interest vocabulary, from `GET /api/v1/interests`.
@@ -442,12 +482,15 @@ export interface ApiEvent {
   address: string | null;
   directions: string | null;
   goodToKnow: EventNote[];
+  ticketUrl: string | null;
 }
 
 export interface ApiMyEvent {
   event: ApiEvent;
   going: boolean;
   saved: boolean;
+  timeChangedAt: string | null;
+  placeChangedAt: string | null;
 }
 
 export interface ApiClub {

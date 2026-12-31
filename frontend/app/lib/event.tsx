@@ -1,7 +1,16 @@
 import { apiFetch, ApiError } from "@/app/lib/api";
-import { toEventInstance, toMyEvent } from "@/app/lib/adapters";
+import { toEventCounts, toEventInstance, toMyEvent } from "@/app/lib/adapters";
 import { PUBLIC_READ_CACHE } from "@/app/lib/cache";
-import type { ApiEvent, ApiMyEvent, EventInstance, EventNote, MyEvent } from "@/app/types";
+import type {
+  ApiEvent,
+  ApiEventCounts,
+  ApiMyEvent,
+  EventCounts,
+  EventInstance,
+  EventNote,
+  EventParticipants,
+  MyEvent,
+} from "@/app/types";
 
 export async function listEvents(): Promise<EventInstance[]> {
 	const events = await apiFetch<ApiEvent[]>(`/api/v1/events`, PUBLIC_READ_CACHE.events);
@@ -73,6 +82,20 @@ export async function getMyEvents(): Promise<MyEvent[]> {
 	return myEvents.map(toMyEvent);
 }
 
+/** How many are going to each of a club's events and saved it. For its team only. */
+export async function listEventCounts(clubId: string): Promise<EventCounts[]> {
+	const counts = await apiFetch<ApiEventCounts[]>(
+		`/api/v1/clubs/${encodeURIComponent(clubId)}/event-counts`,
+		{ auth: true },
+	);
+	return counts.map(toEventCounts);
+}
+
+/** Who is going to one event. For the club's team only. */
+export function getEventParticipants(eventId: string): Promise<EventParticipants> {
+	return apiFetch<EventParticipants>(`/api/v1/events/${eventId}/participants`, { auth: true });
+}
+
 export async function saveEvent(eventId: string): Promise<void> {
 	await apiFetch(`/api/v1/users/me/saved-events`, {
 		method: "POST",
@@ -122,6 +145,8 @@ export interface NewEvent {
   /** The club putting it on — you must be able to manage it. */
   organizerId: string;
   capacity: number | null;
+  /** Where the club sells its tickets, or empty. */
+  ticketUrl: string;
   /** `interest_catalogue` slugs: what the event is about. */
   topics: string[];
   /** `event_formats` slugs: what kind of thing it is. */
@@ -137,6 +162,7 @@ const eventBody = <T extends EventFields>(event: T) => ({
   address: event.address.trim() || null,
   directions: event.directions.trim() || null,
   price: event.price.trim() || null,
+  ticketUrl: event.ticketUrl.trim() || null,
 });
 
 /**

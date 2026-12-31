@@ -1,17 +1,19 @@
 "use client";
 
 import { use, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Plus } from "lucide-react";
 import ClubEventTabButton, { type EventTab } from "@/app/components/club/ClubEventTabButtons";
 import ManagedEventRow from "@/app/components/manage/ManagedEventRow";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
+import { useEventCounts } from "@/app/hooks/useEventCounts";
 import { listEventsByClub } from "@/app/lib/event";
 import { hasEnded } from "@/app/lib/event-time";
 import type { EventInstance } from "@/app/types";
 
 /**
- * The club's events, upcoming and past, each with Edit and Delete.
+ * The club's events, upcoming and past, each with who is going, Edit and Delete.
  *
  * Upcoming and past rather than draft and published: `events` has no status
  * column yet, so the date is the only lifecycle the data can support.
@@ -20,6 +22,7 @@ export default function ClubEventsPage({ params }: { params: Promise<{ clubId: s
   const { clubId } = use(params);
   const [events, setEvents] = useState<EventInstance[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const counts = useEventCounts(clubId);
   const [tab, setTab] = useState<EventTab>("upcoming");
 
   useEffect(() => {
@@ -92,6 +95,7 @@ export default function ClubEventsPage({ params }: { params: Promise<{ clubId: s
             <li key={event.eventId}>
               <ManagedEventRow
                 event={event}
+                counts={counts[event.eventId]}
                 past={tab === "past"}
                 onDeleted={() =>
                   setEvents((prev) => prev?.filter((e) => e.eventId !== event.eventId) ?? null)
@@ -101,6 +105,16 @@ export default function ClubEventsPage({ params }: { params: Promise<{ clubId: s
           ))}
         </ul>
       )}
+
+      <p className="text-haze-200">
+        We email you a day and two hours before each event.{" "}
+        <Link
+          href="/profile/edit/notifications"
+          className="font-semibold text-neon-lavender underline underline-offset-4 hover:text-white"
+        >
+          Choose how often you hear from us
+        </Link>
+      </p>
 
       <Button href={`/create-event?club=${clubId}`} className="min-h-[52px]! lg:hidden">
         <Plus className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />

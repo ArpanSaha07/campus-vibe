@@ -39,7 +39,8 @@ public class EventMapper implements Function<Event, EventDTO> {
                 event.getRoom(),
                 event.getAddress(),
                 event.getDirections(),
-                List.copyOf(event.getGoodToKnow())
+                List.copyOf(event.getGoodToKnow()),
+                event.getTicketUrl()
         );
     }
 }

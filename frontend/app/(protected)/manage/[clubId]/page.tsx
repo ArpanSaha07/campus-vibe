@@ -13,6 +13,7 @@ import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
 import LinkList, { LinkRow } from "@/app/components/ui/LinkList";
 import SectionTitle from "@/app/components/ui/SectionTitle";
+import { useEventCounts } from "@/app/hooks/useEventCounts";
 import { parseSocialLinks } from "@/app/lib/adapters";
 import { useAuth } from "@/app/lib/auth-context";
 import { listClubAdmins } from "@/app/lib/club-admin-requests";
@@ -43,6 +44,7 @@ export default function ClubOverviewPage({ params }: { params: Promise<{ clubId:
 
   const [data, setData] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
+  const counts = useEventCounts(clubId);
 
   useEffect(() => {
     let cancelled = false;
@@ -116,7 +118,7 @@ export default function ClubOverviewPage({ params }: { params: Promise<{ clubId:
               Loading events…
             </p>
           ) : upcoming.length > 0 ? (
-            <NextUpCard event={upcoming[0]} />
+            <NextUpCard event={upcoming[0]} counts={counts[upcoming[0].eventId]} />
           ) : (
             <EmptyState title="Nothing coming up" body="Your next event will show here." />
           )}

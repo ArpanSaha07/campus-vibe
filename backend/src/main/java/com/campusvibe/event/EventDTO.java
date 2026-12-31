@@ -39,7 +39,9 @@ public record EventDTO(
         String address,
         String directions,
         // Up to four short facts, in the club's order.
-        List<EventNote> goodToKnow
+        List<EventNote> goodToKnow,
+        // Where tickets are sold, on the club's own tool. Null when there are none.
+        String ticketUrl
 ) {
     /** Without the optional fields, for tests that do not look at them. */
     public EventDTO(Long id, String title, String description, Instant dateTime, Instant endTime,
@@ -48,6 +50,6 @@ public record EventDTO(
                     Integer capacity, Integer registered, List<String> topics, List<String> formats, String slug) {
         this(id, title, description, dateTime, endTime, createdAt, location, price, organizerId,
                 organizerName, followers, images, promoted, capacity, registered, topics, formats, null, slug,
-                null, null, null, List.of());
+                null, null, null, List.of(), null);
     }
 }

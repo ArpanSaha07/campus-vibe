@@ -4,7 +4,7 @@ Finished work, moved out of [`todo.md`](todo.md) so the queue stays readable.
 Nothing here needs doing. It is kept because *what was already tried, and why it
 was done that way* is the expensive thing to rediscover.
 
-Last updated: **2026-12-30**
+Last updated: **2026-12-31**
 
 **Two halves, and they answer different questions:**
 
@@ -186,6 +186,8 @@ clubs into every environment it touched.
 
 ### Backend / Features
 
+- [x] **P1** **A club cannot see who is coming to its own event** (CEM-12, from the [2026-09-10 review](../reviews/2026-09-10-club-and-event-management.md)). `user_event_rsvps` and its `idx_user_event_rsvps_event` index exist; no endpoint reads that direction. **D-9 answered by Arpan 2026-09-15: the club team sees names only, never email addresses.** Also `Event.registered` is served as `EventDTO.registered` and never incremented, so the event page's *spots left* always shows the full capacity. **Done 2026-12-31.**
+- [x] **P1** **Users must not be able to follow (RSVP to) an event that has already ended.** Queued by Arpan 2026-11-16. `MyEventService.rsvp` (`MyEventService.java:83`) checks only that the event exists, so `POST /api/v1/users/me/rsvps` accepts an ended event ([ADR-020](../decisions/ADR-020-event-attendable-until-its-end-time.md): attendable only while `end_time > now()`). To begin with, **remove the follow control and refuse the follow endpoint for ended events**: hide the button on an ended event, and answer the endpoint with a 4xx. `saveEvent` (`:72`) has the same existence-only check; whether the save heart is included is Arpan's call. The planner agent already refuses ended events in its own tool executor ([ADR-023](../decisions/ADR-023-planner-acts-through-server-validated-tool-calls.md)) and keeps calling the unchanged `rsvp()`. **Done 2026-12-31.**
 - **2026-12-31 - The remaining design C pages** ([spec](../specs/2026-12-31-remaining-design-c-pages.md)). Events list, search, My clubs, the account menu and You page, create and edit event, Clubs you manage, Invitations, the club dashboard with hand over, Admin, About and the error page. Backend with it: V55 for room, address, directions and Good to know; club-page edits and event changes in the activity log (CEM-06); removing a club photo and choosing the banner.
 - **2026-12-30 - Readable, stable event URLs** ([spec](../specs/2026-12-30-event-url-slugs.md), [ADR-037](../decisions/ADR-037-event-pages-use-stored-title-and-random-slugs.md)). Public links now use a title prefix of at most 40 characters plus six random lowercase letters/digits. V54 backfills existing events, enforces unique non-null slugs and preserves ids and relations. Creation reserves candidates transactionally; edits retain the original slug. Numeric page links return 308, missing events return 404, and canonical URLs, cards, search, planner, invitations and notification emails use the stored slug. Full verification passed: 616 frontend, 300 backend unit and 380 integration tests, plus production-build HTTP checks. Deployment must apply the backend migration before the frontend; an old backend needs insert compatibility before rollback. No existing queue entry matched this request. The latest main also needed a faster club-form test fixture (BUG-077); assertions and the default timeout are unchanged.
 
@@ -228,6 +230,7 @@ clubs into every environment it touched.
 
 ### Frontend / Features
 
+- [x] **P1** Add an "I'm going" control so users can actually RSVP. `POST`/`DELETE /api/v1/users/me/rsvps` are live and tested, but nothing in the UI calls them yet, so the Going tab can only be populated through the API. Natural home is the event detail page, beside the existing save heart. **Done 2026-12-31.**
 - [x] **P2** **Homepage redesign: intent cards, a personalised row, single-row sections** — **done 2026-11-26**, no spec (Arpan chose to build straight from the design), committed as `ffb5d76`. Designed as a canvas artifact first, from Arpan's mock-up of six intent cards; of an icon-tile version and a type-led one, Arpan took type-led. `CategoriesSectionMainPage.tsx` is new (the old file of that name was deleted by ADR-001 D6): six cards, *Meet new people* and *Find your community* double-width, no count line since nothing returns per-category counts, each an `/events?q=` search. Arpan chose `?q=` over a planner prompt or a real tag filter, knowing D6 rules it out, and skipped the ADR. The Outdoors row became *Personalised for you*: `PersonalisedEventSection.tsx` is a client component because the token lives in the browser; it reads `GET /api/v1/users/me/profile` and keeps upcoming events whose `topics` include an interest, formats ignored. Guests see no row, a student without interests gets a link to the picker, a failed profile read renders nothing. `EventSectionMainPage` lost its `xl` 4×2 grid, so every row is one scrolling row; *Popular this weekend* became *Popular this week* with `popular()` unchanged. Arpan then moved the cards below the planner card, keeping `reveal(1)`, so they fade in out of page order. Jest 380 green with one new case; type-check, lint and the build against a closed port green by hand, `verify.mjs` blocked by [BUG-069](../bugs/bugs.md#bug-069). Not seen in a browser.
 - [x] **P2** **An event card's Like and Share show on touch devices** — **done 2026-09-17**, no spec (a one-line change, planned in session) ([BUG-062](../bugs/fixed_bugs.md#bug-062)). They were hidden with `opacity-0 group-hover:opacity-100`, and Tailwind v4 applies `group-hover` only under `@media (hover: hover)`, so no phone or tablet ever showed them, while they stayed tappable. Arpan asked for the options first: user-agent detection, a `matchMedia` hook, a width breakpoint and a CSS hover-capability query. The last won as pure CSS, one class string, and the same signal Tailwind already uses, so the two cannot disagree. `EventCard.tsx:49` is now visible by default and hover-revealed only where hovering is possible, plus `focus-within` so a keyboard user sees what they focus. The same pattern in `ManageClubPill` and `ConversationSidebar` is queued, not fixed. `verify.mjs` green; not seen on a touch device.
 - [x] **P2** ~~The club page's event tabs render mock data~~ — **done 2026-09-16** with the club page redesign below. `page.tsx` calls `listEventsByClub` once and splits the result with `hasEnded` from `lib/event-time.ts`, so an event that is *running* stays under Upcoming instead of being filed as Past ([ADR-020](../decisions/ADR-020-event-attendable-until-its-end-time.md)); upcoming sorts soonest-first, past most-recent-first. The `followers · events` line was **not** un-commented: Arpan chose on 2026-09-16 to keep every stat off the page, so the tab pills' own counts are the only numbers on it.
@@ -429,6 +432,14 @@ Event reminders, a daily note of new events from followed clubs, the weekly
 digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
+
+### Club event management — 2026-12-31
+
+Names and counts of who is coming, ticket links that ask whether you got one,
+emails to a club's team, and emails about moved events
+([spec](../specs/2026-12-31-club-event-management.md)). Found on the way that
+nothing had ever counted who was going
+([BUG-078](../bugs/fixed_bugs.md#bug-078)).
 
 ### Infisical local runtime injection — 2026-12-29
 

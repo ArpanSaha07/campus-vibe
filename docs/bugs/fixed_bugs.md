@@ -6,7 +6,8 @@ Last updated: **2026-12-31**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
-| [BUG-078](#bug-078) | Low | 2026-12-31 | A shared link to the site showed a random event poster: no page named a preview image, so chat apps picked one |
+| [BUG-079](#bug-079) | Low | 2026-12-31 | A shared link to the site showed a random event poster: no page named a preview image, so chat apps picked one |
+| [BUG-078](#bug-078) | High | 2026-12-31 | Every event said 0 going and showed all its spots as free: `events.registered` was read everywhere and written nowhere, so a full event kept taking people |
 | [BUG-077](#bug-077) | Low | 2026-12-30 | Club-form submission tests timed out while typing fixture text through the new live preview; user-event paste preserves input behavior without per-character rendering |
 | [BUG-068](#bug-068) | Low | 2026-12-29 | A profile accepted at most 76 interests while the picker offered 92 and never stopped you; both now stop at 20 |
 | [BUG-042](#bug-042) | Low | 2026-12-29 | Event photos and profile avatars had no read path: events fixed 2026-09-12, avatars dropped because there will be no profile photos |
@@ -72,7 +73,7 @@ Last updated: **2026-12-31**
 
 ---
 
-### BUG-078
+### BUG-079
 **A shared link showed an event poster instead of the logo** - Low - FIXED 2026-12-31
 
 Sharing `campusvibe-mcgill.com` in a chat showed a club's event poster with the
@@ -83,6 +84,18 @@ The root layout now names `public/link-preview.png` through `linkPreview()`
 (`frontend/app/lib/link-preview.ts`), and every page inherits it. Event and club
 pages pass their own photo, and fall back to the logo without one. Apps keep a
 preview for a while, so an old one can outlive the deploy.
+**Nothing ever counted who was going** - High - FIXED 2026-12-31
+
+`events.registered` was mapped, served and drawn, and no code wrote it. Every
+event therefore had 0 going, spots left always showed the full capacity, and
+nothing refused the next person at a full event.
+
+`Event.registered` is now a `@Formula` that counts `user_event_rsvps`, so there is
+no counter to drift. `MyEventService.rsvp` locks the event row, then refuses an
+event that has ended or is full; an event with a ticket link is never full.
+Covered by `EventAudienceIT`. The old column stays, unread.
+
+---
 
 ### BUG-077
 **Club-form submission fixtures exceed the default test timeout** - Low - FIXED 2026-12-30

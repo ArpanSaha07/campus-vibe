@@ -42,6 +42,7 @@ const event = (id: number, title: string, dateTime: string) =>
     address: null,
     directions: null,
     goodToKnow: [],
+    ticketUrl: null,
     slug: "event-abc123",
   } satisfies ApiEvent);
 

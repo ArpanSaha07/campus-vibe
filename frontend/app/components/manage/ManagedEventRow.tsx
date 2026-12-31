@@ -1,32 +1,41 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, UsersRound } from "lucide-react";
 import EventRow from "@/app/components/event/EventRow";
 import Button from "@/app/components/ui/Button";
 import { useDeleteEvent } from "@/app/hooks/useDeleteEvent";
-import { eventWhen, placeOf } from "@/app/lib/event-text";
-import type { EventInstance } from "@/app/types";
+import { eventWhen, turnout } from "@/app/lib/event-text";
+import type { EventCounts, EventInstance } from "@/app/types";
 
-/** One of the club's events, with Edit and Delete. Delete asks once, in place. */
+/**
+ * One of the club's events, with who is going, Edit and Delete. Delete asks
+ * once, in place.
+ */
 export default function ManagedEventRow({
   event,
+  counts,
   past,
   onDeleted,
 }: {
   event: EventInstance;
+  /** Absent until it loads. */
+  counts?: EventCounts;
   past: boolean;
   onDeleted: () => void;
 }) {
   const [asking, setAsking] = useState(false);
   const { remove, deleting, error } = useDeleteEvent(event.eventId, onDeleted);
-  const count = `${event.registered.toLocaleString("en-US")} ${past ? "went" : "going"}`;
+  const count = turnout(counts ?? { going: event.registered }, {
+    past,
+    ticketed: Boolean(event.ticketUrl),
+  });
 
   return (
     <EventRow
       event={event}
       when={eventWhen(event)}
-      detail={[placeOf(event).place, count].filter(Boolean).join(", ")}
+      detail={count}
       dimmed={past}
       stacked
       actions={
@@ -62,9 +71,18 @@ export default function ManagedEventRow({
           <>
             <Button
               tone="ghost"
+              href={`/manage/${event.organizer}/events/${event.eventId}`}
+              aria-label={`People going to ${event.title}`}
+              className="max-lg:flex-1 max-lg:px-2!"
+            >
+              <UsersRound className="h-[18px] w-[18px]" aria-hidden="true" />
+              People
+            </Button>
+            <Button
+              tone="ghost"
               href={`/manage/${event.organizer}/events/${event.eventId}/edit`}
               aria-label={`Edit ${event.title}`}
-              className="max-lg:flex-1"
+              className="max-lg:flex-1 max-lg:px-2!"
             >
               <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
               Edit
@@ -73,7 +91,7 @@ export default function ManagedEventRow({
               tone="ghost"
               onClick={() => setAsking(true)}
               aria-label={`Delete ${event.title}`}
-              className="text-neon-red! max-lg:flex-1"
+              className="text-neon-red! max-lg:flex-1 max-lg:px-2!"
             >
               Delete
             </Button>

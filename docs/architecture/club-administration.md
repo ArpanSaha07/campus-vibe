@@ -625,6 +625,10 @@ list must not make the app believe the user manages nothing.
 
 ## Change log
 
+- 2026-12-31 — **the club team sees who is coming.** `GET /api/v1/events/{id}/participants`
+  (names, guarded by `canManageEvent`) and `GET /api/v1/clubs/{clubId}/event-counts`
+  (guarded by `canManageClub`) feed the page behind People on each event, the
+  Events tab and Next up. An address never leaves `EventAudience`.
 - 2026-12-30 — **a platform admin can delete a club** (CEM-04), from `/admin` or
   the club's Overview.
 - 2026-09-16 — **events have an end time.** The overview's upcoming count and

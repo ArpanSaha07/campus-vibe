@@ -25,8 +25,10 @@ import com.campusvibe.clubadmin.ManagedClubDTO;
 import com.campusvibe.instagram.AdminInstagramDTO;
 import com.campusvibe.instagram.ClubInstagramDTO;
 import com.campusvibe.instagram.InstagramImportRunDTO;
+import com.campusvibe.event.EventCountsDTO;
 import com.campusvibe.event.EventDTO;
 import com.campusvibe.event.EventNote;
+import com.campusvibe.event.EventParticipantsDTO;
 import com.campusvibe.user.MyEventDTO;
 import com.campusvibe.user.UserDTO;
 import com.campusvibe.taxonomy.ClubCategoryDTO;
@@ -86,6 +88,8 @@ class ApiContractTest {
     static {
         CONTRACTED.put("EventDTO", EventDTO.class);
         CONTRACTED.put("EventNote", EventNote.class);
+        CONTRACTED.put("EventCountsDTO", EventCountsDTO.class);
+        CONTRACTED.put("EventParticipantsDTO", EventParticipantsDTO.class);
         CONTRACTED.put("ClubDTO", ClubDTO.class);
         CONTRACTED.put("UserDTO", UserDTO.class);
         CONTRACTED.put("MyEventDTO", MyEventDTO.class);

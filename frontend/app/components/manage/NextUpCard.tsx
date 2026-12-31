@@ -1,14 +1,22 @@
 import Image from "next/image";
-import { Pencil } from "lucide-react";
+import { Pencil, UsersRound } from "lucide-react";
 import { InviteIconButton } from "@/app/components/event/InviteButton";
 import Button, { buttonClasses } from "@/app/components/ui/Button";
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
-import { eventWhen, spotsLeft, titleSize } from "@/app/lib/event-text";
-import type { EventInstance } from "@/app/types";
+import { eventWhen, spotsLeft, titleSize, turnout } from "@/app/lib/event-text";
+import type { EventCounts, EventInstance } from "@/app/types";
 
-/** The club's next event as its team sees it: how full it is, Edit and Share. */
-export default function NextUpCard({ event }: { event: EventInstance }) {
-  const left = spotsLeft(event);
+/** The club's next event as its team sees it: who is coming, Edit and Share. */
+export default function NextUpCard({
+  event,
+  counts,
+}: {
+  event: EventInstance;
+  /** Absent until it loads. */
+  counts?: EventCounts;
+}) {
+  const going = counts?.going ?? event.registered;
+  const left = spotsLeft({ ...event, registered: going });
   return (
     <section
       aria-label="Next event"
@@ -38,16 +46,25 @@ export default function NextUpCard({ event }: { event: EventInstance }) {
             {event.title}
           </h2>
           <p className="mt-2 text-haze-100 lg:text-[17px]">
-            {event.registered.toLocaleString("en-US")} going
+            {turnout({ going, saved: counts?.saved }, { ticketed: Boolean(event.ticketUrl) })}
             {left !== null && `, ${left} ${left === 1 ? "spot" : "spots"} left`}
           </p>
         </div>
         <div className="flex gap-2">
           <Button
             tone="white"
+            href={`/manage/${event.organizer}/events/${event.eventId}`}
+            aria-label={`People going to ${event.title}`}
+            className="max-lg:flex-1 max-lg:px-2!"
+          >
+            <UsersRound className="h-[18px] w-[18px]" aria-hidden="true" />
+            People
+          </Button>
+          <Button
+            tone="ghost"
             href={`/manage/${event.organizer}/events/${event.eventId}/edit`}
             aria-label={`Edit ${event.title}`}
-            className="max-lg:flex-1"
+            className="max-lg:flex-1 max-lg:px-2!"
           >
             <Pencil className="h-[18px] w-[18px]" aria-hidden="true" />
             Edit
@@ -55,7 +72,7 @@ export default function NextUpCard({ event }: { event: EventInstance }) {
           <InviteIconButton
             event={event}
             label="Share"
-            className={buttonClasses("ghost", "md", "max-lg:flex-1")}
+            className={buttonClasses("ghost", "md", "max-lg:flex-1 max-lg:px-2!")}
           />
         </div>
       </div>

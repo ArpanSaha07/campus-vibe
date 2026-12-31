@@ -1,12 +1,12 @@
 # Email notifications
 
-**Code as of:** `0e06fea` - notification event queries and HTML/plain-text links reviewed 2026-12-30.
+**Code as of:** `815e5d8` plus the club event management branch, 2026-12-31.
 **Code:** `backend/.../notification/`, `backend/.../mail/`,
 `clubadmin/ClubRequestMailer.java`, `club/ClubDeletionMailer.java`, `V51__create_email_deliveries.sql`,
 `frontend/app/components/unsubscribe/`
 **Tests:** `NotificationJobsIT`, `ClubRequestAnswerMailIT`, `ClubDeletionIT`, `SmtpMailSenderTest`,
 `Unsubscribe.test.tsx`, `EmailUpdates.test.tsx`
-**Spec:** [2026-12-30](../specs/2026-12-30-email-notifications.md)
+**Spec:** [2026-12-30](../specs/2026-12-30-email-notifications.md) · [2026-12-31](../specs/2026-12-31-club-event-management.md)
 **State:** built, and off until Arpan sets the properties below
 
 ## For Arpan
@@ -16,6 +16,9 @@
 | Event reminder | Everyone going | About 24 hours before, once per start time | Event reminders |
 | New events from your clubs | Followers | 17:00, at most one a day | New events from your clubs |
 | Weekly digest | Everyone, until they turn it off | Sunday 17:00, up to 8 events | Weekly digest |
+| An event you saved or are going to moved | Everyone who had it before the change | 5 minutes after the club saves a new start or place | Changes to your events |
+| An event you run is close | The club's owner and admins | 24 hours and 2 hours before | Events you run |
+| How your events are doing | The club's owner and admins | Monday 09:00, or every day at 09:00 when somebody new joined, or never | Events you run, and how often |
 | Club request approved or rejected | The person who asked | At once | None |
 
 *Example.* The Instagram import adds five events on Tuesday to clubs Sam follows.
@@ -73,6 +76,31 @@ list rows and plain-text body (`EmailTemplate.java:77`, `:147`, `:193`).
 `NotificationJobs.java:57` selects `e.slug` into `EventLine`; numeric ids still
 identify deliveries. See [event URLs](api-and-caching.md#event-url-slugs---adr-037).
 
+### A moved event
+
+`EventService.noteMove` stamps `time_changed_at` and `place_changed_at` (V58) when
+an edit changes the start, or the place, room or address, of an event that is not
+over. The job waits five minutes, so that a club fixing a typo sends one email, and
+gives up after six hours. Only people who saved or joined before the change are
+told, which is why V56 records when that happened. The stamp is part of the
+delivery key, so a second move is a second email.
+
+*Example.* The chess club moves Blitz night from Room 5 to Room 9 at 14:00 and to
+Room 7 at 14:03. Everyone going gets one email at about 14:15 that says Room 7.
+
+### The club's team
+
+`sendTeamBeforeEvents` and `sendTeamSummaries` write to every active owner and
+admin, with how many are going and how many saved. The choice of how often is in
+`user_notification_preferences.team_update_frequency` (V59): `BEFORE_EVENTS`,
+`WEEKLY` (the default) or `DAILY`. The two emails before an event come with all
+three; only the switch turns them off. For an event with a ticket link the count
+is of people who say they have a ticket.
+
+The bell shows the same news without any email: `lib/notifications.ts` works it out
+from `GET /api/v1/clubs/{clubId}/event-counts` and the change times in
+`MyEventDTO`.
+
 ## Unsubscribing
 
 The footer link opens `/unsubscribe`, which asks for one press. Mail apps with
@@ -94,11 +122,11 @@ GET changes nothing, because mail scanners open every link.
 1. Club announcements and Product news have no email, because nothing in the app
    can write either. Settings hides both switches and keeps their stored values.
 2. Someone who joins an event 3 to 24 hours before it gets the reminder within 15
-   minutes, which reads a little like a confirmation. RSVPs store no time, so the
-   job cannot tell.
+   minutes, which reads a little like a confirmation. RSVPs store a time
+   since V56, so the job could now skip them.
 3. Each email opens its own SMTP connection, so expect about two or three a
    second. That is minutes for a thousand people. Reminders wait behind a digest
    run that is still going.
-4. A cancelled event sends nothing (CEM-11).
+4. A cancelled event sends nothing (CEM-11), and neither does a deleted one.
 5. Digests share a sender with sign-in codes, which McGill already files as Junk.
    `EMAIL_DIGEST_FROM` moves the digest to another address at the verified domain.

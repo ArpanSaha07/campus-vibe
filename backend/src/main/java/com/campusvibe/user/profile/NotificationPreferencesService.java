@@ -52,6 +52,11 @@ public class NotificationPreferencesService {
 		preferences.setWeeklyDigest(request.weeklyDigest());
 		preferences.setNewFollowerEvents(request.newFollowerEvents());
 		preferences.setProductNews(request.productNews());
+		if (request.eventChanges() != null) preferences.setEventChanges(request.eventChanges());
+		if (request.clubTeamUpdates() != null) preferences.setClubTeamUpdates(request.clubTeamUpdates());
+		if (request.teamUpdateFrequency() != null) {
+			preferences.setTeamUpdateFrequency(request.teamUpdateFrequency());
+		}
 
 		return mapper.apply(preferencesRepository.save(preferences));
 	}

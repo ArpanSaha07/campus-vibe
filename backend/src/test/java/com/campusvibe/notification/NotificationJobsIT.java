@@ -111,6 +111,118 @@ class NotificationJobsIT extends AbstractIntegrationTest {
         assertEquals(List.of(), mail().delivered());
     }
 
+    // --------------------------------------------------------------- changes
+
+    @Test
+    void everyoneWhoHadTheEventHearsOnceThatItMoved() {
+        Event event = event("Blitz night", WEDNESDAY_NOON.plusDays(5));
+        going(uma, event);
+        User sam = person("sam@campus.com");
+        saved(sam, event);
+        person("ben@campus.com");
+        User late = person("late@campus.com");
+        going(late, event);
+        jdbcTemplate.update("UPDATE user_event_rsvps SET created_at = ? WHERE user_id = ?",
+                java.sql.Timestamp.from(WEDNESDAY_NOON.plusMinutes(1).toInstant()), late.getId());
+
+        event.setLocation("Leacock");
+        event.setRoom("132");
+        event.setPlaceChangedAt(WEDNESDAY_NOON.toInstant());
+        eventRepository.save(event);
+
+        run(WEDNESDAY_NOON.plusMinutes(4));
+        assertEquals(List.of(), mail().delivered(), "the club may still be editing");
+        run(WEDNESDAY_NOON.plusMinutes(15));
+        run(WEDNESDAY_NOON.plusMinutes(30));
+
+        assertEquals(java.util.Set.of("uma@campus.com", "sam@campus.com"),
+                mail().delivered().stream().map(OutgoingMail::to).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(2, mail().delivered().size());
+        OutgoingMail email = mail().delivered().getFirst();
+        assertEquals("New place: Blitz night", email.subject());
+        assertTrue(email.text().contains("Leacock, 132"), email.text());
+    }
+
+    @Test
+    void aChangeNobodyCouldBeToldOfInTimeIsDropped() {
+        Event event = event("Blitz night", WEDNESDAY_NOON.plusDays(5));
+        going(uma, event);
+        event.setTimeChangedAt(WEDNESDAY_NOON.minusHours(7).toInstant());
+        eventRepository.save(event);
+        run(WEDNESDAY_NOON);
+        assertEquals(List.of(), mail().delivered());
+    }
+
+    // -------------------------------------------------------- the club's team
+
+    @Test
+    void theTeamHearsHowManyAreComingADayAndTwoHoursBefore() {
+        Event event = event("Blitz night", WEDNESDAY_NOON.plusHours(24));
+        User ana = person("ana@campus.com");
+        makeClubOwner(chess, uma);
+        makeClubAdmin(chess, ana);
+        // Uma and Ana run the club. The guests are not told.
+        for (int i = 0; i < 3; i++) jdbcTemplate.update(
+                "INSERT INTO user_event_rsvps (user_id, event_id) VALUES (?, ?)",
+                createUser("Guest", "g" + i + "@campus.com", RoleName.ROLE_USER).getId(), event.getId());
+        saved(ana, event);
+
+        run(WEDNESDAY_NOON);
+        run(WEDNESDAY_NOON.plusMinutes(15));
+        assertEquals(2, mail().delivered().size());
+        OutgoingMail dayBefore = mail().delivered().getFirst();
+        assertEquals("Blitz night: 3 going", dayBefore.subject());
+        assertTrue(dayBefore.text().contains("3 people are going and 1 saved it."), dayBefore.text());
+        assertTrue(dayBefore.text().contains("/manage/chess/events/" + event.getId()), dayBefore.text());
+
+        mail().clear();
+        run(WEDNESDAY_NOON.plusHours(21));
+        assertEquals(List.of(), mail().delivered(), "three hours before");
+        run(WEDNESDAY_NOON.plusHours(22));
+        run(WEDNESDAY_NOON.plusHours(23));
+        assertEquals(2, mail().delivered().size());
+    }
+
+    @Test
+    void howOftenASummaryComesIsEachPersonsChoice() throws Exception {
+        ZonedDateTime mondayNine = SUNDAY_FIVE.plusDays(1).withHour(9);
+        Event event = event("Blitz night", mondayNine.plusDays(4));
+        User guest = createUser("Guest", "guest@campus.com", RoleName.ROLE_USER);
+        going(guest, event);
+        joinedAt(guest, event, mondayNine.minusDays(2));
+
+        User weekly = person("weekly@campus.com");
+        User daily = person("daily@campus.com");
+        User before = person("before@campus.com");
+        User off = person("off@campus.com");
+        makeClubOwner(chess, weekly);
+        for (User admin : List.of(daily, before, off)) makeClubAdmin(chess, admin);
+        saveTeamSettings(daily, true, "DAILY");
+        saveTeamSettings(before, true, "BEFORE_EVENTS");
+        saveTeamSettings(off, false, "DAILY");
+
+        run(mondayNine);
+        run(mondayNine.plusMinutes(15));
+        // The weekly digest may still be going out on Monday morning.
+        List<OutgoingMail> summaries = mail().delivered().stream()
+                .filter(sent -> sent.subject().startsWith("Your events")).toList();
+        assertEquals(1, summaries.size(), () -> subjects().toString());
+        OutgoingMail summary = summaries.getFirst();
+        assertEquals("weekly@campus.com", summary.to());
+        assertEquals("Your events: 1 new going this week", summary.subject());
+        assertTrue(summary.text().contains("1 going (1 new), 0 saved"), summary.text());
+
+        // Tuesday, after somebody joined on Monday evening.
+        mail().clear();
+        joinedAt(guest, event, mondayNine.plusHours(10));
+        run(mondayNine.plusDays(1));
+        assertEquals("daily@campus.com", only().to());
+
+        mail().clear();
+        run(mondayNine.plusDays(2));
+        assertEquals(List.of(), mail().delivered(), "nothing new since yesterday");
+    }
+
     // ------------------------------------------------- new events from clubs
 
     @Test
@@ -359,6 +471,25 @@ class NotificationJobsIT extends AbstractIntegrationTest {
     private void going(User user, Event event) {
         jdbcTemplate.update("INSERT INTO user_event_rsvps (user_id, event_id) VALUES (?, ?)",
                 user.getId(), event.getId());
+    }
+
+    private void saved(User user, Event event) {
+        jdbcTemplate.update("INSERT INTO user_saved_events (user_id, event_id, created_at) VALUES (?, ?, NULL)",
+                user.getId(), event.getId());
+    }
+
+    private void joinedAt(User user, Event event, ZonedDateTime when) {
+        jdbcTemplate.update("UPDATE user_event_rsvps SET created_at = ? WHERE user_id = ? AND event_id = ?",
+                java.sql.Timestamp.from(when.toInstant()), user.getId(), event.getId());
+    }
+
+    private void saveTeamSettings(User user, boolean on, String frequency) throws Exception {
+        mockMvc.perform(put("/api/v1/users/me/notification-preferences")
+                        .header("Authorization", bearer(user))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "clubTeamUpdates", on, "teamUpdateFrequency", frequency))))
+                .andExpect(status().isOk());
     }
 
     private void follows(User user, Club club) {

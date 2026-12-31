@@ -323,6 +323,8 @@ what a tool is for; nothing in them is a permission.
 | `unchanged` | already so: already following, already going, not saved |
 | `offered` | a calendar link; nothing is written |
 | `ended` | the event has ended (ADR-020) |
+| `full` | every spot is taken |
+| `needs_ticket` | the club sells tickets elsewhere, so only the student can say they have one |
 | `not_found` | no such club or event |
 | `not_allowed` | outside the fence |
 

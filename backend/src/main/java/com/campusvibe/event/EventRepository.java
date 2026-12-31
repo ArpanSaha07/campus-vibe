@@ -64,6 +64,17 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @EntityGraph(attributePaths = "organizer")
     List<Event> findByDateTimeBetween(Instant from, Instant to);
 
+    /**
+     * Holds the event until the transaction ends, so two people cannot take the
+     * last spot at once. Empty when there is no such event.
+     */
+    @Query(value = "SELECT id FROM events WHERE id = :id FOR NO KEY UPDATE", nativeQuery = true)
+    Optional<Long> lock(Long id);
+
+    /** Asked after {@link #lock}, so it counts whoever got there first. */
+    @Query(value = "SELECT COUNT(*) FROM user_event_rsvps WHERE event_id = :id", nativeQuery = true)
+    long countGoing(Long id);
+
     /** Imported events whose description may still name its Instagram account; see InstagramCreditLineBackfill. */
     @Query("""
             select e.id from Event e
