@@ -15,6 +15,10 @@ code. See the banner above; do not read a distance into this.
 > against lines 150-177 of this file. Treat it as a rejected-alternatives
 > archive, not as a description of current behaviour.
 >
+> Event-link review at `0e06fea`, 2026-12-30: search results use the stored
+> slug through `eventPath` (`frontend/app/components/layout/SearchBox.tsx:140`).
+> Ranking is unchanged. This narrow review does not reconcile the design note.
+>
 > The shipped implementation lives in
 > `backend/src/main/java/com/campusvibe/search/` — `SearchRepository.java`
 > carries the actual hybrid ranking formula. **As of 2026-09-14 meaning-only

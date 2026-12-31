@@ -34,6 +34,7 @@ const chessEvent = toEventInstance({
   topics: [],
   formats: [],
   sourceUrl: null,
+  slug: "event-abc123",
 });
 
 const chessClub = toClub({
@@ -132,7 +133,7 @@ describe("SearchBox", () => {
     await userEvent.type(screen.getByRole("textbox"), "chess");
 
     const link = await screen.findByText("Chess Night");
-    expect(link.closest("a")).toHaveAttribute("href", "/events/1");
+    expect(link.closest("a")).toHaveAttribute("href", "/events/event-abc123");
 
     await userEvent.click(link);
     await waitFor(() =>

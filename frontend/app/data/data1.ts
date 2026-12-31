@@ -6,6 +6,7 @@ import { Club } from "@/app/types";
 export const popularEvents: EventInstance[] = [
   {
     eventId: "sat-2025",
+    slug: "demo-event-sat-2025-abc123",
     title: "ReMode, Circular Fashion Festival | Festival de Mode...",
     details: "A festival celebrating circular fashion and sustainability.",
     dateTime: new Date("2025-09-28T12:00:00"),
@@ -29,6 +30,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "mts-2025",
+    slug: "demo-event-mts-2025-abc123",
     title: "Persian New Year Celebration",
     details: "Celebrate the Persian New Year with traditional music, dance, and food.",
     dateTime: new Date("2025-10-06T09:00:00"),
@@ -52,6 +54,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "art-expo-montreal",
+    slug: "demo-event-art-expo-montreal-abc123",
     title: "Art Expo Montreal",
     details: "Showcase of local and international artists.",
     dateTime: new Date("2025-10-18T11:00:00"),
@@ -75,6 +78,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "startup-pitch-night",
+    slug: "demo-event-startup-pitch-night-abc123",
     title: "Startup Pitch Night",
     details: "Pitch your startup ideas to investors.",
     dateTime: new Date("2025-11-03T18:00:00"),
@@ -98,6 +102,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "startup-pitch-night-2",
+    slug: "demo-event-startup-pitch-night-2-abc123",
     title: "Montreal Tech Summit 2025",
     details: "Annual summit for tech enthusiasts and professionals.",
     dateTime: new Date("2025-11-03T18:00:00"),
@@ -121,6 +126,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "annual-ski-trip",
+    slug: "demo-event-annual-ski-trip-abc123",
     title: "Ski Trip to Mont Tremblant",
     details: "A club for skiing enthusiasts at McGill University.",
     dateTime: new Date("2025-11-03T18:00:00"),
@@ -144,6 +150,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "startup-pitch-night-4",
+    slug: "demo-event-startup-pitch-night-4-abc123",
     title: "Startup Pitch Night",
     details: "Pitch your startup ideas to investors.",
     dateTime: new Date("2025-11-03T18:00:00"),
@@ -167,6 +174,7 @@ export const popularEvents: EventInstance[] = [
   },
   {
     eventId: "tech-fair-2025",
+    slug: "demo-event-tech-fair-2025-abc123",
     title: "Tech Fair 2025",
     details: "Explore the latest in technology and innovation.",
     dateTime: new Date("2025-11-03T18:00:00"),

@@ -7,6 +7,13 @@ paths:
 
 # Clubs, seeding and taxonomy
 
+- **Event slugs are assigned once through `EventService.create`.** Preserve
+  them on edits and imports; public URLs use the complete stored slug, while
+  mutations and relations keep numeric ids. Allocation holds a transaction
+  advisory lock until the insert commits and checks existence in a separate
+  statement. Reopen ADR-037 for editable vanity URLs or removal of numeric ids
+  from APIs/media.
+
 **`clubadmin/` was added to the paths above on 2026-09-10.** Half the rules
 below govern code that lives there — `createOwnedBy`'s callers, the seeded
 `official_email`, the proposal that carries a club's links — and none of them

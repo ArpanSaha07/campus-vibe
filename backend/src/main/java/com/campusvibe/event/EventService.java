@@ -22,15 +22,21 @@ public class EventService {
     private final ClubRepository clubRepository;
     private final EventMapper eventMapper;
     private final SearchIndexService searchIndexService;
+    private final EventSlugGenerator slugGenerator;
+    private final EventSlugRepository slugRepository;
 
     public EventService(EventRepository eventRepository,
                         ClubRepository clubRepository,
                         EventMapper eventMapper,
-                        SearchIndexService searchIndexService) {
+                        SearchIndexService searchIndexService,
+                        EventSlugGenerator slugGenerator,
+                        EventSlugRepository slugRepository) {
         this.eventRepository = eventRepository;
         this.clubRepository = clubRepository;
         this.eventMapper = eventMapper;
         this.searchIndexService = searchIndexService;
+        this.slugGenerator = slugGenerator;
+        this.slugRepository = slugRepository;
     }
 
     @Transactional(readOnly = true)
@@ -62,15 +68,33 @@ public class EventService {
         return eventMapper.apply(findEvent(id));
     }
 
+    @Transactional(readOnly = true)
+    public EventDTO getBySlug(String slug) {
+        return eventMapper.apply(eventRepository.findBySlug(slug)
+                .orElseThrow(() -> new ResourceNotFoundException("Event not found")));
+    }
+
     @Transactional
     public EventDTO create(Event event, String organizerId) {
+        if (event.getTitle() == null || event.getTitle().isBlank()) {
+            throw new RequestValidationException("An event needs a title");
+        }
         requireValidTimes(event.getDateTime(), event.getEndTime());
         Club club = clubRepository.findById(organizerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club with id [%s] not found".formatted(organizerId)));
         event.setOrganizer(club);
+        event.setSlug(allocateSlug(event.getTitle()));
         Event saved = eventRepository.save(event);
         searchIndexService.indexEvent(saved);
         return eventMapper.apply(saved);
+    }
+
+    private String allocateSlug(String title) {
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String slug = slugGenerator.generate(title);
+            if (slugRepository.reserve(slug)) return slug;
+        }
+        throw new IllegalStateException("Could not allocate a unique event slug");
     }
 
     /**

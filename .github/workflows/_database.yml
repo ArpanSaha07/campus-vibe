@@ -196,7 +196,7 @@ jobs:
       - name: Verify migration history
         run: |
           set -euo pipefail
-          expected=$(ls -1 "$MIGRATIONS_DIR"/*.sql | wc -l | tr -d ' ')
+          expected=$(find "$MIGRATIONS_DIR" backend/src/main/java/db/migrations -maxdepth 1 -type f \( -name 'V*__*.sql' -o -name 'V*__*.java' \) | wc -l | tr -d ' ')
           applied=$($PSQL -c "SELECT count(*) FROM flyway_schema_history WHERE success;")
           failedrows=$($PSQL -c "SELECT count(*) FROM flyway_schema_history WHERE NOT success;")
 

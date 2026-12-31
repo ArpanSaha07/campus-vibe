@@ -5,7 +5,7 @@ verified end-to-end against the running Docker stack.** Every claim below was
 read from the code or measured; the two places where a rationale could not be
 recovered say so.
 **Authors:** main session.
-**Code as of:** `e81df9e`, except everything about where the session lives, re-read at `63b9fa1` on 2026-12-28 for [ADR-032](../decisions/ADR-032-session-in-an-httponly-cookie.md) — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `54d14b2..0edfd4b` of every mapped path; the Instagram auto-import is now merged, and its changes are the ones the next sentence records, plus `ClubInstagramDTO`, `AdminInstagramDTO` and `InstagramImportRunDTO` joining `api-dto-fields.json` and both contract tests; the stale `event.tsx` and `adapters.ts` line citations are corrected, and the adapter section now notes the imported-event price. This doc previously carried two stamps; this is now the only one. Before that, `54d14b2` plus the Instagram auto-import unit (branch Gabriel) —
+**Code as of:** `0e06fea` - event URL, DTO and cache paths reviewed 2026-12-30; the remaining historical sections retain their stated verification scope.
 re-read 2026-11-25: `EventDTO` gained `sourceUrl`, in `api-dto-fields.json` and
 both contract tests; `GET /api/v1/events?upcoming=true` now also feeds the
 homepage rows through `listUpcomingEvents`, under the same `events` cache policy;
@@ -325,9 +325,71 @@ Thin, and deliberately so: build a path, pass a cache policy, map through an
 adapter. Two behaviours are worth knowing.
 
 `getClubById` (`club.tsx:42`) and `getEvent` (`event.tsx:42`) return `null` for a
-404 and rethrow everything else. `getEvent` also short-circuits a non-numeric id
-before making any request, because event ids are database bigints and a slug
-cannot name one.
+404 and rethrow everything else. `getEvent` accepts a stored slug or a legacy
+numeric id, rejects malformed/overlong input locally and bounds numeric values
+to PostgreSQL bigint. Slugs use `/api/v1/events/by-slug/{slug}`; numeric API reads
+remain available (`frontend/app/lib/event.tsx:42`).
+
+### Event URL slugs - ADR-037
+
+Implemented 2026-12-30. All 616 frontend tests, 300 backend unit tests and 380
+PostgreSQL integration tests pass. The production frontend returned 308/200/404
+correctly against a test API. See the spec for verification and local migration
+reconciliation after concurrent changes on main.
+Arpan approved [ADR-037](../decisions/ADR-037-event-pages-use-stored-title-and-random-slugs.md)
+and the [spec](../specs/2026-12-30-event-url-slugs.md) before implementation.
+
+`EventSlugGenerator` normalizes accents, lowercases with `Locale.ROOT`, removes
+apostrophes, replaces other separators with hyphens and limits the prefix to
+40 characters at a word boundary. An empty normalized title becomes `event`,
+and an overlong single word is cut at 40. Six random lowercase letters/digits
+follow, independent of the numeric id
+(`backend/src/main/java/com/campusvibe/event/EventSlugGenerator.java:15`).
+
+The service allocates at creation only. `Event.slug` is not updatable through
+JPA, so title/date edits and Instagram enrichment keep the shared URL. Existing
+ids still own bookmarks, RSVPs, management actions and media. Instagram creation
+already passes through the same service
+(`backend/src/main/java/com/campusvibe/instagram/InstagramPublishService.java:123`).
+The development seeder currently creates clubs, not events; direct test fixtures
+explicitly supply slugs through `EventFixtures`.
+
+Allocation takes a PostgreSQL transaction advisory lock on each candidate, then
+checks existence in a separate statement. That second statement takes a fresh
+READ COMMITTED snapshot after waiting for a concurrent creator. An existing slug
+causes a new random candidate, at most ten attempts. The unique database constraint
+is the final guard; catching a uniqueness error inside the same JPA transaction
+would leave the transaction unusable, so that is deliberately avoided
+(`backend/src/main/java/com/campusvibe/event/EventSlugRepository.java:19`).
+
+V54 is a Java Flyway migration under `backend/src/main/java/db/migrations`,
+compiled into the existing `classpath:db/migrations` location. It adds the column,
+backfills existing rows without changing ids or relations, then applies non-null,
+unique and format constraints. Its normalization algorithm is frozen in the
+migration so later application edits do not change historical migration behavior
+(`backend/src/main/java/db/migrations/V54__add_event_slugs.java:16`). It shares
+version numbering and immutability rules with SQL migrations. Flyway does not
+checksum this Java migration; the shared-file guard also covers this location.
+
+`EventDTO.slug` travels through the contract and adapters. Notification emails
+also read the stored slug for HTML, plain-text and button links
+(`backend/src/main/java/com/campusvibe/notification/EmailTemplate.java:77`). Public links use
+`eventPath`; numeric API mutations and management links keep their ids. The event
+page issues a permanent 308 redirect before rendering for a numeric link and emits
+the stored slug as its canonical URL
+(`frontend/app/(main)/events/[eventId]/page.tsx:33`,
+`frontend/app/(main)/events/[eventId]/page.tsx:46`). Lookup matches the whole slug,
+not just its suffix. Missing events become 404; outages propagate to the error
+boundary, including during metadata generation.
+
+Deploy the backend first and allow V54 to finish, then deploy the frontend. A
+pre-upgrade cached DTO temporarily links through the old numeric path; a detail
+read missing its slug retries without cache before redirecting. If the live API
+still has no slug, the read fails instead of looping
+(`frontend/app/lib/event-path.ts:2`, `frontend/app/lib/event.tsx:56`). Public lists
+catch up within the existing five-minute TTL or through event-tag invalidation.
+Deploying the old backend after V54 needs a compatibility fix: old inserts omit
+the required slug. Do not remove V54 or reset a database to roll back the UI.
 
 **An edit form never reads through these.** `getEventForEdit` (`event.tsx`) and
 `getClubForEdit` (`services/clubService.ts`) fetch with `auth: true` and no cache
@@ -779,6 +841,9 @@ Prioritised, each with the trigger for doing it.
 ---
 
 ## Change log
+
+- **2026-12-30** - Stored event slugs, legacy numeric redirects, canonical URLs,
+  contract field and cache-transition handling; complete automated verification passed.
 
 - **2026-09-16** — Planner backend. The eight planner DTOs contracted on both
   sides; `AiServiceUnavailableException` → 503; error handlers preset their JSON

@@ -56,7 +56,7 @@ class EventMediaIT extends AbstractIntegrationTest {
         event.setOrganizer(club);
         event.setDateTime(Instant.parse("2026-10-01T18:00:00Z"));
         event.setEndTime(Instant.parse("2026-10-01T20:00:00Z"));
-        return new Managed(eventRepository.save(event), owner);
+        return new Managed(eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event)), owner);
     }
 
     @Test
@@ -162,7 +162,7 @@ class EventMediaIT extends AbstractIntegrationTest {
         Event event = managed.event();
         event.getImages().add("https://images.unsplash.com/photo-123.jpg");
         event.getImages().add("/banners/fta.jpg");
-        Long id = eventRepository.save(event).getId();
+        Long id = eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event)).getId();
 
         mockMvc.perform(get("/api/v1/events/" + id + "/images/0"))
                 .andExpect(status().isNotFound());

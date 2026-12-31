@@ -20,7 +20,7 @@ settles the presigned-upload question that has been the first item in
 
 - **Presigned URLs, for uploads or reads.** Decided against below; `reference.md`
   §9 stays unimplemented and the sections describing it get a banner saying so.
-- **Event banner and profile avatar read paths** ([BUG-042](../bugs/bugs.md#bug-042)).
+- **Event banner and profile avatar read paths** ([BUG-042](../bugs/fixed_bugs.md#bug-042)).
   An event banner will upload to the right bucket after this and still not be
   displayable. That is the club-shaped read path's own unit.
 - **§20 deletes.** Banner images still have no delete endpoint, and deleting a

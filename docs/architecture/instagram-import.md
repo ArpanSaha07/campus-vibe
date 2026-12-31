@@ -1,6 +1,6 @@
 # Instagram auto-import
 
-**Code as of:** `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `3ab5901..0edfd4b` of the mapped paths; `49e69aa` and `bd07440` are the dashboard and admin controls unit (V40 to V44, host clubs, the backfill) this doc already described while uncommitted, and its named methods, settings and the 461-row CSV were checked against them; the two later commits change nothing described here (`ffb5d76` swaps the homepage Outdoors row for a personalised one in `LiveEventSection`, `4074901` guards a capacity parse in `CandidateRules`). Before that, `3ab5901` plus the uncommitted club dashboard and admin import controls unit, 2026-11-26.
+**Code as of:** `0e06fea` - event creation and card links reviewed 2026-12-30; the remaining import pipeline retains its prior e81df9e review scope.
 
 How events get from McGill club Instagram accounts onto CampusVibe without anyone
 typing them in. Spec: [2026-11-25-instagram-auto-import](../specs/2026-11-25-instagram-auto-import.md)
@@ -82,6 +82,12 @@ price, capacity, banner) and appends highlights it did not have. It never
 overwrites.
 
 ## Clubs, links and images
+
+Published events receive their stored slug through `EventService.create`
+(`backend/src/main/java/com/campusvibe/instagram/InstagramPublishService.java:123`).
+`EventPhotoCard.tsx:83` links through `eventPath`, so imported and manual events
+share the same URL rule. Enrichment preserves that slug; see
+[ADR-037](../decisions/ADR-037-event-pages-use-stored-title-and-random-slugs.md).
 
 An event needs a club. `InstagramPublishService.clubFor` links the account to a
 club whose contact links already name it, else creates one named after the

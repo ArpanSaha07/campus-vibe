@@ -26,6 +26,7 @@ const apiEvent: ApiEvent = {
   topics: ["Games"],
   formats: [],
   sourceUrl: null,
+  slug: "event-abc123",
 };
 
 const apiClub: ApiClub = {

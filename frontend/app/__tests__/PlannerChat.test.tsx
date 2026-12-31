@@ -74,6 +74,7 @@ const hackNight = toEventInstance({
   topics: [],
   formats: [],
   sourceUrl: null,
+  slug: "event-abc123",
 });
 
 function renderNewChat(initialPrompt = "") {
@@ -125,7 +126,7 @@ describe("PlannerChat", () => {
     );
     expect(await screen.findByText("Here's a weekend for you.")).toBeInTheDocument();
     expect(screen.getByText("Plan my weekend")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "AI Hack Night" })).toHaveAttribute("href", "/events/7");
+    expect(screen.getByRole("link", { name: "AI Hack Night" })).toHaveAttribute("href", "/events/event-abc123");
     expect(api.getConversation).not.toHaveBeenCalled();
   });
 

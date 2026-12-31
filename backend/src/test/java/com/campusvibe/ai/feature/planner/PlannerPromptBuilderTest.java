@@ -24,7 +24,7 @@ class PlannerPromptBuilderTest {
 
     private static EventDTO event(long id, String title, Instant start, Instant end, String description) {
         return new EventDTO(id, title, description, start, end, start, "Leacock 232", "Free",
-                "chess-club", "Chess Club", 0, List.of(), false, null, 0, List.of("board-games"), List.of("social"));
+                "chess-club", "Chess Club", 0, List.of(), false, null, 0, List.of("board-games"), List.of("social"), "event-abc123");
     }
 
     private PlannerPromptBuilder builder() {

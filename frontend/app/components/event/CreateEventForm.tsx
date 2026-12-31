@@ -1,5 +1,7 @@
 "use client";
 
+import { eventPath } from "@/app/lib/event-path";
+
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -257,11 +259,13 @@ export default function CreateEventForm({
     };
 
     let eventId: string;
+    let publicPath: string;
     try {
       const saved = editing
         ? await updateEvent(String(initial.id), fields)
         : await createEvent({ ...fields, organizerId: club });
       eventId = saved.eventId;
+      publicPath = eventPath(saved);
     } catch (err) {
       setError(parseApiError(err, "That didn't save. Try again in a moment."));
       setSubmitting(false);
@@ -287,11 +291,11 @@ export default function CreateEventForm({
 
     if (photosFailed) {
       setSubmitting(false);
-      setSavedWithoutPhotos(eventId);
+      setSavedWithoutPhotos(publicPath);
       setError(`The event saved, but the photos didn't upload. ${photosFailed}`);
       return;
     }
-    router.push(`/events/${eventId}`);
+    router.push(publicPath);
   }
 
   if (!editing && !ready) {
@@ -557,7 +561,7 @@ export default function CreateEventForm({
 
         <div className="flex flex-wrap items-center gap-4 border-t border-night-500 pt-6">
           {savedWithoutPhotos !== null ? (
-            <Button href={`/events/${savedWithoutPhotos}`}>View event</Button>
+            <Button href={savedWithoutPhotos}>View event</Button>
           ) : (
             <Button type="submit" disabled={!canSubmit}>
               {submitting

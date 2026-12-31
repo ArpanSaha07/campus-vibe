@@ -32,6 +32,7 @@ const apiEvent = (id: number, title: string): ApiEvent => ({
   topics: [],
   formats: [],
   sourceUrl: null,
+  slug: "event-abc123",
 });
 
 const apiClub = (id: string, name: string): ApiClub => ({

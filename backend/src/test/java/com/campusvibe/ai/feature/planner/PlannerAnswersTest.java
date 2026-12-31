@@ -21,7 +21,7 @@ class PlannerAnswersTest {
     private static EventDTO event(long id) {
         Instant start = Instant.parse("2026-10-01T22:00:00Z");
         return new EventDTO(id, "Event " + id, null, start, start.plusSeconds(7200), start, null, null,
-                "chess-club", "Chess Club", 0, List.of(), false, null, 0, List.of(), List.of());
+                "chess-club", "Chess Club", 0, List.of(), false, null, 0, List.of(), List.of(), "event-abc123");
     }
 
     private static ClubDTO club(String id) {

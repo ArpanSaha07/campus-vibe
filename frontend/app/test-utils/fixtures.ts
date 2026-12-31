@@ -5,6 +5,7 @@ import type { ApiClub, ApiEvent, Club, EventInstance } from "@/app/types";
 export function makeEvent(id: number, dateTime: string, over: Partial<ApiEvent> = {}): EventInstance {
   return toEventInstance({
     id,
+    slug: `event-${id}-abc123`,
     title: `Event ${id}`,
     description: null,
     dateTime,

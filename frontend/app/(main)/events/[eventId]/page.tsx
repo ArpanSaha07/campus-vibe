@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { eventPath } from "@/app/lib/event-path";
 import { Suspense } from "react";
 import { EventActionsBar, EventActionsCard } from "@/app/components/event-page/EventActions";
 import EventDetails from "@/app/components/event-page/EventDetails";
@@ -25,10 +26,11 @@ import type { EventPageProps } from "@/app/types";
 
 export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
   const { eventId } = await params;
-  const event = await getEvent(eventId).catch(() => null);
+  const event = await getEvent(eventId);
   if (!event) return { title: "Event not found · CampusVibe" };
 
   return {
+    alternates: { canonical: `https://www.campusvibe-mcgill.com${eventPath(event)}` },
     title: `${event.title} · CampusVibe`,
     description: event.details || `${event.title}, ${formatEventDateLong(event.dateTime)}.`,
   };
@@ -41,6 +43,7 @@ export default async function EventPage({ params }: EventPageProps) {
   // In the page body rather than inside a Suspense boundary, so the response is
   // not yet streaming and can still carry a 404 status.
   if (!event) notFound();
+  if (eventId !== event.slug) permanentRedirect(eventPath(event));
 
   // Each of these only adds a detail, a logo or a tag's label, so a failure
   // costs that detail and not the page.

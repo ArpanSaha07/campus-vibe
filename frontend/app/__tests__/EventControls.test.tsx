@@ -94,7 +94,7 @@ describe("the heart on an event card", () => {
 
   it("is not nested in the card's link", () => {
     renderWith(<EventPhotoCard event={event} />);
-    expect(screen.getByRole("link", { name: "Chess Night" })).toHaveAttribute("href", "/events/5");
+    expect(screen.getByRole("link", { name: "Chess Night" })).toHaveAttribute("href", "/events/event-5-abc123");
     expect(heart().closest("a")).toBeNull();
   });
 });
@@ -132,7 +132,7 @@ describe("InvitePanel", () => {
     const href = screen.getByRole("link", { name: "WhatsApp" }).getAttribute("href")!;
     const text = new URL(href).searchParams.get("text");
     expect(text).toContain("Come to Chess Night with me!");
-    expect(text).toContain(`${window.location.origin}/events/5`);
+    expect(text).toContain(`${window.location.origin}/events/event-5-abc123`);
   });
 
   it("copies the link, and says when it cannot", async () => {
@@ -140,7 +140,7 @@ describe("InvitePanel", () => {
     const write = jest.spyOn(navigator.clipboard, "writeText").mockResolvedValueOnce(undefined);
     render(<InvitePanel event={event} />);
     await user.click(screen.getByRole("button", { name: "Copy link" }));
-    expect(write).toHaveBeenCalledWith(`${window.location.origin}/events/5`);
+    expect(write).toHaveBeenCalledWith(`${window.location.origin}/events/event-5-abc123`);
     expect(screen.getByRole("status")).toHaveTextContent("Link copied.");
 
     write.mockRejectedValueOnce(new Error("denied"));

@@ -50,14 +50,14 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const MIGRATIONS = "backend/src/main/resources/db/migrations/";
+const MIGRATION_DIRS = ["backend/src/main/resources/db/migrations/", "backend/src/main/java/db/migrations/"];
 const SHARED_REFS = ["origin/develop", "origin/main"];
-const VERSIONED = /^V(\d+)__.+\.sql$/;
+const VERSIONED = /^V(\d+)__.+\.(?:sql|java)$/;
 
 const allow = () => process.exit(0);
 
@@ -69,7 +69,7 @@ function git(args) {
 // Flyway normalises a numeric version, so V06 and V6 are the same migration.
 // Compare the number, never the string.
 const versionOf = (name) => {
-  const match = name.match(VERSIONED);
+  const match = basename(name).match(VERSIONED);
   return match ? Number(match[1]) : null;
 };
 
@@ -86,7 +86,8 @@ const filePath = payload?.tool_input?.file_path;
 if (typeof filePath !== "string" || filePath.length === 0) allow();
 
 const rel = relative(REPO, resolve(REPO, filePath)).split(sep).join("/");
-if (!rel.startsWith(MIGRATIONS)) allow();
+const MIGRATIONS = MIGRATION_DIRS.find((dir) => rel.startsWith(dir));
+if (!MIGRATIONS) allow();
 
 const name = rel.slice(MIGRATIONS.length);
 const version = versionOf(name);
@@ -96,18 +97,18 @@ if (version === null) allow();
 // or has no migrations directory, simply contributes nothing.
 const shared = new Map();
 for (const ref of SHARED_REFS) {
-  const listing = git(["ls-tree", "--name-only", `${ref}:${MIGRATIONS.slice(0, -1)}`]);
+  const listing = git(["ls-tree", "-r", "--name-only", ref, ...MIGRATION_DIRS]);
   if (listing) shared.set(ref, listing.split("\n").filter(Boolean));
 }
 
 const shipped = [...shared]
-  .filter(([, files]) => files.includes(name))
+  .filter(([, files]) => files.includes(rel))
   .map(([ref]) => ref);
 
 const clashes = [];
 for (const [ref, files] of shared) {
   for (const file of files) {
-    if (file !== name && versionOf(file) === version) clashes.push({ ref, file });
+    if (file !== rel && versionOf(file) === version) clashes.push({ ref, file });
   }
 }
 
@@ -117,7 +118,7 @@ if (shipped.length === 0 && clashes.length === 0) allow();
 // suggestion walks straight into the collision this hook just refused.
 let next = "<n+1>";
 try {
-  const local = readdirSync(join(REPO, MIGRATIONS));
+  const local = MIGRATION_DIRS.flatMap((dir) => existsSync(join(REPO, dir)) ? readdirSync(join(REPO, dir)) : []);
   const taken = [local, ...shared.values()]
     .flat()
     .map(versionOf)
@@ -134,10 +135,10 @@ if (shipped.length > 0) {
     `Refused: ${name} already exists on ${shipped.join(" and ")}.`,
     "",
     "A shared migration is immutable. Flyway has run it wherever this branch",
-    "was pulled and recorded its checksum, so editing the file makes the",
-    "checksum disagree and Flyway refuses to start.",
+    "was pulled. SQL checksum validation and the shared-file guard protect",
+    "this history; Java migrations must also remain unchanged.",
     "",
-    `Supersede it with a new migration: ${MIGRATIONS}${next}__<intent>.sql`,
+    `Supersede it with a new migration: ${MIGRATIONS}${next}__<intent>${name.endsWith(".java") ? ".java" : ".sql"}`,
   );
 } else {
   const where = clashes.map((c) => `${c.file} on ${c.ref}`).join(", ");
@@ -149,7 +150,7 @@ if (shipped.length > 0) {
     "Nothing catches that until the two files sit in one tree - the migration",
     "lint on your next push after syncing, or CI on the pull request.",
     "",
-    `Renumber this migration, keeping its intent: ${MIGRATIONS}${next}__<intent>.sql`,
+    `Renumber this migration, keeping its intent: ${MIGRATIONS}${next}__<intent>${name.endsWith(".java") ? ".java" : ".sql"}`,
   );
 }
 

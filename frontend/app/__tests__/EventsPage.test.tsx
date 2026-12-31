@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import DiscoverEvents from "@/app/(main)/events/page";
-import EventPage from "@/app/(main)/events/[eventId]/page";
+import EventPage, { generateMetadata } from "@/app/(main)/events/[eventId]/page";
 import { apiFetch } from "@/app/lib/api";
 import { makeEvent } from "@/app/test-utils/fixtures";
 
@@ -25,6 +25,34 @@ jest.mock("@/app/lib/event", () => ({
 
 const mockFetch = jest.mocked(apiFetch);
 
+it("permanently redirects numeric links before rendering", async () => {
+  const { getEvent } = jest.requireMock("@/app/lib/event");
+  getEvent.mockResolvedValue(makeEvent(26, "2099-01-10T23:00:00Z"));
+  await expect(EventPage({ params: Promise.resolve({ eventId: "26" }) }))
+    .rejects.toMatchObject({ digest: "NEXT_REDIRECT;replace;/events/event-26-abc123;308;" });
+});
+
+it("uses the stored slug as canonical even after a rename", async () => {
+  const { getEvent } = jest.requireMock("@/app/lib/event");
+  getEvent.mockResolvedValue(makeEvent(26, "2099-01-10T23:00:00Z", { title: "New title" }));
+  const metadata = await generateMetadata({ params: Promise.resolve({ eventId: "26" }) });
+  expect(metadata.alternates).toEqual({ canonical: "https://www.campusvibe-mcgill.com/events/event-26-abc123" });
+});
+
+it("returns a real not-found outcome for unknown slugs", async () => {
+  const { getEvent } = jest.requireMock("@/app/lib/event");
+  getEvent.mockResolvedValue(null);
+  await expect(EventPage({ params: Promise.resolve({ eventId: "missing-abc123" }) }))
+    .rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+});
+
+it("does not disguise an unavailable backend as a redirect or missing event", async () => {
+  const { getEvent } = jest.requireMock("@/app/lib/event");
+  getEvent.mockRejectedValue(new Error("Unavailable"));
+  await expect(EventPage({ params: Promise.resolve({ eventId: "26" }) })).rejects.toThrow("Unavailable");
+  await expect(generateMetadata({ params: Promise.resolve({ eventId: "26" }) })).rejects.toThrow("Unavailable");
+});
+
 it("lists only events that have not ended", async () => {
   mockFetch.mockResolvedValue([]);
   render(await DiscoverEvents({ searchParams: Promise.resolve({}) }));
@@ -39,7 +67,7 @@ it("never links an imported event to Instagram", async () => {
   );
   mockFetch.mockResolvedValue([]);
   const { container } = render(
-    await EventPage({ params: Promise.resolve({ eventId: "5" }) } as Parameters<typeof EventPage>[0]),
+    await EventPage({ params: Promise.resolve({ eventId: "event-5-abc123" }) } as Parameters<typeof EventPage>[0]),
   );
   expect(screen.getAllByRole("link", { name: /Google Calendar/ })).toHaveLength(2);
   expect(container.querySelector('a[href*="instagram.com"]')).toBeNull();

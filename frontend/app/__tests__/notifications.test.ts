@@ -67,7 +67,7 @@ describe("buildNotifications", () => {
         created(3, "ski", "2026-09-15T16:00:00Z"),
       ],
     });
-    expect(list.map((n) => n.href)).toEqual(["/events/1"]);
+    expect(list.map((n) => n.href)).toEqual(["/events/event-1-abc123"]);
   });
 
   it("puts invitations and ownership offers in, newest first", () => {

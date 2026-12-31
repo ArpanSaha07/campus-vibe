@@ -8,7 +8,7 @@ An event photo uploaded through the API can be displayed. Today it lands in the
 bucket under `events/{id}/banners/` and nothing serves it back; worse,
 `adapters.ts:65` hands the raw key to `next/image`, which throws during render and
 takes down the event page and every card that shows the event
-([BUG-042](../bugs/bugs.md#bug-042), events half). After this ships, event photos
+([BUG-042](../bugs/fixed_bugs.md#bug-042), events half). After this ships, event photos
 are stored under `events/{id}/images/`, served by `GET /api/v1/events/{id}/images/{index}`
 through the same `/media/**` rewrite clubs use, and a production upload of up to
 10 MB gets past the nginx proxy Elastic Beanstalk puts in front of the container,

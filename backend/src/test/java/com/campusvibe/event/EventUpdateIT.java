@@ -45,7 +45,7 @@ class EventUpdateIT extends AbstractIntegrationTest {
         e.setEndTime(Instant.parse("2026-10-01T20:00:00Z"));
         e.getTopicSlugs().add("robotics");
         e.getFormatSlugs().add("workshop");
-        event = eventRepository.save(e);
+        event = eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(e));
         return event;
     }
 

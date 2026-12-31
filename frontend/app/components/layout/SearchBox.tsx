@@ -1,5 +1,7 @@
 "use client";
 
+import { eventPath } from "@/app/lib/event-path";
+
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -135,7 +137,7 @@ export default function SearchBox({
                 {events.map((event) => (
                   <Link
                     key={event.eventId}
-                    href={`/events/${event.eventId}`}
+                    href={eventPath(event)}
                     onClick={() => setOpen(false)}
                     className={resultClasses}
                   >
