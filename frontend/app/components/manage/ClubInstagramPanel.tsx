@@ -17,7 +17,7 @@ import {
   updateClubInstagram,
 } from "@/app/lib/club-instagram";
 import { parseApiError } from "@/app/lib/auth-errors";
-import { eventDaysBetween, formatEventClock, formatEventDay } from "@/app/lib/event-zone";
+import { formatEventClock, pastDay } from "@/app/lib/event-zone";
 import { LIT, type Hue } from "@/app/lib/hues";
 import type { ClubInstagram } from "@/app/types";
 import Button from "@/app/components/ui/Button";
@@ -33,8 +33,7 @@ const POLL_MS = 5000;
 /** `Today at 8 AM`, or `Mon Jan 11 at 8 AM`. */
 function whenOf(iso: string): string {
   const at = new Date(iso);
-  const day = eventDaysBetween(at, new Date()) === 0 ? "Today" : formatEventDay(at);
-  return `${day} at ${formatEventClock(at)}`;
+  return `${pastDay(at)} at ${formatEventClock(at)}`;
 }
 
 /**

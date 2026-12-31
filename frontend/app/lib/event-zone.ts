@@ -66,6 +66,17 @@ export function eventDaysBetween(from: Date, to: Date): number {
 }
 
 /**
+ * How long ago something was, by day: `Today`, `Yesterday`, `Mon Jan 11`, and
+ * with the year once the short day stops being clear.
+ */
+export function pastDay(date: Date, now: Date = new Date()): string {
+  const ago = eventDaysBetween(date, now);
+  if (ago <= 0) return "Today";
+  if (ago === 1) return "Yesterday";
+  return ago < 300 ? formatEventDay(date) : formatEventDateLong(date);
+}
+
+/**
  * The event-zone calendar day of `date`, as midnight in the browser's zone, so
  * it can be compared with a day picked in a calendar.
  */

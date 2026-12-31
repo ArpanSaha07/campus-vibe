@@ -8,7 +8,7 @@ import { CLUB_SECTIONS } from "@/app/components/manage/club-sections";
 import ClubSetup from "@/app/components/manage/ClubSetup";
 import NextUpCard from "@/app/components/manage/NextUpCard";
 import OfficialEmail from "@/app/components/manage/OfficialEmail";
-import StatLink from "@/app/components/manage/StatLink";
+import StatLink from "@/app/components/ui/StatLink";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
 import LinkList, { LinkRow } from "@/app/components/ui/LinkList";

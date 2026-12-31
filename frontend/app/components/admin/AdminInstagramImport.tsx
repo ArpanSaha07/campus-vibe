@@ -1,16 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Download } from "lucide-react";
+import { Download, Instagram } from "lucide-react";
 import {
   getAdminInstagram,
   setInstagramAccountCount,
   startAdminInstagramImport,
 } from "@/app/lib/admin-instagram";
 import { parseApiError } from "@/app/lib/auth-errors";
-import type { AdminInstagram, InstagramImportRun } from "@/app/types";
+import type { AdminInstagram } from "@/app/types";
+import ImportRuns from "@/app/components/admin/ImportRuns";
 import SectionTitle from "@/app/components/ui/SectionTitle";
-import FormField, { inputClasses } from "@/app/components/ui/FormField";
+import { inputClasses } from "@/app/components/ui/FormField";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
 import Toast from "@/app/components/ui/Toast";
@@ -18,21 +19,13 @@ import Toast from "@/app/components/ui/Toast";
 /** How often the section asks whether a run has finished. */
 const POLL_MS = 5000;
 
-const timeFormat = new Intl.DateTimeFormat("en-CA", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "America/Toronto",
-});
-
 /**
- * The admin dashboard's Instagram import controls.
+ * How many accounts every import checks, importing now, and how the last ones
+ * went.
  *
- * Two controls and a record. N says how many accounts, from the top of the
- * ranked account list, every run checks; Import now runs over those N at once
- * instead of waiting for 9:00 or 21:00. Accounts a club turned auto-import on
- * for are checked on top of N, and ones it turned off are skipped even inside
- * it. Each event a run publishes gets its event page straight away, because an
- * event page is built from the event itself.
+ * The number counts from the top of the ranked account list. Accounts a club
+ * switched on itself are checked on top of it, and ones a club switched off are
+ * skipped even inside it.
  */
 export default function AdminInstagramImport() {
   const [state, setState] = useState<AdminInstagram | null>(null);
@@ -80,7 +73,7 @@ export default function AdminInstagramImport() {
       const next = await setInstagramAccountCount(n);
       setState(next);
       setDraft(String(next.accountCount));
-      setNotice(`Runs now check the first ${next.accountCount} accounts.`);
+      setNotice(`Every import checks ${next.accountCount} from the list now.`);
     } catch (err) {
       setError(parseApiError(err, "We couldn't save that number. Try again."));
     } finally {
@@ -103,152 +96,87 @@ export default function AdminInstagramImport() {
   }
 
   return (
-    <section className="mt-12" aria-labelledby="admin-instagram">
-      <SectionTitle
-        size="md"
-        subtitle="Events are read from club Instagram accounts twice a day, at 9:00 and 21:00. Choose how many accounts each run checks, or run one now."
-      >
-        Instagram import
-      </SectionTitle>
-
-      {loadFailed && !state && (
-        <div className="mt-6">
-          <EmptyState title="Import settings didn't load" body="The server didn't answer. Refresh to try again." />
-        </div>
-      )}
-
-      {!state && !loadFailed && <p className="mt-6 text-sm text-haze-200">Loading…</p>}
-
-      {state && (
-        <div className="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-5">
-          {/* Accounts checked */}
-          <div className="rounded-card bg-night-800 p-5 sm:p-6">
-            <h3 id="admin-instagram" className="font-display text-lg font-bold text-white">
-              Accounts checked
-            </h3>
-            <p className="mt-2 text-sm text-haze-200">
-              Each run checks the first N accounts of the ranked list of {state.totalAccounts}, in order.
-              {state.clubOptIns > 0 && (
-                <>
-                  {" "}
-                  {state.clubOptIns} {state.clubOptIns === 1 ? "club has" : "clubs have"} turned
-                  auto-import on and {state.clubOptIns === 1 ? "is" : "are"} checked as well.
-                </>
-              )}
-            </p>
-            <form onSubmit={save} noValidate className="mt-4">
-              <FormField
-                label="Number of accounts"
-                htmlFor="ig-account-count"
-                hint="More accounts means more events, and a longer, costlier run."
-              >
-                <div className="flex gap-2">
-                  <input
-                    id="ig-account-count"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={state.totalAccounts}
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    className={`${inputClasses} max-w-40`}
-                  />
-                  <Button
-                    type="submit"
-                    tone="ghost"
-                    disabled={busy !== null || draft === String(state.accountCount)}
-                  >
-                    {busy === "save" ? "Saving…" : "Save"}
-                  </Button>
-                </div>
-              </FormField>
+    <section className="flex flex-col gap-3.5 lg:gap-5">
+      <SectionTitle>Instagram import</SectionTitle>
+      {state ? (
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-4 rounded-card bg-night-800 p-4 lg:gap-[22px] lg:p-7">
+            <span
+              aria-hidden="true"
+              className="lit-pink flex h-[52px] w-[52px] flex-none items-center justify-center rounded-control text-night-900"
+            >
+              <Instagram className="h-6 w-6" />
+            </span>
+            <div className="min-w-0 flex-1 basis-[180px]">
+              <h3 className="text-lg font-bold">
+                {state.accountCount + state.clubOptIns} club accounts
+              </h3>
+              <p className="text-haze-200">
+                {state.running
+                  ? "Importing now. This updates when it finishes."
+                  : state.importAvailable
+                    ? "Checked every day at 9 AM and 9 PM."
+                    : "Importing isn't set up on this server yet."}
+                {state.clubOptIns > 0 &&
+                  ` ${state.clubOptIns} of them ${state.clubOptIns === 1 ? "was" : "were"} switched on by the club.`}
+              </p>
+            </div>
+            <Button
+              tone="white"
+              onClick={() => void importNow()}
+              disabled={!state.importAvailable || state.running || busy !== null}
+              className="max-lg:w-full"
+            >
+              <Download className="h-5 w-5" aria-hidden="true" />
+              {state.running || busy === "import" ? "Importing…" : "Import now"}
+            </Button>
+            <form
+              onSubmit={save}
+              noValidate
+              className="flex w-full flex-wrap items-end gap-2 border-t border-night-500 pt-4 lg:items-center lg:gap-4 lg:pt-5"
+            >
+              <label htmlFor="ig-account-count" className="min-w-0 flex-1 basis-[240px]">
+                <span className="block font-semibold">How many to check from our list</span>
+                <span className="block text-haze-200">
+                  The list has {state.totalAccounts}, in order. More take longer and cost more.
+                </span>
+              </label>
+              <span className="flex gap-2">
+                <input
+                  id="ig-account-count"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={state.totalAccounts}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  className={`${inputClasses} w-28!`}
+                />
+                <Button
+                  type="submit"
+                  tone="ghost"
+                  disabled={busy !== null || draft === String(state.accountCount)}
+                >
+                  {busy === "save" ? "Saving…" : "Save"}
+                </Button>
+              </span>
             </form>
           </div>
-
-          {/* Import now */}
-          <div className="flex flex-col rounded-card bg-night-800 p-5 sm:p-6">
-            <h3 className="font-display text-lg font-bold text-white">Import now</h3>
-            <p className="mt-2 text-sm text-haze-200">
-              Check the first {state.accountCount} accounts now instead of waiting for the next run.
-              Every event found gets its own event page.
-            </p>
-            <div className="mt-4">
-              <Button
-                onClick={() => void importNow()}
-                disabled={!state.importAvailable || state.running || busy !== null}
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                {state.running || busy === "import" ? "Importing…" : "Import now"}
-              </Button>
-            </div>
-            <p role="status" className="mt-3 text-sm text-haze-200">
-              {!state.importAvailable
-                ? "Importing isn't switched on for this server: the fetcher URL or the Claude key is missing."
-                : state.running
-                  ? "A run is going. This updates when it finishes."
-                  : null}
-            </p>
-          </div>
+          {state.recentRuns.length > 0 && <ImportRuns runs={state.recentRuns} />}
         </div>
-      )}
-
-      {state && state.recentRuns.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-card bg-night-800">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <caption className="sr-only">Recent import runs</caption>
-            <thead>
-              <tr className="border-b border-night-500">
-                {["Started", "Run", "Accounts", "Fetched", "Events found", "Published", "Status"].map((h) => (
-                  <th key={h} scope="col" className="px-4 py-3 text-sm font-semibold text-haze-200">
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="text-sm text-white">
-              {state.recentRuns.map((run) => (
-                <RunRow key={run.id} run={run} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+      ) : loadFailed ? (
+        <EmptyState
+          title="The import didn't load"
+          body="The server didn't answer. Refresh to try again."
+        />
+      ) : (
+        <p role="status" className="text-haze-200">
+          Loading…
+        </p>
       )}
 
       <Toast message={error || null} tone="error" onDismiss={() => setError("")} />
       <Toast message={!error && notice ? notice : null} tone="success" onDismiss={() => setNotice("")} />
     </section>
-  );
-}
-
-const STATUS_LABEL: Record<InstagramImportRun["status"], string> = {
-  RUNNING: "Running",
-  SUCCEEDED: "Done",
-  PARTIAL: "Done, some failed",
-  FAILED: "Failed",
-};
-
-function RunRow({ run }: { run: InstagramImportRun }) {
-  const kind = run.handle
-    ? `Club: @${run.handle}`
-    : run.trigger === "MANUAL"
-      ? "Admin, now"
-      : "Scheduled";
-  return (
-    <tr className="border-b border-night-500 last:border-0">
-      <td className="px-4 py-3 whitespace-nowrap">{timeFormat.format(new Date(run.startedAt))}</td>
-      <td className="px-4 py-3 whitespace-nowrap">{kind}</td>
-      <td className="px-4 py-3">{run.accountsRequested}</td>
-      <td className="px-4 py-3 whitespace-nowrap">
-        {run.storiesFetched} stories · {run.postsFetched} posts
-      </td>
-      <td className="px-4 py-3">{run.status === "RUNNING" ? "…" : run.eventsFound}</td>
-      <td className="px-4 py-3">{run.status === "RUNNING" ? "…" : run.eventsPublished}</td>
-      <td
-        className={`px-4 py-3 whitespace-nowrap ${run.status === "FAILED" ? "text-neon-red" : ""}`}
-        title={run.error ?? undefined}
-      >
-        {STATUS_LABEL[run.status]}
-      </td>
-    </tr>
   );
 }

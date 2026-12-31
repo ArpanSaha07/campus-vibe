@@ -123,7 +123,7 @@ describe("ClubInstagramPanel", () => {
     expect(mockImport).toHaveBeenCalledWith("chess");
     expect(await screen.findByText(/Importing @mcgillchess now/)).toBeInTheDocument();
     expect(
-      await screen.findByText("Sun Jan 11 at 8 AM. 2 new events added.", {}, { timeout: 8000 }),
+      await screen.findByText("Sunday, January 11, 2026 at 8 AM. 2 new events added.", {}, { timeout: 8000 }),
     ).toBeInTheDocument();
   }, 15000);
 

@@ -11,11 +11,7 @@ import {
   UserPlus,
   type LucideIcon,
 } from "lucide-react";
-import {
-  eventDaysBetween,
-  formatEventDateLong,
-  formatEventDay,
-} from "@/app/lib/event-zone";
+import { pastDay } from "@/app/lib/event-zone";
 import type { Hue } from "@/app/lib/hues";
 import type { ClubAuditAction, ClubAuditLog } from "@/app/types";
 
@@ -117,17 +113,7 @@ export function groupByDay(
 ): { day: string; entries: ClubAuditLog[] }[] {
   const days: { day: string; entries: ClubAuditLog[] }[] = [];
   for (const entry of entries) {
-    const at = new Date(entry.createdAt);
-    const ago = eventDaysBetween(at, now);
-    const day =
-      ago <= 0
-        ? "Today"
-        : ago === 1
-          ? "Yesterday"
-          : // The short day has no year, which stops being clear after most of one.
-            ago < 300
-            ? formatEventDay(at)
-            : formatEventDateLong(at);
+    const day = pastDay(new Date(entry.createdAt), now);
     const last = days.at(-1);
     if (last?.day === day) last.entries.push(entry);
     else days.push({ day, entries: [entry] });
