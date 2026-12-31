@@ -94,6 +94,8 @@ export function titleFromPrompt(prompt: string): string {
 export function actionSentence(action: PlannerAction): string {
   const { type, name, outcome } = action;
   if (outcome === "ended") return `${name} has already ended`;
+  if (outcome === "full") return `${name} is full`;
+  if (outcome === "needs_ticket") return `${name} needs a ticket. Get it from the event's page`;
   if (outcome === "not_found" || outcome === "not_allowed") return `Couldn't find ${name} here`;
   const done = outcome === "done" || outcome === "offered";
   switch (type) {

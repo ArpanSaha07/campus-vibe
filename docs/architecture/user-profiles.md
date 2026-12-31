@@ -34,8 +34,8 @@ interests, and two switches for what other people are allowed to see. It lives
 in its own table keyed on the user id rather than as columns on `users`, and it
 is written by one endpoint that replaces the whole thing at once. Interests are
 drawn from a fixed vocabulary held in the database and enforced by a foreign
-key; subjects, next to them, are free text. Email preferences are five booleans
-in a third table with their own endpoint, because they answer a different
+key; subjects, next to them, are free text. Email preferences are seven booleans
+and how often a club's team hears from us (V59), in a third table with their own endpoint, because they answer a different
 question for a different reader. On the frontend, one provider loads the profile
 once for all five settings screens, and that is not a performance decision — it
 is what stops the editor erasing itself.

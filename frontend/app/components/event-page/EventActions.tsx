@@ -2,8 +2,11 @@ import { CalendarPlus } from "lucide-react";
 import SpotButton from "@/app/components/event/SpotButton";
 import Button from "@/app/components/ui/Button";
 import { spotsLeft } from "@/app/lib/event-text";
+import { hasEnded } from "@/app/lib/event-time";
 import { buildGoogleCalendarUrl } from "@/app/lib/google-calendar";
 import type { EventInstance } from "@/app/types";
+
+const NAMES_NOTE = "The club sees the names of the people going.";
 
 /** Desktop: the ticket card in the side column. */
 export function EventActionsCard({ event }: { event: EventInstance }) {
@@ -22,6 +25,7 @@ export function EventActionsCard({ event }: { event: EventInstance }) {
         </p>
       )}
       <SpotButton event={event} className="w-full" />
+      {!hasEnded(event) && <p className="text-center text-sm text-haze-200">{NAMES_NOTE}</p>}
       <Button
         tone="outline"
         size="lg"
@@ -41,7 +45,7 @@ export function EventActionsBar({ event }: { event: EventInstance }) {
   return (
     <section
       aria-label="Your spot"
-      className="sticky bottom-0 z-30 flex gap-2.5 bg-night-950 px-4 pt-3.5 pb-[max(18px,env(safe-area-inset-bottom))] lg:hidden"
+      className="sticky bottom-0 z-30 flex flex-wrap items-end gap-x-2.5 gap-y-2 bg-night-950 px-4 pt-3.5 pb-[max(18px,env(safe-area-inset-bottom))] lg:hidden"
     >
       <Button
         tone="ghost"
@@ -58,6 +62,9 @@ export function EventActionsBar({ event }: { event: EventInstance }) {
         note={left === null ? undefined : `${left} of ${event.capacity} spots left`}
         className="flex-1"
       />
+      {!hasEnded(event) && (
+        <p className="basis-full text-center text-sm text-haze-200">{NAMES_NOTE}</p>
+      )}
     </section>
   );
 }

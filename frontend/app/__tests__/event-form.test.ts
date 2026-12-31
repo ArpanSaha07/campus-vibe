@@ -31,6 +31,7 @@ const api: ApiEvent = {
   address: null,
   directions: null,
   goodToKnow: [{ title: "Age", text: "18 and over" }],
+  ticketUrl: null,
 };
 
 describe("the event form's values", () => {
@@ -52,6 +53,15 @@ describe("the event form's values", () => {
     const imported = { ...api, price: null, sourceUrl: "https://instagram.com/p/x" };
     expect(eventFormValues(imported, "").pricing).toBeNull();
     expect(eventFormValues({ ...api, price: null }, "").pricing).toBe("free");
+  });
+
+  it("keeps a ticket link for a paid event only, and refuses words", () => {
+    const values = { ...eventFormValues(api, ""), ticketUrl: "showpass.com/neon-frost" };
+    expect(validateEventForm(values).ticketUrl).toBeUndefined();
+    expect(toEventFields(values).ticketUrl).toBe("https://showpass.com/neon-frost");
+    expect(toEventFields({ ...values, pricing: "free" }).ticketUrl).toBe("");
+    expect(validateEventForm({ ...values, ticketUrl: "at the door" }).ticketUrl).toBeDefined();
+    expect(validateEventForm({ ...values, ticketUrl: "javascript:alert(1)" }).ticketUrl).toBeDefined();
   });
 
   it("writes a number as dollars and leaves words alone", () => {

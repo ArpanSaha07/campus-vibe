@@ -5,6 +5,8 @@ const LABELS: Record<string, string> = {
   "event-reminders": "event reminders",
   "club-events": "new events from your clubs",
   "weekly-digest": "the weekly digest",
+  "event-changes": "changes to your events",
+  "club-team-updates": "updates about events you run",
 };
 
 /** The email a link is about, or null if the link is not one of ours or was cut short. */

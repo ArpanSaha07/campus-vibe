@@ -59,9 +59,9 @@ class MyEventsIT extends AbstractIntegrationTest {
 	void savingAndRsvpingSetIndependentFlags() throws Exception {
 		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
-		Event savedOnly = createEvent("Saved only", club, Instant.parse("2026-10-01T18:00:00Z"));
-		Event goingOnly = createEvent("Going only", club, Instant.parse("2026-10-02T18:00:00Z"));
-		Event both = createEvent("Both", club, Instant.parse("2026-10-03T18:00:00Z"));
+		Event savedOnly = createEvent("Saved only", club, Instant.parse("2036-10-01T18:00:00Z"));
+		Event goingOnly = createEvent("Going only", club, Instant.parse("2036-10-02T18:00:00Z"));
+		Event both = createEvent("Both", club, Instant.parse("2036-10-03T18:00:00Z"));
 
 		save(user, savedOnly);
 		rsvp(user, goingOnly);
@@ -87,7 +87,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 	void unsavingLeavesTheRsvpIntact() throws Exception {
 		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
-		Event event = createEvent("Chess night", club, Instant.parse("2026-10-01T18:00:00Z"));
+		Event event = createEvent("Chess night", club, Instant.parse("2036-10-01T18:00:00Z"));
 
 		save(user, event);
 		rsvp(user, event);
@@ -114,7 +114,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 	void savingTheSameEventTwiceIsANoOp() throws Exception {
 		User user = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
-		Event event = createEvent("Chess night", club, Instant.parse("2026-10-01T18:00:00Z"));
+		Event event = createEvent("Chess night", club, Instant.parse("2036-10-01T18:00:00Z"));
 
 		save(user, event);
 		save(user, event);
@@ -139,7 +139,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 		User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
 		User ben = createUser("Ben", "ben@campus.com", RoleName.ROLE_USER);
 		Club club = createClub("chess-club", "Chess Club");
-		Event event = createEvent("Chess night", club, Instant.parse("2026-10-01T18:00:00Z"));
+		Event event = createEvent("Chess night", club, Instant.parse("2036-10-01T18:00:00Z"));
 
 		save(uma, event);
 

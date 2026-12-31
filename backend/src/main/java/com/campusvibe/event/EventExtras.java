@@ -1,16 +1,18 @@
 package com.campusvibe.event;
 
+import com.campusvibe.common.WebLinks;
 import com.campusvibe.exception.RequestValidationException;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The optional details of an event: where exactly it is, and what to know before
- * coming. Creating and editing both go through {@link #of}, so they trim and
+ * The optional details of an event: where exactly it is, what to know before
+ * coming, and where tickets are sold. Creating and editing both go through {@link #of}, so they trim and
  * refuse the same things.
  */
-public record EventExtras(String room, String address, String directions, List<EventNote> goodToKnow) {
+public record EventExtras(String room, String address, String directions, List<EventNote> goodToKnow,
+                          String ticketUrl) {
 
     public static final int MAX_NOTES = 4;
     static final int MAX_NOTE_TITLE = 40;
@@ -18,19 +20,24 @@ public record EventExtras(String room, String address, String directions, List<E
     static final int MAX_ROOM = 100;
     static final int MAX_ADDRESS = 200;
     static final int MAX_DIRECTIONS = 300;
+    static final int MAX_TICKET_URL = 500;
+    private static final String TICKET_LINK = "The ticket link";
 
-    public static EventExtras of(String room, String address, String directions, List<EventNote> notes) {
+    public static EventExtras of(String room, String address, String directions, List<EventNote> notes,
+                                 String ticketUrl) {
         return new EventExtras(
                 clean(room, MAX_ROOM, "The room"),
                 clean(address, MAX_ADDRESS, "The street address"),
                 clean(directions, MAX_DIRECTIONS, "How to find it"),
-                cleanNotes(notes));
+                cleanNotes(notes),
+                WebLinks.normalise(clean(ticketUrl, MAX_TICKET_URL, TICKET_LINK), TICKET_LINK));
     }
 
     void applyTo(Event event) {
         event.setRoom(room);
         event.setAddress(address);
         event.setDirections(directions);
+        event.setTicketUrl(ticketUrl);
         // Refilled only when it changed, and in place: a new list makes
         // Hibernate delete and reinsert every row.
         if (!event.getGoodToKnow().equals(goodToKnow)) {

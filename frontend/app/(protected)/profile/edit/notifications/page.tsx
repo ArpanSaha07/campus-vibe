@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { getNotificationPreferences, saveNotificationPreferences } from "@/app/lib/profile";
 import SettingsPanel from "@/app/components/profile/edit/SettingsPanel";
 import ToggleRow from "@/app/components/profile/edit/ToggleRow";
-import type { NotificationPreferences } from "@/app/types";
+import FilterChip, { ChipRow } from "@/app/components/ui/FilterChip";
+import { useManagedClubs } from "@/app/lib/managed-clubs-context";
+import type { NotificationPreferences, TeamUpdateFrequency } from "@/app/types";
 
 /**
  * What CampusVibe is allowed to email you. Every switch can be turned off,
@@ -16,11 +18,18 @@ import type { NotificationPreferences } from "@/app/types";
  * write either email yet. Their stored values are sent back unchanged. Add the
  * row in the same change that adds the email.
  */
-const ROWS: { key: keyof NotificationPreferences; title: string; description: string }[] = [
+type Switch = Exclude<keyof NotificationPreferences, "teamUpdateFrequency">;
+
+const ROWS: { key: Switch; title: string; description: string }[] = [
   {
     key: "eventReminders",
     title: "Event reminders",
     description: "The day before an event you said you are going to.",
+  },
+  {
+    key: "eventChanges",
+    title: "Changes to your events",
+    description: "When an event you saved or are going to gets a new time or place.",
   },
   {
     key: "newFollowerEvents",
@@ -34,14 +43,21 @@ const ROWS: { key: keyof NotificationPreferences; title: string; description: st
   },
 ];
 
+const FREQUENCIES: { value: TeamUpdateFrequency; label: string }[] = [
+  { value: "BEFORE_EVENTS", label: "Only before events" },
+  { value: "WEEKLY", label: "Every Monday too" },
+  { value: "DAILY", label: "Every day too" },
+];
+
 export default function NotificationsPage() {
   // Loaded here rather than through ProfileProvider: preferences are not
-  // profile content, and exactly one screen edits all five of them.
+  // profile content, and exactly one screen edits them.
+  const { clubs } = useManagedClubs();
   const [shown, setShown] = useState<NotificationPreferences | null>(null);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState("");
 
-  // The endpoint takes all five at once, so two quick presses must reach it in
+  // The endpoint takes them all at once, so two quick presses must reach it in
   // order: each save waits for the one before, and sends the latest answer.
   const wanted = useRef<NotificationPreferences | null>(null);
   const stored = useRef<NotificationPreferences | null>(null);
@@ -63,9 +79,9 @@ export default function NotificationsPage() {
     };
   }, []);
 
-  async function change(key: keyof NotificationPreferences, value: boolean) {
+  async function change(changed: Partial<NotificationPreferences>) {
     if (!wanted.current) return;
-    wanted.current = { ...wanted.current, [key]: value };
+    wanted.current = { ...wanted.current, ...changed };
     setShown(wanted.current);
     setError("");
     if (saving.current) return;
@@ -107,9 +123,34 @@ export default function NotificationsPage() {
               title={title}
               description={description}
               checked={shown[key]}
-              onChange={(value) => change(key, value)}
+              onChange={(value) => change({ [key]: value })}
             />
           ))}
+          {clubs.length > 0 && (
+            <div className="pt-2.5">
+              <ToggleRow
+                title="Events you run"
+                description="A day and two hours before each event of your clubs: how many are going and how many saved it."
+                checked={shown.clubTeamUpdates}
+                onChange={(clubTeamUpdates) => change({ clubTeamUpdates })}
+              />
+              {shown.clubTeamUpdates && (
+                <div className="pb-[18px]">
+                  <ChipRow label="How often">
+                    {FREQUENCIES.map(({ value, label }) => (
+                      <FilterChip
+                        key={value}
+                        selected={shown.teamUpdateFrequency === value}
+                        onClick={() => change({ teamUpdateFrequency: value })}
+                      >
+                        {label}
+                      </FilterChip>
+                    ))}
+                  </ChipRow>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
       {error && (

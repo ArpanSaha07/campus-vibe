@@ -52,7 +52,10 @@ class NotificationPreferencesIT extends AbstractIntegrationTest {
 				.andExpect(jsonPath("$.weeklyDigest", is(true)))
 				.andExpect(jsonPath("$.newFollowerEvents", is(true)))
 				// The one that starts off: marketing nobody asked for.
-				.andExpect(jsonPath("$.productNews", is(false)));
+				.andExpect(jsonPath("$.productNews", is(false)))
+				.andExpect(jsonPath("$.eventChanges", is(true)))
+				.andExpect(jsonPath("$.clubTeamUpdates", is(true)))
+				.andExpect(jsonPath("$.teamUpdateFrequency", is("WEEKLY")));
 	}
 
 	@Test
@@ -88,5 +91,35 @@ class NotificationPreferencesIT extends AbstractIntegrationTest {
 
 		mockMvc.perform(get(PATH).header("Authorization", bearer(ben)))
 				.andExpect(jsonPath("$.eventReminders", is(true)));
+	}
+
+	@Test
+	void aPageFromBeforeTheNewSettingsDoesNotTurnThemOff() throws Exception {
+		User uma = someone("Uma", "uma@campus.com");
+		Map<String, Object> chosen = allOff();
+		chosen.put("eventChanges", true);
+		chosen.put("clubTeamUpdates", true);
+		chosen.put("teamUpdateFrequency", "DAILY");
+		for (Map<String, Object> body : java.util.List.of(chosen, allOff())) {
+			mockMvc.perform(put(PATH)
+							.header("Authorization", bearer(uma))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(body)))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.eventChanges", is(true)))
+					.andExpect(jsonPath("$.clubTeamUpdates", is(true)))
+					.andExpect(jsonPath("$.teamUpdateFrequency", is("DAILY")));
+		}
+	}
+
+	@Test
+	void aFrequencyThatDoesNotExistIsABadRequest() throws Exception {
+		Map<String, Object> body = allOff();
+		body.put("teamUpdateFrequency", "HOURLY");
+		mockMvc.perform(put(PATH)
+						.header("Authorization", bearer(someone("Uma", "uma@campus.com")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(objectMapper.writeValueAsString(body)))
+				.andExpect(status().isBadRequest());
 	}
 }

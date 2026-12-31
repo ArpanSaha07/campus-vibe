@@ -129,6 +129,7 @@ Club dashboard  (protected)/manage/[clubId]/     a phone's Overview is the menu
 ├── Overview                       ui/StatLink · NextUpCard · ClubSetup until the first event · OfficialEmail
 ├── Club page                      ClubEditForm: club/ClubFields · InterestChips · ui/EditablePhotos
 ├── Events                         ManagedEventRow
+│   └── one event                  EventPeople: who is going
 ├── Instagram                      ClubInstagramPanel
 ├── Team                           TeamMember · InviteAdmin · HandOver
 └── Activity                       lib/club-activity.ts
@@ -214,7 +215,7 @@ Sign up  over any page
 | `event/EventRow` | An event as a row: photo, time, name, place, actions | My events, profile, club page, dashboards |
 | `event/EventRows` | A list of `EventRow`, each with a heart, for a phone | Events, search, my clubs |
 | `event/SaveHeart` | The heart | Event cards, event page |
-| `event/SpotButton` | Save your spot, You're going, full, over | Home banner, event page |
+| `event/SpotButton` | Save your spot, You're going, full, over; `TicketButton` when the club sells tickets elsewhere | Home banner, event page |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
 | `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
 | `event/BrandIcons` | The two brand marks | `InvitePanel` |
@@ -251,7 +252,7 @@ Sign up  over any page
 | `my-events/` | `MyEventsList` · `NextEventCard` · `EventDateFilter` · `EmptyFloor` |
 | `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
 | `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
-| `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
+| `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `EventPeople` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
 | `admin/` | `AdminRequests` the queue · `RequestCard` one answer · `ProposalPictures` · `AdminInstagramImport` · `ImportRuns` · `AdminClubs` · `DeleteClub`, also on a club's Overview |
 | `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |
 
@@ -260,6 +261,7 @@ Sign up  over any page
 | Hook, in `hooks/` | What it does |
 |---|---|
 | `useSignedInAction` | Runs an action, after signing up if needed |
+| `useEventCounts` | How many are going to and saved each of a club's events |
 | `useEventFlag` | One event's heart or spot: is it on, and a toggle |
 | `useClubFollow` | One club's follow: is it on, and a toggle |
 | `useCanManageClub` | Whether to show an edit link |

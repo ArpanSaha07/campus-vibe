@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "What CampusVibe collects, how it is used, and how your information is protected.",
 };
 
-const LAST_UPDATED = "December 29, 2026";
+const LAST_UPDATED = "December 31, 2026";
 const CONTACT_EMAIL = "sahaarpan550@gmail.com";
 
 const SECTION_TITLES = [
@@ -102,6 +102,7 @@ export default function PrivacyPolicyPage() {
               "Events you search for;",
               "Search terms and filters you use;",
               "Events you bookmark;",
+              "Events you say you are going to, or have a ticket for;",
               "Clubs you follow;",
               "Categories or interests you interact with; and",
               "Other activity within the CampusVibe platform.",
@@ -123,6 +124,7 @@ export default function PrivacyPolicyPage() {
             "Provide CampusVibe's features and services;",
             "Personalize event recommendations and search results;",
             "Remember your interests, followed clubs, bookmarks, and preferences;",
+            "Tell the clubs whose events you go to who is coming;",
             "Email you about events, such as reminders and a weekly digest, unless you turn those emails off;",
             "Improve the functionality and user experience of the platform;",
             "Maintain the security and reliability of CampusVibe; and",
@@ -144,6 +146,11 @@ export default function PrivacyPolicyPage() {
         <p>
           We currently do not provide user profile information or CampusVibe activity information to external
           organizations.
+        </p>
+        <p>
+          When you say you are going to an event, or have a ticket for it, the people who run that event&apos;s
+          club can see your name and count you. They do not see your email address or your profile. If you only
+          save an event, they are told how many people saved it, not who.
         </p>
         <p>
           Some technical services may necessarily process limited information to provide functionality you

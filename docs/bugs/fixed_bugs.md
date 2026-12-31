@@ -2,10 +2,11 @@
 
 Resolved issues, kept for history. Open issues live in [`bugs.md`](bugs.md).
 
-Last updated: **2026-12-30**
+Last updated: **2026-12-31**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-078](#bug-078) | High | 2026-12-31 | Every event said 0 going and showed all its spots as free: `events.registered` was read everywhere and written nowhere, so a full event kept taking people |
 | [BUG-077](#bug-077) | Low | 2026-12-30 | Club-form submission tests timed out while typing fixture text through the new live preview; user-event paste preserves input behavior without per-character rendering |
 | [BUG-068](#bug-068) | Low | 2026-12-29 | A profile accepted at most 76 interests while the picker offered 92 and never stopped you; both now stop at 20 |
 | [BUG-042](#bug-042) | Low | 2026-12-29 | Event photos and profile avatars had no read path: events fixed 2026-09-12, avatars dropped because there will be no profile photos |
@@ -68,6 +69,20 @@ Last updated: **2026-12-30**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-078
+**Nothing ever counted who was going** - High - FIXED 2026-12-31
+
+`events.registered` was mapped, served and drawn, and no code wrote it. Every
+event therefore had 0 going, spots left always showed the full capacity, and
+nothing refused the next person at a full event.
+
+`Event.registered` is now a `@Formula` that counts `user_event_rsvps`, so there is
+no counter to drift. `MyEventService.rsvp` locks the event row, then refuses an
+event that has ended or is full; an event with a ticket link is never full.
+Covered by `EventAudienceIT`. The old column stays, unread.
 
 ---
 

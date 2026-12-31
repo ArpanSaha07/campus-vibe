@@ -48,6 +48,7 @@ const apiEvent: ApiEvent = {
   address: null,
   directions: null,
   goodToKnow: [],
+  ticketUrl: null,
   slug: "event-abc123",
 };
 
@@ -83,6 +84,7 @@ describe("editing an event", () => {
       address: " ",
       directions: "",
       goodToKnow: [],
+      ticketUrl: "",
       price: "",
       capacity: null,
       topics: ["games"],

@@ -11,18 +11,20 @@ import {
 } from "react";
 import { useAuth } from "@/app/lib/auth-context";
 import { listClubCreationRequests } from "@/app/lib/club-creation-requests";
-import { listUpcomingEvents } from "@/app/lib/event";
+import { listEventCounts, listUpcomingEvents } from "@/app/lib/event";
 import { useFollowedClubs } from "@/app/lib/followed-clubs-context";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import { useMyEvents } from "@/app/lib/my-events-context";
 import { buildNotifications, type AppNotification } from "@/app/lib/notifications";
 import { isAdmin } from "@/app/lib/user";
-import type { ClubCreationRequest, EventInstance } from "@/app/types";
+import type { ClubCreationRequest, EventCounts, EventInstance } from "@/app/types";
 
 // Read state is a timestamp in this browser: everything older is read. It is
 // not a credential and says nothing about anyone, so localStorage is fine.
 
 const REFRESH_MS = 60_000;
+/** Counts change slowly, and there is one request per club. */
+const COUNTS_REFRESH_MS = 10 * 60_000;
 const readKey = (userId: number) => `cv_notifications_read:${userId}`;
 
 interface NotificationsContextType {
@@ -39,9 +41,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { events: myEvents } = useMyEvents();
   const { clubs } = useFollowedClubs();
-  const { invitations, ownershipTransfers } = useManagedClubs();
+  const { clubs: managedClubs, invitations, ownershipTransfers } = useManagedClubs();
   const [upcoming, setUpcoming] = useState<EventInstance[]>([]);
   const [clubRequests, setClubRequests] = useState<ClubCreationRequest[]>([]);
+  const [teamEvents, setTeamEvents] = useState<{ clubId: string; counts: EventCounts }[]>([]);
   const [readAt, setReadAt] = useState(0);
   const [now, setNow] = useState(() => new Date());
 
@@ -80,6 +83,27 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, admin, now]);
 
+  const managedIds = managedClubs.map(({ clubId }) => clubId).join(",");
+  const countsRound = Math.floor(now.getTime() / COUNTS_REFRESH_MS);
+  useEffect(() => {
+    if (userId === null || !managedIds) return setTeamEvents([]);
+    let cancelled = false;
+    Promise.all(
+      managedIds.split(",").map((clubId) =>
+        listEventCounts(clubId)
+          .then((list) => list.map((counts) => ({ clubId, counts })))
+          // One club that fails must not hide the others.
+          .catch((error) => {
+            console.error("Event counts could not be loaded:", error);
+            return [];
+          }),
+      ),
+    ).then((lists) => !cancelled && setTeamEvents(lists.flat()));
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, managedIds, countsRound]);
+
   const notifications = useMemo(
     () =>
       userId === null
@@ -92,8 +116,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
             invitations,
             transfers: ownershipTransfers,
             clubRequests,
+            teamEvents,
           }),
-    [userId, now, myEvents, upcoming, clubs, invitations, ownershipTransfers, clubRequests],
+    [userId, now, myEvents, upcoming, clubs, invitations, ownershipTransfers, clubRequests, teamEvents],
   );
 
   const isUnread = useCallback((n: AppNotification) => n.at.getTime() > readAt, [readAt]);

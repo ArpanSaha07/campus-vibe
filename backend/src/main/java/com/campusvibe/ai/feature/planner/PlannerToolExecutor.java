@@ -170,6 +170,12 @@ public class PlannerToolExecutor {
         if (!event.get().getEndTime().isAfter(now)) {
             return event(type, id, name, PlannerAction.ENDED);
         }
+        if (PlannerAction.RSVP.equals(type) && event.get().getTicketUrl() != null) {
+            return event(type, id, name, PlannerAction.NEEDS_TICKET);
+        }
+        if (PlannerAction.RSVP.equals(type) && myEventService.isFull(event.get())) {
+            return event(type, id, name, PlannerAction.FULL);
+        }
         long eventId = event.get().getId();
         switch (type) {
             case PlannerAction.RSVP -> {

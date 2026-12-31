@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useSignedInAction } from "@/app/hooks/useSignedInAction";
+import { ApiError } from "@/app/lib/api";
+import { parseApiError } from "@/app/lib/auth-errors";
 import { useMyEvents } from "@/app/lib/my-events-context";
 import type { EventInstance } from "@/app/types";
+
+const FAILED = "That did not go through. Check your connection and try again.";
 
 const TITLES = {
   saved: (title: string) => `Sign up to save ${title}`,
@@ -27,8 +31,10 @@ export function useEventFlag(
       try {
         // Someone who just signed in asked for it on, whatever this render says.
         await setFlag(event.eventId, flag, justSignedIn || !on);
-      } catch {
-        setError("That did not go through. Check your connection and try again.");
+      } catch (err) {
+        // A refusal says why, such as an event that filled up a moment ago.
+        const refused = err instanceof ApiError && err.status === 400;
+        setError(refused ? parseApiError(err, FAILED) : FAILED);
         return;
       }
       // The list may have loaded while this was on its way, without it.

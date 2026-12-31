@@ -432,7 +432,7 @@ export default function EventForm({
               <div role="group" aria-label="Free or paid" className="flex gap-2">
                 <FilterChip
                   selected={values.pricing === "free"}
-                  onClick={() => set({ pricing: "free", price: "" })}
+                  onClick={() => set({ pricing: "free", price: "", ticketUrl: "" })}
                   disabled={disabled}
                 >
                   Free
@@ -469,13 +469,39 @@ export default function EventForm({
             </div>
             {errors.price && <p className="mt-1.5 text-sm text-neon-red">{errors.price}</p>}
           </div>
+          {values.pricing === "paid" && (
+            <FormField
+              label="Ticket link"
+              htmlFor="ticketUrl"
+              optional
+              error={errors.ticketUrl}
+              hint="Where you sell them, like Showpass or Zeffy. The event page sends people there, then asks if they got one."
+            >
+              <input
+                id="ticketUrl"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                value={values.ticketUrl}
+                onChange={(e) => set({ ticketUrl: e.target.value })}
+                maxLength={500}
+                disabled={disabled}
+                aria-invalid={Boolean(errors.ticketUrl)}
+                className={inputClasses}
+              />
+            </FormField>
+          )}
           {shows("spots") ? (
             <FormField
               label="Number of spots"
               htmlFor="spots"
               optional
               error={errors.spots}
-              hint="The event page shows how many are left."
+              hint={
+                values.ticketUrl.trim()
+                  ? "Set the limit on your ticket page too. Only it knows how many are left."
+                  : "The event page shows how many are left."
+              }
             >
               <input
                 id="spots"

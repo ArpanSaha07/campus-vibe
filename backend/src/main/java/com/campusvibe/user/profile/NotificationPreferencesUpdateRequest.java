@@ -1,18 +1,24 @@
 package com.campusvibe.user.profile;
 
 /**
- * All five switches at once.
+ * Every switch at once.
  *
  * <p>Primitive booleans, so a missing key is {@code false} rather than null.
  * That is the right reading here and only here: the screen renders every switch
  * and submits every switch, and the alternative — boxed Booleans with
  * null-means-untouched — would let a truncated body silently leave someone
  * subscribed to something they had just turned off.
+ *
+ * <p>The last three came later (V59) and are the exception: a page loaded before
+ * that release does not send them, and must not turn them off. Null leaves them.
  */
 public record NotificationPreferencesUpdateRequest(
 		boolean eventReminders,
 		boolean clubAnnouncements,
 		boolean weeklyDigest,
 		boolean newFollowerEvents,
-		boolean productNews
+		boolean productNews,
+		Boolean eventChanges,
+		Boolean clubTeamUpdates,
+		TeamUpdateFrequency teamUpdateFrequency
 ) {}
