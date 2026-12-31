@@ -34,7 +34,11 @@ public class EventMapper implements Function<Event, EventDTO> {
                 // order -- Hibernate hands these back as a HashSet.
                 event.getTopicSlugs().stream().sorted().toList(),
                 event.getFormatSlugs().stream().sorted().toList(),
-                event.currentSourceUrl()
+                event.currentSourceUrl(),
+                event.getRoom(),
+                event.getAddress(),
+                event.getDirections(),
+                List.copyOf(event.getGoodToKnow())
         );
     }
 }

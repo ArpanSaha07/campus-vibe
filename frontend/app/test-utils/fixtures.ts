@@ -22,6 +22,10 @@ export function makeEvent(id: number, dateTime: string, over: Partial<ApiEvent> 
     topics: [],
     formats: [],
     sourceUrl: null,
+    room: null,
+    address: null,
+    directions: null,
+    goodToKnow: [],
     ...over,
   });
 }

@@ -64,6 +64,7 @@ public class EventService {
 
     @Transactional
     public EventDTO create(Event event, String organizerId) {
+        requireTitle(event.getTitle());
         requireValidTimes(event.getDateTime(), event.getEndTime());
         Club club = clubRepository.findById(organizerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club with id [%s] not found".formatted(organizerId)));
@@ -76,8 +77,8 @@ public class EventService {
     /**
      * Replaces an event's editable fields and tags, then re-indexes it.
      *
-     * <p>Full replacement: a null description, location, price or capacity
-     * clears it. Title, start and end cannot be cleared -- all are NOT NULL, and
+     * <p>Full replacement: a null description, location, price, capacity or
+     * place detail clears it. Title, start and end cannot be cleared -- all are NOT NULL, and
      * letting the constraint refuse them would surface as a 500.
      *
      * <p>The tag sets are cleared and refilled, never reassigned: swapping the
@@ -86,10 +87,9 @@ public class EventService {
     @Transactional
     public EventDTO update(Long id, EventUpdateRequest request,
                            Set<String> topics, Set<String> formats) {
-        if (request.title() == null || request.title().isBlank()) {
-            throw new RequestValidationException("An event needs a title");
-        }
+        requireTitle(request.title());
         requireValidTimes(request.dateTime(), request.endTime());
+        EventExtras extras = request.extras();
         Event event = findEvent(id);
         event.setTitle(request.title().trim());
         event.setDescription(request.description());
@@ -98,6 +98,7 @@ public class EventService {
         event.setLocation(request.location());
         event.setPrice(request.price());
         event.setCapacity(request.capacity());
+        extras.applyTo(event);
         event.getTopicSlugs().clear();
         event.getTopicSlugs().addAll(topics);
         event.getFormatSlugs().clear();
@@ -174,6 +175,12 @@ public class EventService {
         if (index < 0 || index >= images.size()) {
             throw new ResourceNotFoundException(
                     "Event [%d] has no image at position %d".formatted(id, index));
+        }
+    }
+
+    private static void requireTitle(String title) {
+        if (title == null || title.isBlank()) {
+            throw new RequestValidationException("An event needs a title");
         }
     }
 

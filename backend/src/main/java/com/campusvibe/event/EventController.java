@@ -106,6 +106,7 @@ public class EventController {
         e.setLocation(request.location());
         e.setPrice(request.price());
         e.setCapacity(request.capacity());
+        request.extras().applyTo(e);
         // Validated against the two vocabularies before anything is written, so
         // a bad slug is a 400 naming it rather than a foreign-key violation
         // surfacing as a 500.

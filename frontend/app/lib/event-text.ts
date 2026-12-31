@@ -9,11 +9,13 @@ export const eventWhen = (event: Pick<EventInstance, "dateTime">) =>
   `${formatEventDay(event.dateTime)}, ${formatEventClock(event.dateTime)}`;
 
 /**
- * The venue, and what follows the first comma. Clubs type one line of text, so
- * `Trottier Building, Room 0100` prints as a place and a room.
+ * The venue and the room. Without a room of its own, what follows the first
+ * comma is one: `Trottier Building, Room 0100` was typed as a single line.
  */
 export function placeOf(event: Pick<EventInstance, "location">): { place: string; room: string } {
-  const [place, ...rest] = event.location.name.split(",");
+  const { name, room } = event.location;
+  if (room) return { place: name.trim(), room };
+  const [place, ...rest] = name.split(",");
   return { place: place.trim(), room: rest.join(",").trim() };
 }
 

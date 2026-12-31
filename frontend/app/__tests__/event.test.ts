@@ -44,6 +44,10 @@ const apiEvent: ApiEvent = {
   topics: ["Games"],
   formats: [],
   sourceUrl: null,
+  room: null,
+  address: null,
+  directions: null,
+  goodToKnow: [],
 };
 
 describe("editing an event", () => {
@@ -74,6 +78,10 @@ describe("editing an event", () => {
       dateTime: "2026-10-01T18:00:00.000Z",
       endTime: "2026-10-01T20:00:00.000Z",
       location: "",
+      room: "",
+      address: " ",
+      directions: "",
+      goodToKnow: [],
       price: "",
       capacity: null,
       topics: ["games"],
@@ -85,7 +93,7 @@ describe("editing an event", () => {
     expect(init.method).toBe("PUT");
     expect(init.auth).toBe(true);
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({ description: null, location: null, price: null, capacity: null });
+    expect(body).toMatchObject({ description: null, location: null, address: null, price: null, capacity: null });
     expect(body).not.toHaveProperty("organizerId");
   });
 

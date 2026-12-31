@@ -25,8 +25,10 @@
     "id", "title", "description", "dateTime", "endTime", "createdAt", "location", "price",
     "organizerId", "organizerName", "followers", "images", "promoted",
     "capacity", "registered", "topics", "formats",
-    "sourceUrl"
+    "sourceUrl", "room", "address", "directions", "goodToKnow"
   ],
+
+  "EventNote": ["title", "text"],
 
   "ClubDTO": [
     "id", "name", "description", "followers", "logo", "socialLinks",

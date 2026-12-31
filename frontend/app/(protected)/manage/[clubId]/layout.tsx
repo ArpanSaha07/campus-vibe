@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useCallback, useEffect, useState, type ReactNode } from "react";
+import { useSelectedLayoutSegments } from "next/navigation";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import { ManageClubProvider } from "@/app/lib/manage-club-context";
 import { getManagedClub } from "@/app/lib/club-admin-requests";
@@ -42,6 +43,7 @@ export default function ManageClubLayout({
   // Only for the back-link: it is about the clubs you run, which is a different
   // question from the one above.
   const { clubs } = useManagedClubs();
+  const editingEvent = useSelectedLayoutSegments().at(-1) === "edit";
 
   const [club, setClub] = useState<ManagedClub | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "denied" | "failed">("loading");
@@ -110,6 +112,14 @@ export default function ManageClubLayout({
           }
         />
       </Page>
+    );
+  }
+
+  if (editingEvent) {
+    return (
+      <ManageClubProvider club={club} reload={reload}>
+        {children}
+      </ManageClubProvider>
     );
   }
 

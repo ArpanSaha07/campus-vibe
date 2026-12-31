@@ -11,8 +11,11 @@ export type EventInstance = {
   createdAt: Date;
   location: { 
     name: string,
+    /** Empty when the club gave none, or put it in `name` after a comma. */
+    room?: string,
     address: string,
     mapUrl: string,
+    /** How to find it. */
     locationDetails?: string
   };
   price: string;
@@ -39,16 +42,13 @@ export type EventInstance = {
    * link itself is never shown.
    */
   sourceUrl?: string | null;
-  /**
-   * Good to know, up to four. The event page draws them, but no backend field
-   * exists yet, so this is never set.
-   */
+  /** Good to know, up to four, in the club's order. */
   goodToKnow?: EventNote[];
   // recurrence?
 };
 
 /** One plain fact about an event, such as `Bilingual`. */
-export type EventNote = { title: string; text?: string };
+export type EventNote = { title: string; text: string };
 
 // How the signed-in user relates to an event on the My events page.
 //
@@ -436,6 +436,10 @@ export interface ApiEvent {
   formats: string[];
   /** Instagram link for an imported event (post, live story or profile); null otherwise. */
   sourceUrl: string | null;
+  room: string | null;
+  address: string | null;
+  directions: string | null;
+  goodToKnow: EventNote[];
 }
 
 export interface ApiMyEvent {

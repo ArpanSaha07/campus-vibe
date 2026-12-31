@@ -11,10 +11,12 @@ export function chipClasses(selected: boolean) {
 export default function FilterChip({
   selected = false,
   onClick,
+  disabled,
   children,
 }: {
   selected?: boolean;
   onClick: () => void;
+  disabled?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -22,7 +24,8 @@ export default function FilterChip({
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={chipClasses(selected)}
+      disabled={disabled}
+      className={`${chipClasses(selected)} disabled:cursor-not-allowed disabled:opacity-40`}
     >
       {children}
     </button>

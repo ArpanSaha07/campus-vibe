@@ -240,4 +240,63 @@ class EventUpdateIT extends AbstractIntegrationTest {
                         .header("Authorization", bearer(staff)))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void placeDetailsAndGoodToKnowAreStoredInOrderAndClearedAgain() throws Exception {
+        Event e = existingEvent();
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
+        makeClubOwner(club, owner);
+        Map<String, Object> request = body("Robotics", List.of(), List.of());
+        request.put("room", " Main tent ");
+        request.put("address", "333 Rue de la Commune O");
+        request.put("directions", "Side door, next to the skating rink.");
+        request.put("goodToKnow", List.of(
+                Map.of("title", "What to wear", "text", "Something warm"),
+                Map.of("title", "  ", "text", ""),
+                Map.of("title", "Age", "text", "18 and over")));
+
+        mockMvc.perform(put("/api/v1/events/" + e.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(json(request))
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/events/" + e.getId()))
+                .andExpect(jsonPath("$.room").value("Main tent"))
+                .andExpect(jsonPath("$.address").value("333 Rue de la Commune O"))
+                .andExpect(jsonPath("$.directions").value("Side door, next to the skating rink."))
+                // The empty row is dropped, and the club's order is kept.
+                .andExpect(jsonPath("$.goodToKnow.length()").value(2))
+                .andExpect(jsonPath("$.goodToKnow[0].title").value("What to wear"))
+                .andExpect(jsonPath("$.goodToKnow[1].text").value("18 and over"));
+
+        mockMvc.perform(put("/api/v1/events/" + e.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(body("Robotics", List.of(), List.of())))
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/events/" + e.getId()))
+                .andExpect(jsonPath("$.room").value(nullValue()))
+                .andExpect(jsonPath("$.address").value(nullValue()))
+                .andExpect(jsonPath("$.goodToKnow").isEmpty());
+    }
+
+    @Test
+    void tooManyOrHalfWrittenFactsAreABadRequest() throws Exception {
+        Event e = existingEvent();
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
+        makeClubOwner(club, owner);
+        Map<String, String> fact = Map.of("title", "Age", "text", "18 and over");
+
+        for (List<Map<String, String>> facts : List.of(
+                List.of(fact, fact, fact, fact, fact),
+                List.of(Map.of("title", "Age", "text", " ")))) {
+            Map<String, Object> request = body("Robotics", List.of(), List.of());
+            request.put("goodToKnow", facts);
+            mockMvc.perform(put("/api/v1/events/" + e.getId())
+                            .contentType(MediaType.APPLICATION_JSON).content(json(request))
+                            .header("Authorization", bearer(owner)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message", containsString("Good to know")));
+        }
+    }
 }

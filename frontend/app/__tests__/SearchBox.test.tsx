@@ -34,6 +34,10 @@ const chessEvent = toEventInstance({
   topics: [],
   formats: [],
   sourceUrl: null,
+  room: null,
+  address: null,
+  directions: null,
+  goodToKnow: [],
 });
 
 const chessClub = toClub({

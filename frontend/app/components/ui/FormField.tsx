@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
 
 /**
  * The one look of an input, a select and a textarea, exported rather than
@@ -85,6 +86,19 @@ export default function FormField({
       ) : hint ? (
         <p className="mt-1.5 text-sm text-haze-200">{hint}</p>
       ) : null}
+    </div>
+  );
+}
+
+/** An input with an icon laid over its start. */
+export function IconInput({ Icon, ...input }: { Icon: LucideIcon } & ComponentProps<"input">) {
+  return (
+    <div className="relative">
+      <Icon
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-haze-200"
+      />
+      <input {...input} className={iconInputClasses} />
     </div>
   );
 }

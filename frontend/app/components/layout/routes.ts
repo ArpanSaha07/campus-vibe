@@ -1,3 +1,9 @@
+/** One long form to finish or leave. */
+const isFormPage = (pathname: string) =>
+  pathname === "/create-club" ||
+  pathname === "/create-event" ||
+  /^\/manage\/[^/]+\/events\/[^/]+\/edit$/.test(pathname);
+
 /**
  * Pages that bring their own top bar on a phone: the event and club pages have a
  * back button over their photo; notifications, the planner, the legal pages, my events,
@@ -6,7 +12,7 @@
 export function hidesPhoneHeader(pathname: string): boolean {
   return (
     /^\/(events|clubs)\/[^/]+$/.test(pathname) ||
-    pathname === "/create-club" ||
+    isFormPage(pathname) ||
     pathname === "/notifications" ||
     pathname === "/terms-of-service" ||
     pathname === "/privacy-policy" ||
@@ -22,7 +28,7 @@ export function hidesPhoneHeader(pathname: string): boolean {
 export function hidesTabBar(pathname: string): boolean {
   return (
     /^\/events\/[^/]+$/.test(pathname) ||
-    pathname === "/create-club" ||
+    isFormPage(pathname) ||
     pathname === "/notifications"
   );
 }

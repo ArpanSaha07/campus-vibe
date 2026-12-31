@@ -26,6 +26,10 @@ const apiEvent: ApiEvent = {
   topics: ["Games"],
   formats: [],
   sourceUrl: null,
+  room: null,
+  address: null,
+  directions: null,
+  goodToKnow: [],
 };
 
 const apiClub: ApiClub = {
