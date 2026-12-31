@@ -139,4 +139,23 @@ describe("SearchBox", () => {
       expect(screen.queryByText("Events")).not.toBeInTheDocument()
     );
   });
+
+  it("does not ask again for the words of the results page it opened on", async () => {
+    render(<SearchBox initialQuery="chess" />);
+    const input = screen.getByRole("textbox");
+    expect(input).toHaveValue("chess");
+
+    await userEvent.click(input);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    expect(mockedSearchEvents).not.toHaveBeenCalled();
+  });
+
+  it("clears the words and is ready for new ones", async () => {
+    render(<SearchBox initialQuery="chess" />);
+    await userEvent.click(screen.getByRole("button", { name: "Clear the search" }));
+
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("textbox")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Clear the search" })).not.toBeInTheDocument();
+  });
 });

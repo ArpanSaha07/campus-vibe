@@ -8,6 +8,7 @@ import type { EventInstance } from "@/app/types";
 // interest_catalogue and event_formats; an unknown one simply never matches.
 
 export type FilterKey =
+  | "all"
   | "week"
   | "tonight"
   | "tomorrow"
@@ -17,6 +18,7 @@ export type FilterKey =
   | "workshops"
   | "music"
   | "go-out"
+  | "parties"
   | "meet-people"
   | "outdoors"
   | "for-you";
@@ -24,6 +26,7 @@ export type FilterKey =
 const FOOD = ["food-drink", "cooking", "baking", "coffee", "food-tours", "potlucks"];
 const MUSIC = ["live-music", "djing", "open-mic", "karaoke", "performance"];
 const GO_OUT = [...MUSIC, "party", "dance"];
+const PARTIES = ["party", "dance", "nightlife"];
 const MEET = ["social", "make-friends", "networking", "game-night", "potlucks"];
 const OUTDOORS = [
   "outdoors",
@@ -57,6 +60,7 @@ const FILTERS: Record<
   FilterKey,
   { title: string; empty: string; test: (e: EventInstance, now: Date, interests: string[]) => boolean }
 > = {
+  all: { title: "What's on", empty: "Nothing coming up yet.", test: () => true },
   week: {
     title: "Up this week",
     empty: "Nothing this week yet.",
@@ -86,6 +90,7 @@ const FILTERS: Record<
   },
   music: { title: "Music", empty: "No music yet.", test: (e) => tagged(e, MUSIC) },
   "go-out": { title: "Go out", empty: "No parties or shows yet.", test: (e) => tagged(e, GO_OUT) },
+  parties: { title: "Parties", empty: "No parties yet.", test: (e) => tagged(e, PARTIES) },
   "meet-people": {
     title: "Meet people",
     empty: "No mixers or socials yet.",

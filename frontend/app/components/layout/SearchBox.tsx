@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { usePopover } from "@/app/hooks/usePopover";
 import { ApiError } from "@/app/lib/api";
 import { searchClubs, searchEvents } from "@/app/lib/search";
@@ -20,12 +20,15 @@ const MIN_QUERY_LENGTH = 2;
 export default function SearchBox({
   className = "",
   autoFocus,
+  initialQuery = "",
 }: {
   className?: string;
+  /** What the results page is showing, so it can be changed rather than typed again. */
+  initialQuery?: string;
   /** For the phone, where the field appears because the search icon was tapped. */
   autoFocus?: boolean;
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [events, setEvents] = useState<EventInstance[]>([]);
   const [clubs, setClubs] = useState<Club[]>([]);
   const [open, setOpen] = useState(false);
@@ -33,9 +36,13 @@ export default function SearchBox({
   const [error, setError] = useState<string | null>(null);
   const containerRef = usePopover(open, () => setOpen(false));
   const requestSeq = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // The words the page opened with are already answered by the page itself.
+  const typed = useRef(false);
   const router = useRouter();
 
   useEffect(() => {
+    if (!typed.current) return;
     const q = query.trim();
     if (q.length < MIN_QUERY_LENGTH) {
       // Bumped here too, or a request already in flight still matches the
@@ -88,6 +95,11 @@ export default function SearchBox({
     router.push(`/events?q=${encodeURIComponent(q)}`);
   }
 
+  function change(next: string) {
+    typed.current = true;
+    setQuery(next);
+  }
+
   const hasResults = events.length > 0 || clubs.length > 0;
 
   const resultClasses = "block rounded-xl px-3 py-2 hover:bg-night-600";
@@ -99,16 +111,30 @@ export default function SearchBox({
         <label className="flex h-12 cursor-text items-center gap-3 rounded-full bg-night-700 px-5 text-haze-200 field-shell">
           <Search className="h-5 w-5 flex-none" aria-hidden="true" />
           <input
+            ref={inputRef}
             type="text"
             enterKeyHint="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => query.trim().length >= MIN_QUERY_LENGTH && setOpen(true)}
+            onChange={(e) => change(e.target.value)}
+            onFocus={() => typed.current && query.trim().length >= MIN_QUERY_LENGTH && setOpen(true)}
             placeholder="Search events and clubs"
             aria-label="Search events and clubs"
             autoFocus={autoFocus}
             className="focus-ring-inherit h-full min-w-0 flex-1 bg-transparent text-base text-white placeholder-haze-200"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => {
+                change("");
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear the search"
+              className="-mr-3 flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-full text-white hover:bg-night-600"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
         </label>
       </form>
 

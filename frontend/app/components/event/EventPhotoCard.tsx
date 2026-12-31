@@ -23,6 +23,7 @@ export default function EventPhotoCard({
   sizes = "(max-width: 1023px) 100vw, 440px",
   eager = false,
   showClub = true,
+  when = eventWhen(event),
   className = "",
 }: {
   event: EventInstance;
@@ -34,6 +35,8 @@ export default function EventPhotoCard({
   eager?: boolean;
   /** Off on the club's own page. */
   showClub?: boolean;
+  /** The time alone under a day's heading, the day as well anywhere else. */
+  when?: string;
   className?: string;
 }) {
   const { place } = placeOf(event);
@@ -74,7 +77,7 @@ export default function EventPhotoCard({
         className={`photo-fade z-[1] flex flex-col pt-28 ${size === "mini" ? "gap-0.5 px-4 pb-4" : "gap-1.5 px-5 pb-5 lg:gap-2"}`}
       >
         <p className="text-base font-semibold text-neon-yellow">
-          {isOngoing(event) ? "Happening now" : eventWhen(event)}
+          {isOngoing(event) ? "Happening now" : when}
         </p>
         <Heading className={`font-display leading-[1.12] font-black break-words ${titleClass}`}>
           <Link

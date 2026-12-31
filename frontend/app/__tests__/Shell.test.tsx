@@ -12,7 +12,9 @@ let path = "/";
 jest.mock("next/navigation", () => ({
   usePathname: () => path,
   useRouter: () => ({ push: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(query),
 }));
+let query = "";
 const mockLogout = jest.fn();
 let auth: Record<string, unknown>;
 jest.mock("@/app/lib/auth-context", () => ({ useAuth: () => auth }));
@@ -77,6 +79,19 @@ describe("SiteHeader", () => {
     header();
     expect(screen.getByRole("link", { name: "Clubs" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Events" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("holds the words of the results page, and nothing on any other page", () => {
+    query = "q=dance";
+    path = "/events";
+    const { unmount } = header();
+    // One in the desktop header, one as the phone's top bar.
+    expect(screen.getAllByDisplayValue("dance")).toHaveLength(2);
+    unmount();
+    path = "/clubs";
+    header();
+    expect(screen.queryByDisplayValue("dance")).not.toBeInTheDocument();
+    query = "";
   });
 
   it("counts new notifications until they are marked read, and remembers it", async () => {

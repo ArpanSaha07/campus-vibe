@@ -4,9 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Heart, Search, Sparkles, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import AccountMenu from "@/app/components/layout/AccountMenu";
 import SearchBox from "@/app/components/layout/SearchBox";
+import { PhoneResultsBar, UrlSearchBox } from "@/app/components/layout/ResultsSearch";
 import { hidesPhoneHeader, isUnder } from "@/app/components/layout/routes";
 import NotificationBell from "@/app/components/notifications/NotificationBell";
 import Button from "@/app/components/ui/Button";
@@ -15,6 +16,8 @@ import { useAuthModal } from "@/app/lib/auth-modal-context";
 
 const iconButton =
   "flex h-11 w-11 flex-none cursor-pointer items-center justify-center rounded-xl text-white hover:bg-night-600";
+
+const desktopSearch = "ml-6 hidden max-w-[360px] min-w-0 flex-1 lg:block";
 
 /** A light that runs round the planner pill: dashes stacked into a bright head and a fading trail. */
 const pillGlow = (
@@ -50,9 +53,12 @@ export default function SiteHeader() {
 
   return (
     <header
-      className={`relative z-40 w-full ${hidesPhoneHeader(pathname) ? "hidden lg:block" : ""}`}
+      className={`group/header relative z-40 w-full ${hidesPhoneHeader(pathname) ? "hidden lg:block" : ""}`}
     >
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center pr-2 pl-4 lg:h-[88px] lg:gap-2 lg:px-12">
+      <Suspense fallback={null}>
+        <PhoneResultsBar />
+      </Suspense>
+      <div className="mx-auto flex h-16 max-lg:group-has-[[data-results-search]]/header:hidden max-w-[1440px] items-center pr-2 pl-4 lg:h-[88px] lg:gap-2 lg:px-12">
         <Link href="/" className="flex-none">
           <Image
             src="/campus-vibe-logo-lavender-pop.webp"
@@ -65,7 +71,9 @@ export default function SiteHeader() {
           />
         </Link>
 
-        <SearchBox className="ml-6 hidden max-w-[360px] min-w-0 flex-1 lg:block" />
+        <Suspense fallback={<SearchBox className={desktopSearch} />}>
+          <UrlSearchBox className={desktopSearch} />
+        </Suspense>
 
         <nav aria-label="Main" className="ml-auto hidden items-center gap-5 pl-4 lg:flex xl:gap-6">
           <Link
