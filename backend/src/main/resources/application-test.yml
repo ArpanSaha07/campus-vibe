@@ -12,6 +12,8 @@ campusvibe:
   ai:
     openai:
       api-key: ""
+  places:
+    api-key: ""
   auth:
     turnstile:
       # Nothing listens here, so Cloudflare looks down and codes go through on

@@ -27,7 +27,7 @@
     "capacity", "registered", "topics", "formats",
     "sourceUrl", "slug", "room", "address", "directions", "goodToKnow",
     "ticketUrl",
-    "seriesId", "repeats"
+    "seriesId", "repeats", "placeId"
   ],
 
   "EventDraftDTO": ["id", "clubId", "fields", "imageCount", "updatedAt"],
@@ -35,8 +35,10 @@
   "EventDraftFields": [
     "title", "description", "dateTime", "endTime", "location", "price", "capacity",
     "topics", "formats", "room", "address", "directions", "goodToKnow", "ticketUrl",
-    "repeats", "repeatUntil"
+    "repeats", "repeatUntil", "placeId"
   ],
+
+  "PlaceSuggestionDTO": ["placeId", "name", "address"],
 
   "EventCountsDTO": [
     "eventId",

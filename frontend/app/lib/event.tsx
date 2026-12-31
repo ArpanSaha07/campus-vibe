@@ -146,6 +146,8 @@ export interface NewEvent {
   /** ISO-8601, after dateTime and at most 14 days later. Required. */
   endTime: string;
   location: string;
+  /** The Google place behind it, or null. Left out of an edit, it is cleared. */
+  placeId: string | null;
   room: string;
   address: string;
   directions: string;

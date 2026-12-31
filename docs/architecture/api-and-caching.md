@@ -454,7 +454,9 @@ is accepted and silently dropped rather than refused.
 `address`, `directions` and `goodToKnow` (V55) are null or empty when the club
 left them out, and absent from a backend deployed before V55, so the adapter
 gives each a default. `location` stays the venue's name, which is what cards
-print. A note is an `EventNote`, contracted on its own.
+print. A note is an `EventNote`, contracted on its own. `placeId` (V62) is the Google
+place a club picked. The adapter makes `location.mapUrl` from it or the address, and
+leaves it empty for a name alone ([ADR-040](../decisions/ADR-040-place-suggestions-through-our-backend.md)).
 
 **Planner answers are joined here too** (`adapters.ts:211`). `toPlannerPicks`
 matches each pick to the `EventDTO` or `ClubDTO` hydrated beside it, drops a

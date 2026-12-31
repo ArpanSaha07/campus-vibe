@@ -58,9 +58,10 @@ body {
   line-height: 1.4;
 }
 
-/* Focus is always visible, always lavender */
+/* Focus is always visible, and lavender. `--focus-ring` is for a control on a
+   lavender surface, where lavender is lost. */
 :focus-visible {
-  outline: 2px solid var(--color-neon-lavender);
+  outline: 2px solid var(--focus-ring, var(--color-neon-lavender));
   outline-offset: 2px;
 }
 

@@ -22,9 +22,10 @@ public record EventCreateRequest(
         String ticketUrl,
         // Null for an event that happens once. repeatUntil is the last day it may fall on.
         Repeat repeats,
-        LocalDate repeatUntil
+        LocalDate repeatUntil,
+        String placeId
 ) {
     EventExtras extras() {
-        return EventExtras.of(room, address, directions, goodToKnow, ticketUrl);
+        return EventExtras.of(room, address, directions, goodToKnow, ticketUrl, placeId);
     }
 }

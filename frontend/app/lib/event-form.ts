@@ -3,6 +3,7 @@ import { DEFAULT_EVENT_LENGTH_MS, eventTimesError, shiftLocalDateTime } from "@/
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { isFree } from "@/app/lib/event-text";
 import { normaliseWebLink } from "@/app/lib/links";
+import { googleMapsUrl } from "@/app/lib/places";
 import type { EventFields } from "@/app/lib/event";
 import { latestRepeatDay, repeatDays } from "@/app/lib/event-repeat";
 import type { ApiEvent, EventDraftFields, EventInstance, EventNote, Repeat } from "@/app/types";
@@ -24,6 +25,8 @@ export interface EventFormValues {
   endDay: string;
   endTime: string;
   place: string;
+  /** The Google place that was picked, empty for one typed by hand. */
+  placeId: string;
   room: string;
   address: string;
   directions: string;
@@ -87,6 +90,7 @@ export function eventFormValues(event: ApiEvent | EventDraftFields | undefined, 
     endDay,
     endTime,
     place: event?.location ?? "",
+    placeId: event?.placeId ?? "",
     room: event?.room ?? "",
     address: event?.address ?? "",
     directions: event?.directions ?? "",
@@ -172,6 +176,7 @@ export function toDraftFields(values: EventFormValues): EventDraftFields {
     dateTime: at(values.startDay, values.startTime),
     endTime: at(values.endDay, values.endTime),
     location: text(values.place),
+    placeId: values.placeId || null,
     room: text(values.room),
     address: text(values.address),
     directions: text(values.directions),
@@ -197,6 +202,7 @@ export function toEventFields(values: EventFormValues): EventFields {
     dateTime: fromEventInputValue(joinDateTime(values.startDay, values.startTime))!.toISOString(),
     endTime: fromEventInputValue(joinDateTime(values.endDay, values.endTime))!.toISOString(),
     location: values.place,
+    placeId: values.placeId || null,
     room: values.room,
     address: values.address,
     directions: values.directions,
@@ -234,7 +240,7 @@ export function previewEvent(
       name: values.place.trim() || "Place",
       room: values.room.trim(),
       address: values.address.trim(),
-      mapUrl: "",
+      mapUrl: googleMapsUrl({ name: values.place, address: values.address, placeId: values.placeId }),
       locationDetails: values.directions.trim(),
     },
     price: priceText(values.pricing, values.price),

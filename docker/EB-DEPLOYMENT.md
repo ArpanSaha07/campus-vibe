@@ -79,6 +79,7 @@ The application refuses to start without these.
 | `OPENAI_CHAT_MODEL` | `gpt-4.1-mini` | The planner's model. Without `OPENAI_API_KEY` the planner answers 503 |
 | `OPENAI_MAX_OUTPUT_TOKENS` | `1200` | Cap per planner reply |
 | `OPENAI_CHAT_TIMEOUT` | `60s` | One whole streamed planner reply |
+| `GOOGLE_PLACES_API_KEY` | *(blank)* | **Secret.** Blank turns the place suggestions on the event form off. Restrict it to Places API (New) |
 | `GOOGLE_CLIENT_ID` | *(blank)* | Public client id, not a secret |
 | `SPRING_MAIL_HOST` | *(unset)* | `email-smtp.ca-central-1.amazonaws.com`. Unset means mail is logged, not sent |
 | `SPRING_MAIL_PORT` | | `587` |

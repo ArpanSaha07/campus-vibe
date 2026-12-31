@@ -29,7 +29,7 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 7. **What clubs need next** ([review](reviews/2026-09-10-club-and-event-management.md)): duplicating (CEM-20) and archiving (CEM-11) an event.
 8. **Smaller** (†): forged `X-Forwarded-For` through CloudFront (P2), first-deploy follow-ups, and whether the deploy role gets `ec2:DeleteLaunchTemplateVersions` (P3; [runbook](architecture/connecting-github-oidc.md) step 3).
 
-**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed, and so are ADR-038 and ADR-039; the [event location spec](specs/2026-09-17-event-location-autocomplete.md) is a draft, and its migration must use a free version after V61. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) is also still Proposed, though it is what runs.
+**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed, and so are ADR-038 and ADR-039; ADR-040 is Proposed too, and place suggestions need `GOOGLE_PLACES_API_KEY` in Infisical, locally and in production. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) is also still Proposed, though it is what runs.
 
 ## Open bugs that block
 
@@ -56,10 +56,11 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 
 ## Recently shipped
 
-Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md).
+The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md).
 
 | Date | What landed |
 |---|---|
+| 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62); pending merge, backend first, no suggestions until the Google key is set ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
 | 2026-12-31 | Drafts and repeating events (V60, V61); pending merge, backend first ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
 | 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails; pending merge, backend first ([spec](specs/2026-12-31-club-event-management.md)) |
 | 2026-12-31 | Every remaining page rebuilt in design C, with place details for events (V55) and club edits in the activity log, PR #131, merged ([spec](specs/2026-12-31-remaining-design-c-pages.md)) |
@@ -68,5 +69,3 @@ Ten most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-29 | Infisical local runtime injection and safe DB credential checks; both health URLs and Watch reloads verified on the feature branch ([spec](specs/2026-12-29-infisical-local-development.md)) |
 | 2026-12-28 | SES connected, and clearer sign-in messages for admins and for Junk folders ([runbook](architecture/connecting-ses.md)) |
 | 2026-12-28 | Passwordless sign-in and revocable cookie sessions, PR #111 ([spec](specs/2026-12-27-passwordless-sign-in.md)), deployed |
-| 2026-12-28 | An outage or deploy no longer signs people out ([BUG-072](bugs/fixed_bugs.md#bug-072)), deployed |
-| 2026-12-28 | jjwt 0.13.0; tokens from 0.11.5 still work, deployed |

@@ -1,6 +1,17 @@
 # Event location suggestions from Google Places, and a Maps link
 
-**Status:** draft · **Date:** 2026-09-17
+**Status:** shipped, pending merge · **Date:** 2026-09-17, built 2026-12-31
+
+## What changed when it was built
+
+The event form was rebuilt in between. Where this section differs from the rest, it wins.
+
+- The form now has a separate Street address (V55), so a pick fills the name into Place and the short address there. Changing the place clears both the id and that address; changing the address clears the id.
+- The migration is V62 and the column `events.place_id`. Drafts and repeating events carry it too.
+- The endpoint is `GET /api/v1/places/suggestions?q=&clubId=`, asked from three letters on.
+- An address typed by hand also gives a link, as it did since V55. A place name alone still gives none.
+- The link, *View on Google Maps*, is on the Place tile and in the Location section.
+- Not checked against the real Google, because there was no key: a local stand-in answered.
 
 ## Goal
 

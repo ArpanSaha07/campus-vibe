@@ -37,6 +37,7 @@ const apiEvent = (id: number, title: string): ApiEvent => ({
   directions: null,
   goodToKnow: [],
   ticketUrl: null,
+  placeId: null,
   seriesId: null,
   repeats: null,
   slug: "event-abc123",

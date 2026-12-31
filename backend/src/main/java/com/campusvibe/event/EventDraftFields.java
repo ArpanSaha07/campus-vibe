@@ -25,10 +25,11 @@ public record EventDraftFields(
         List<EventNote> goodToKnow,
         String ticketUrl,
         Repeat repeats,
-        LocalDate repeatUntil
+        LocalDate repeatUntil,
+        String placeId
 ) {
     EventCreateRequest toRequest(String clubId) {
         return new EventCreateRequest(title, description, dateTime, endTime, location, price, clubId, capacity,
-                topics, formats, room, address, directions, goodToKnow, ticketUrl, repeats, repeatUntil);
+                topics, formats, room, address, directions, goodToKnow, ticketUrl, repeats, repeatUntil, placeId);
     }
 }

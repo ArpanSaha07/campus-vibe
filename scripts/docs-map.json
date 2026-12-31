@@ -105,6 +105,7 @@
         "frontend/app/types/",
         "frontend/app/__tests__/api-contract.test.ts",
         "backend/src/main/java/com/campusvibe/event/",
+        "backend/src/main/java/com/campusvibe/places/",
         "backend/src/main/java/com/campusvibe/club/",
         "backend/src/main/java/com/campusvibe/exception/",
         "backend/src/test/java/com/campusvibe/contract/",

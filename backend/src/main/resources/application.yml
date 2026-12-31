@@ -183,6 +183,10 @@ campusvibe:
       max-output-tokens: ${OPENAI_MAX_OUTPUT_TOKENS:1200}
       # One whole streamed reply, first byte to last.
       chat-timeout: ${OPENAI_CHAT_TIMEOUT:60s}
+  # Google Places, for the suggestions under Place on the event form.
+  places:
+    # OPTIONAL. Blank suggests nothing and calls nobody; Place is then a plain field.
+    api-key: ${GOOGLE_PLACES_API_KEY:}
 
 search:
   semantic-weight: 0.7

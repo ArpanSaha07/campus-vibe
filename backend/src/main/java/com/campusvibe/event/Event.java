@@ -59,6 +59,10 @@ public class Event {
     private String address;
     private String directions;
 
+    /** The Google place the club picked (V62). Null when it typed the place itself. */
+    @Column(name = "place_id")
+    private String placeId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organizer_id", nullable = false)
     private Club organizer;
@@ -178,6 +182,7 @@ public class Event {
         copy.room = room;
         copy.address = address;
         copy.directions = directions;
+        copy.placeId = placeId;
         copy.organizer = organizer;
         copy.capacity = capacity;
         copy.ticketUrl = ticketUrl;

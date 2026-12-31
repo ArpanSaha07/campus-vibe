@@ -124,6 +124,9 @@ services:
 
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
 
+      # Optional: blank turns the place suggestions on the event form off.
+      GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY:-}
+
       # Mail. Unset SPRING_MAIL_HOST means the backend logs messages instead of
       # sending them, which is the normal local setup — sign-in codes appear in `docker compose logs backend`.
       SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}

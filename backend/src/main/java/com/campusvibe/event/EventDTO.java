@@ -45,7 +45,10 @@ public record EventDTO(
         String ticketUrl,
         // Shared by every date of an event that repeats, and how often it does. Null for one that does not.
         UUID seriesId,
-        Repeat repeats
+        Repeat repeats,
+        // The Google place behind the location, for the link to Google Maps.
+        // Null when the club typed the place itself.
+        String placeId
 ) {
     /** Without the optional fields, for tests that do not look at them. */
     public EventDTO(Long id, String title, String description, Instant dateTime, Instant endTime,
@@ -54,6 +57,6 @@ public record EventDTO(
                     Integer capacity, Integer registered, List<String> topics, List<String> formats, String slug) {
         this(id, title, description, dateTime, endTime, createdAt, location, price, organizerId,
                 organizerName, followers, images, promoted, capacity, registered, topics, formats, null, slug,
-                null, null, null, List.of(), null, null, null);
+                null, null, null, List.of(), null, null, null, null);
     }
 }

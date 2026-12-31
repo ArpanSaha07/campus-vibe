@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, MapPin } from "lucide-react";
+import { Eye } from "lucide-react";
 import AddButton from "@/app/components/ui/AddButton";
 import DeleteEvent from "@/app/components/event-form/DeleteEvent";
 import EventCardPreview from "@/app/components/event-form/EventCardPreview";
@@ -10,13 +10,13 @@ import EventDateTimeField from "@/app/components/event-form/EventDateTimeField";
 import EventFormatPicker from "@/app/components/event-form/EventFormatPicker";
 import EventPagePreview from "@/app/components/event-form/EventPagePreview";
 import EditablePhotos from "@/app/components/ui/EditablePhotos";
+import PlaceField from "@/app/components/event-form/PlaceField";
 import RepeatField from "@/app/components/event-form/RepeatField";
 import GoodToKnowFields from "@/app/components/event-form/GoodToKnowFields";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
 import Button from "@/app/components/ui/Button";
 import FilterChip from "@/app/components/ui/FilterChip";
 import FormField, {
-  IconInput,
   inputClasses,
   selectClasses,
   textareaClasses,
@@ -110,6 +110,8 @@ export default function EventForm({
   const [values, setValues] = useState(() => eventFormValues(event ?? draft?.fields, draft?.clubId ?? initialClub));
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [opened, setOpened] = useState<Detail[]>([]);
+  /** Shows the address a picked place filled in, without moving there. */
+  const [addressPicked, setAddressPicked] = useState(false);
   /** Until someone picks an end, it follows the start. */
   const [endPicked, setEndPicked] = useState(event !== undefined || Boolean(draft?.fields.endTime));
   const [saving, setSaving] = useState<"event" | "draft" | null>(null);
@@ -163,7 +165,10 @@ export default function EventForm({
     set({ startDay, startTime, ...(end?.endDay ? end : null) });
   }
 
-  const shows = (key: Detail) => opened.includes(key) || ((event ?? draft) !== undefined && values[key] !== "");
+  const shows = (key: Detail) =>
+    opened.includes(key) ||
+    (key === "address" && addressPicked) ||
+    ((event ?? draft) !== undefined && values[key] !== "");
   const open = (key: Detail) => setOpened((prev) => [...prev, key]);
 
   const club = clubs.find(({ clubId }) => clubId === values.clubId);
@@ -507,16 +512,18 @@ export default function EventForm({
 
         <FormSection title="Where">
           <FormField label="Place" htmlFor="place" required="star" error={errors.place}>
-            <IconInput
-              Icon={MapPin}
+            <PlaceField
               id="place"
-              type="text"
               value={values.place}
-              onChange={(e) => set({ place: e.target.value })}
-              maxLength={200}
+              clubId={values.clubId}
+              // The picked place and its address no longer go with other words.
+              onType={(place) => set({ place, ...(values.placeId ? { placeId: "", address: "" } : null) })}
+              onPick={({ placeId, name, address }) => {
+                set({ place: name, placeId, address });
+                setAddressPicked(true);
+              }}
               disabled={disabled}
-              aria-required="true"
-              aria-invalid={Boolean(errors.place)}
+              invalid={Boolean(errors.place)}
             />
           </FormField>
           {PLACE_DETAILS.filter(({ key }) => shows(key)).map(({ key, label, hint, max }) => (
@@ -525,7 +532,10 @@ export default function EventForm({
                 id={key}
                 type="text"
                 value={values[key]}
-                onChange={(e) => set({ [key]: e.target.value })}
+                onChange={(e) =>
+                  // Another address is another place on the map.
+                  set({ [key]: e.target.value, ...(key === "address" ? { placeId: "" } : null) })
+                }
                 maxLength={max}
                 autoFocus={opened.includes(key)}
                 disabled={disabled}
