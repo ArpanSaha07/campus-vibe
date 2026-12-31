@@ -2,12 +2,15 @@ package com.campusvibe.event;
 
 import com.campusvibe.club.Club;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -49,6 +52,11 @@ public class Event {
     private String location;
     private String price;
 
+    /* Optional details of the place (V55). Location stays the venue's name. */
+    private String room;
+    private String address;
+    private String directions;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "organizer_id", nullable = false)
     private Club organizer;
@@ -67,6 +75,14 @@ public class Event {
     @OrderColumn(name = "sort_order")
     @Column(name = "url")
     private List<String> images = new ArrayList<>();
+
+    /** Short facts for people who come, in the order the club wrote them. */
+    @ElementCollection
+    @CollectionTable(name = "event_good_to_know", joinColumns = @JoinColumn(name = "event_id"))
+    @OrderColumn(name = "sort_order")
+    @BatchSize(size = 50)
+    @Setter(AccessLevel.NONE)
+    private List<EventNote> goodToKnow = new ArrayList<>();
 
     @Column(nullable = false)
     private Boolean promoted = false;
@@ -122,4 +138,15 @@ public class Event {
     @CollectionTable(name = "event_topic_assignments", joinColumns = @JoinColumn(name = "event_id"))
     @Column(name = "interest_slug")
     private Set<String> topicSlugs = new HashSet<>();
+
+    /** To read only. Change the notes with {@link #replaceGoodToKnow}. */
+    public List<EventNote> getGoodToKnow() {
+        return Collections.unmodifiableList(goodToKnow);
+    }
+
+    /** Refills the list Hibernate watches. A new list in its place could go unsaved (BUG-044). */
+    public void replaceGoodToKnow(List<EventNote> notes) {
+        goodToKnow.clear();
+        goodToKnow.addAll(notes);
+    }
 }

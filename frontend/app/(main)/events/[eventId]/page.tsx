@@ -73,7 +73,7 @@ export default async function EventPage({ params }: EventPageProps) {
               <EventManageLink eventId={event.eventId} clubId={event.organizer} />
             </div>
             <GoodToKnow notes={event.goodToKnow ?? []} />
-            {event.location.address && <EventLocation location={event.location} />}
+            <EventLocation location={event.location} />
             <EventTags tags={tags} />
           </div>
           <div className="flex flex-col gap-5 lg:sticky lg:top-6">

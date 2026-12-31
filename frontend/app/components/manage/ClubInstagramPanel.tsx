@@ -1,7 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Download, Instagram, Pencil } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Check,
+  Clock,
+  Download,
+  Instagram,
+  Repeat,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 import {
   getClubInstagram,
   importClubInstagramNow,
@@ -9,38 +17,37 @@ import {
   updateClubInstagram,
 } from "@/app/lib/club-instagram";
 import { parseApiError } from "@/app/lib/auth-errors";
+import { formatEventClock, pastDay } from "@/app/lib/event-zone";
+import { LIT, type Hue } from "@/app/lib/hues";
 import type { ClubInstagram } from "@/app/types";
-import SectionTitle from "@/app/components/ui/SectionTitle";
-import FormField, { inputClasses } from "@/app/components/ui/FormField";
 import Button from "@/app/components/ui/Button";
-import Toggle from "@/app/components/ui/Toggle";
-import Toast from "@/app/components/ui/Toast";
 import EmptyState from "@/app/components/ui/EmptyState";
+import { inputClasses } from "@/app/components/ui/FormField";
+import SectionTitle from "@/app/components/ui/SectionTitle";
+import Toast from "@/app/components/ui/Toast";
+import Toggle from "@/app/components/ui/Toggle";
 
 /** How often the page asks whether a started import has finished. */
 const POLL_MS = 5000;
 
-const timeFormat = new Intl.DateTimeFormat("en-CA", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "America/Toronto",
-});
+/** `Today at 8 AM`, or `Mon Jan 11 at 8 AM`. */
+function whenOf(iso: string): string {
+  const at = new Date(iso);
+  return `${pastDay(at)} at ${formatEventClock(at)}`;
+}
 
 /**
- * Connect your club's Instagram: the handle, auto-import, and Import now.
+ * The club's Instagram: the account, importing by itself, and importing now.
  *
- * Three steps in one column, in the order a club takes them. The two controls
- * below the handle stay visible but disabled until a handle is saved, so a
- * club sees what connecting unlocks before it has done it.
+ * The two under the account stay visible but off until one is saved, so a club
+ * sees what connecting gets it.
  *
- * The handle is the same value as the Instagram field on Edit Club page —
- * stored once, in the club's contact links — so changing it in either place
- * changes both.
+ * The handle is the same value as the Instagram field on Club page, stored once
+ * in the club's contact links, so changing it in either place changes both.
  */
 export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
   const [state, setState] = useState<ClubInstagram | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState<"save" | "toggle" | "import" | null>(null);
   const [error, setError] = useState("");
@@ -59,9 +66,7 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
   }, [clubId]);
 
   useEffect(() => {
-    void load().then((next) => {
-      if (next && !next.handle) setEditing(true);
-    });
+    void load().then((next) => setDraft(next?.handle ?? ""));
   }, [load]);
 
   // While this club's own run is going, ask every few seconds until it ends.
@@ -75,24 +80,18 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
 
   if (loadFailed && !state) {
     return (
-      <div>
-        <Heading />
-        <div className="mt-6">
-          <EmptyState
-            title="Your Instagram settings didn't load"
-            body="The server didn't answer. Refresh to try again."
-          />
-        </div>
-      </div>
+      <EmptyState
+        title="Your Instagram settings didn't load"
+        body="The server didn't answer. Refresh to try again."
+      />
     );
   }
 
   if (!state) {
     return (
-      <div>
-        <Heading />
-        <p className="mt-6 text-sm text-haze-200">Loading…</p>
-      </div>
+      <p role="status" className="text-haze-200">
+        Loading…
+      </p>
     );
   }
 
@@ -110,9 +109,9 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
     try {
       const next = await updateClubInstagram(clubId, { handle });
       setState(next);
-      setEditing(false);
+      setDraft(next.handle ?? "");
       // Saving never imports; say so, so nobody waits for events that are not coming.
-      setNotice(`Connected @${next.handle}. Press Import now to pull in its events.`);
+      setNotice(`Connected @${next.handle}. Press Import now to bring in its events.`);
     } catch (err) {
       setError(parseApiError(err, "We couldn't save that account. Try again."));
     } finally {
@@ -126,9 +125,9 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
     setError("");
     try {
       setState(await updateClubInstagram(clubId, { handle: state.handle, autoImport: on }));
-      setNotice(on ? "Auto-import is on." : "Auto-import is off.");
+      setNotice(on ? "Importing automatically is on." : "Importing automatically is off.");
     } catch (err) {
-      setError(parseApiError(err, "We couldn't change auto-import. Try again."));
+      setError(parseApiError(err, "We couldn't change that. Try again."));
     } finally {
       setBusy(null);
     }
@@ -153,128 +152,79 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
     !connected || !state.importAvailable || state.running || cooldownUntil !== null || busy !== null;
 
   return (
-    <div>
-      <Heading />
+    <div className="flex flex-col gap-2.5">
+      <p className="mb-2 max-w-[720px] text-haze-200 lg:text-lg">
+        Post an event on Instagram and it shows up here too. We read your posts and stories and turn
+        them into events.
+      </p>
 
-      <div className="mt-6 space-y-4">
-        {/* 1. The account */}
-        <section
-          aria-labelledby="ig-account"
-          className="rounded-card bg-night-800 p-5 sm:p-6"
-        >
-          <StepLabel n={1} id="ig-account" title="Your club's account" />
+      <Panel title="Your account" Icon={Instagram} hue="pink">
+        <form onSubmit={save} noValidate className="mt-3 flex max-w-[460px] gap-2">
+          <input
+            type="text"
+            aria-label="Instagram handle"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            placeholder="yourclub"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            className={`${inputClasses} min-w-0 flex-1`}
+          />
+          <Button
+            type="submit"
+            tone="ghost"
+            disabled={busy !== null || (connected && toHandleInput(draft) === state.handle)}
+          >
+            {busy === "save" ? "Saving…" : connected ? "Save" : "Connect"}
+          </Button>
+        </form>
+      </Panel>
 
-          {connected && !editing ? (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <a
-                href={`https://instagram.com/${state.handle}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-12 items-center gap-2.5 rounded-control bg-night-700 px-4 font-semibold text-haze-100 transition-colors hover:bg-night-600"
-              >
-                <Instagram className="h-4 w-4" aria-hidden="true" />@{state.handle}
-              </a>
-              <Button
-                tone="ghost"
-                onClick={() => {
-                  setDraft(state.handle ?? "");
-                  setEditing(true);
-                }}
-              >
-                <Pencil className="h-4 w-4" aria-hidden="true" />
-                Change account
-              </Button>
-            </div>
-          ) : (
-            <form onSubmit={save} className="mt-4" noValidate>
-              <FormField
-                label="Instagram handle"
-                htmlFor="ig-handle"
-                hint="The account your club posts events on. This is also the Instagram link on your club page."
-              >
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <div className="relative flex-1">
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-haze-200"
-                    >
-                      @
-                    </span>
-                    <input
-                      id="ig-handle"
-                      type="text"
-                      autoComplete="off"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      placeholder="yourclub"
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      className={`${inputClasses} pl-8`}
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="submit" disabled={busy !== null}>
-                      {busy === "save" ? "Saving…" : connected ? "Save" : "Connect"}
-                    </Button>
-                    {connected && (
-                      <Button tone="ghost" onClick={() => setEditing(false)}>
-                        Cancel
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </FormField>
-            </form>
-          )}
+      <Panel
+        title="Import automatically"
+        Icon={Repeat}
+        hue="yellow"
+        off={!connected}
+        end={
+          <Toggle
+            checked={state.autoImport}
+            onChange={(on) => void setAutoImport(on)}
+            label="Import automatically"
+            disabled={!connected || busy !== null}
+          />
+        }
+      >
+        {connected ? "Checks your account twice a day." : "Connect an account first."}
+      </Panel>
+
+      <Panel
+        title="Import now"
+        Icon={Download}
+        hue="cyan"
+        off={!connected}
+        wideEnd
+        end={
+          <Button tone="white" onClick={() => void importNow()} disabled={importDisabled}>
+            {state.running || busy === "import" ? "Importing…" : "Import now"}
+          </Button>
+        }
+      >
+        {!connected
+          ? "Connect an account first."
+          : !state.importAvailable
+            ? "Importing isn't switched on for CampusVibe yet."
+            : cooldownUntil && !state.running
+              ? `Imported not long ago. You can again after ${formatEventClock(cooldownUntil)}.`
+              : "Just posted? Bring it in right away."}
+      </Panel>
+
+      {connected && (
+        <section className="mt-4">
+          <SectionTitle size="md">Last import</SectionTitle>
+          <LastImport state={state} />
         </section>
-
-        {/* 2. Auto-import */}
-        <section
-          aria-labelledby="ig-auto"
-          className={`rounded-card bg-night-800 p-5 sm:p-6 ${connected ? "" : "opacity-60"}`}
-        >
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <StepLabel n={2} id="ig-auto" title="Auto-import" />
-              <p className="mt-2 text-sm text-haze-200">
-                Twice a day, CampusVibe reads your new posts and stories and publishes the ones
-                that announce an event.
-              </p>
-            </div>
-            <Toggle
-              checked={state.autoImport}
-              onChange={(on) => void setAutoImport(on)}
-              label="Auto-import events from Instagram"
-              disabled={!connected || busy !== null}
-            />
-          </div>
-          {!connected && (
-            <p className="mt-3 text-sm text-haze-200">Connect an account first.</p>
-          )}
-        </section>
-
-        {/* 3. Import now */}
-        <section
-          aria-labelledby="ig-now"
-          className={`rounded-card bg-night-800 p-5 sm:p-6 ${connected ? "" : "opacity-60"}`}
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <StepLabel n={3} id="ig-now" title="Import now" />
-              <p className="mt-2 text-sm text-haze-200">
-                Just posted something? Pull it in now instead of waiting for the next run.
-                {connected && <> Only @{state.handle} is checked.</>}
-              </p>
-            </div>
-            <Button onClick={() => void importNow()} disabled={importDisabled} className="shrink-0">
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {state.running || busy === "import" ? "Importing…" : "Import now"}
-            </Button>
-          </div>
-
-          <ImportStatus state={state} cooldownUntil={cooldownUntil} />
-        </section>
-      </div>
+      )}
 
       <Toast message={error || null} tone="error" onDismiss={() => setError("")} />
       <Toast message={!error && notice ? notice : null} tone="success" onDismiss={() => setNotice("")} />
@@ -282,65 +232,80 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
   );
 }
 
-function Heading() {
-  return (
-    <SectionTitle
-      size="md"
-      subtitle="Link your club's Instagram and the events you announce there show up on CampusVibe."
-    >
-      Connect Instagram
-    </SectionTitle>
-  );
-}
-
-function StepLabel({ n, id, title }: { n: number; id: string; title: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="text-sm font-semibold text-neon-lavender">Step {n}</span>
-      <h3 id={id} className="font-display text-lg font-bold text-white">
-        {title}
-      </h3>
-    </div>
-  );
-}
-
-/** One line of machine facts under Import now: why it is off, or what happened last. */
-function ImportStatus({
-  state,
-  cooldownUntil,
+function Panel({
+  title,
+  Icon,
+  hue,
+  off = false,
+  end,
+  wideEnd = false,
+  children,
 }: {
-  state: ClubInstagram;
-  cooldownUntil: Date | null;
+  title: string;
+  Icon: LucideIcon;
+  hue: Hue;
+  /** Nothing to do here until an account is saved. */
+  off?: boolean;
+  /** The control at the end of the row. */
+  end?: ReactNode;
+  /** Gives that control a line of its own on a phone. */
+  wideEnd?: boolean;
+  children: ReactNode;
 }) {
-  let line: string | null = null;
-  if (state.handle === null) {
-    line = "Connect an account first.";
-  } else if (!state.importAvailable) {
-    line = "Importing isn't switched on for CampusVibe yet.";
-  } else if (state.running) {
-    line = `Importing @${state.handle} now. This page updates when it finishes.`;
-  } else if (state.lastRunStatus === "FAILED") {
-    line = "Your last import didn't go through. Try again.";
-  } else if (cooldownUntil) {
-    line = `Imported recently. You can import again after ${timeFormat.format(cooldownUntil)}.`;
-  }
-
-  const lastRun =
-    !state.running && state.lastRunStatus !== null && state.lastRunStatus !== "FAILED"
-      ? `Last import: ${state.lastRunPublished ?? 0} new ${state.lastRunPublished === 1 ? "event" : "events"} published`
-      : null;
-
   return (
-    <div role="status" className="mt-4 space-y-1 border-t border-night-500 pt-4 text-sm text-haze-200">
-      {line && <p>{line}</p>}
-      {lastRun && <p>{lastRun}</p>}
-      {state.handle !== null && (
-        <p>
-          Last imported:{" "}
-          {state.lastImportedAt ? timeFormat.format(new Date(state.lastImportedAt)) : "never"} ·{" "}
-          {state.eventsFound} {state.eventsFound === 1 ? "event" : "events"} found so far
-        </p>
+    <section
+      aria-label={title}
+      className={`flex gap-4 rounded-card bg-night-800 p-[18px] lg:gap-[22px] lg:p-7 ${
+        wideEnd ? "flex-wrap lg:flex-nowrap lg:items-center" : ""
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`flex h-11 w-11 flex-none items-center justify-center rounded-control text-night-900 lg:h-[52px] lg:w-[52px] ${LIT[hue]} ${
+          off ? "opacity-50" : ""
+        }`}
+      >
+        <Icon className="h-6 w-6" />
+      </span>
+      <div className="min-w-0 flex-1 max-[359px]:[&_h2]:text-base">
+        <SectionTitle size="md">{title}</SectionTitle>
+        <div className="mt-1.5 text-haze-200 lg:text-[17px]">{children}</div>
+      </div>
+      {end && (
+        <div className={wideEnd ? "max-lg:w-full max-lg:[&>button]:w-full" : "flex-none"}>{end}</div>
       )}
-    </div>
+    </section>
+  );
+}
+
+/** How the club's latest import went, in one line. */
+function LastImport({ state }: { state: ClubInstagram }) {
+  const { running, lastRunStatus, lastRunPublished, lastImportedAt, eventsFound } = state;
+  const failed = !running && lastRunStatus === "FAILED";
+  const count = (n: number) => `${n === 0 ? "No" : n} new ${n === 1 ? "event" : "events"} added.`;
+  const line = running
+    ? `Importing @${state.handle} now. This page updates when it finishes.`
+    : failed
+      ? "It didn't go through. Try again."
+      : lastImportedAt === null
+        ? "Nothing imported yet."
+        : `${whenOf(lastImportedAt)}. ${
+            lastRunPublished === null
+              ? `${eventsFound} ${eventsFound === 1 ? "event" : "events"} found so far.`
+              : count(lastRunPublished)
+          }`;
+  const Icon = failed ? TriangleAlert : running || lastImportedAt === null ? Clock : Check;
+  return (
+    <p
+      role="status"
+      className="mt-3 flex items-center gap-3.5 rounded-card bg-night-800 px-[18px] py-5 lg:px-7 lg:text-[17px]"
+    >
+      <Icon
+        aria-hidden="true"
+        strokeWidth={2.6}
+        className={`h-5 w-5 flex-none ${failed ? "text-neon-red" : "text-neon-yellow"}`}
+      />
+      {line}
+    </p>
   );
 }

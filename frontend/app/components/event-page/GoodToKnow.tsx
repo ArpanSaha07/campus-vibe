@@ -4,7 +4,7 @@ import type { EventNote } from "@/app/types";
 
 /**
  * Up to four plain facts from whoever made the event, such as Bilingual or
- * Step-free entrance. Waiting on a backend field, so nothing sends any yet.
+ * Step-free entrance.
  */
 export default function GoodToKnow({ notes }: { notes: EventNote[] }) {
   if (notes.length === 0) return null;

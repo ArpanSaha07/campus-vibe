@@ -50,7 +50,7 @@ describe("ClubInstagramPanel", () => {
     render(<ClubInstagramPanel clubId="chess" />);
 
     expect(await screen.findByLabelText(/Instagram handle/)).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: /auto-import/i })).toBeDisabled();
+    expect(screen.getByRole("switch", { name: "Import automatically" })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Import now/ })).toBeDisabled();
   });
 
@@ -63,19 +63,20 @@ describe("ClubInstagramPanel", () => {
     await userEvent.click(screen.getByRole("button", { name: "Connect" }));
 
     expect(mockUpdate).toHaveBeenCalledWith("chess", { handle: "McGillChess" });
-    expect(await screen.findByRole("link", { name: /@mcgillchess/ })).toBeInTheDocument();
-    expect(screen.getByRole("switch", { name: /auto-import/i })).toBeEnabled();
+    expect(await screen.findByText(/Connected @mcgillchess/)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Import automatically" })).toBeEnabled();
     expect(screen.getByRole("button", { name: /Import now/ })).toBeEnabled();
   });
 
-  it("shows a stored handle with a way to change it instead of an empty field", async () => {
+  it("shows a stored handle, and saves only a different one", async () => {
     mockGet.mockResolvedValue(state({ handle: "mcgillchess" }));
     render(<ClubInstagramPanel clubId="chess" />);
 
-    expect(await screen.findByRole("link", { name: /@mcgillchess/ })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Instagram handle/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Change account/ }));
-    expect(screen.getByLabelText(/Instagram handle/)).toHaveValue("mcgillchess");
+    const field = await screen.findByLabelText("Instagram handle");
+    await waitFor(() => expect(field).toHaveValue("mcgillchess"));
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.type(field, "2");
+    expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
   });
 
   it("sends the toggle with the saved handle", async () => {
@@ -83,11 +84,11 @@ describe("ClubInstagramPanel", () => {
     mockUpdate.mockResolvedValue(state({ handle: "mcgillchess", autoImport: true }));
     render(<ClubInstagramPanel clubId="chess" />);
 
-    await userEvent.click(await screen.findByRole("switch", { name: /auto-import/i }));
+    await userEvent.click(await screen.findByRole("switch", { name: "Import automatically" }));
 
     expect(mockUpdate).toHaveBeenCalledWith("chess", { handle: "mcgillchess", autoImport: true });
     await waitFor(() =>
-      expect(screen.getByRole("switch", { name: /auto-import/i })).toHaveAttribute("aria-checked", "true"),
+      expect(screen.getByRole("switch", { name: "Import automatically" })).toHaveAttribute("aria-checked", "true"),
     );
   });
 
@@ -97,7 +98,7 @@ describe("ClubInstagramPanel", () => {
     );
     render(<ClubInstagramPanel clubId="chess" />);
 
-    expect(await screen.findByText(/You can import again after/)).toBeInTheDocument();
+    expect(await screen.findByText(/You can again after 10 AM/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Import now/ })).toBeDisabled();
   });
 
@@ -105,7 +106,12 @@ describe("ClubInstagramPanel", () => {
     mockGet
       .mockResolvedValueOnce(state({ handle: "mcgillchess" }))
       .mockResolvedValue(
-        state({ handle: "mcgillchess", lastRunStatus: "SUCCEEDED", lastRunPublished: 2 }),
+        state({
+          handle: "mcgillchess",
+          lastRunStatus: "SUCCEEDED",
+          lastRunPublished: 2,
+          lastImportedAt: "2026-01-11T13:00:00Z",
+        }),
       );
     mockImport.mockResolvedValue(
       state({ handle: "mcgillchess", running: true, lastRunStatus: "RUNNING" }),
@@ -117,7 +123,7 @@ describe("ClubInstagramPanel", () => {
     expect(mockImport).toHaveBeenCalledWith("chess");
     expect(await screen.findByText(/Importing @mcgillchess now/)).toBeInTheDocument();
     expect(
-      await screen.findByText(/Last import: 2 new events published/, {}, { timeout: 8000 }),
+      await screen.findByText("Sunday, January 11, 2026 at 8 AM. 2 new events added.", {}, { timeout: 8000 }),
     ).toBeInTheDocument();
   }, 15000);
 

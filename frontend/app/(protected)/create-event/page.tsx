@@ -1,13 +1,15 @@
-import CreateEventForm from "@/app/components/event/CreateEventForm";
+import type { Metadata } from "next";
+import CreateEvent from "@/app/components/event-form/CreateEvent";
 
-// Sign-in is already enforced by (protected)/layout.tsx, which also supplies the
-// navbar and footer. Authority is checked twice more below it: the form offers
-// only clubs this user manages, and the backend re-checks canManageClub on the
-// organiser it is given.
-//
-// The commented-out getCurrentUser redirect that used to live here has gone
-// with the rest of the placeholder form -- it referenced a module that does not
-// exist in this project.
-export default function CreateEventPage() {
-  return <CreateEventForm />;
+export const metadata: Metadata = { title: "Create an event · CampusVibe" };
+
+// Sign-in is already enforced by (protected)/layout.tsx. The form offers only
+// clubs this person runs, and the backend checks canManageClub again.
+export default async function CreateEventPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ club?: string | string[] }>;
+}) {
+  const { club } = await searchParams;
+  return <CreateEvent clubId={typeof club === "string" ? club : undefined} />;
 }

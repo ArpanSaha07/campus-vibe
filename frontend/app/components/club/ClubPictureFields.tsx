@@ -1,7 +1,7 @@
 import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
-import { RemoveButton } from "@/app/components/PhotoFileUploadPreview";
+import RemoveButton from "@/app/components/ui/RemoveButton";
 import Button from "@/app/components/ui/Button";
 import InitialsTile from "@/app/components/ui/InitialsTile";
 import { ACCEPTED_IMAGE_TYPES } from "@/app/lib/validators/clubValidator";

@@ -12,8 +12,11 @@ export type EventInstance = {
   createdAt: Date;
   location: { 
     name: string,
+    /** Empty when the club gave none, or put it in `name` after a comma. */
+    room?: string,
     address: string,
     mapUrl: string,
+    /** How to find it. */
     locationDetails?: string
   };
   price: string;
@@ -40,16 +43,13 @@ export type EventInstance = {
    * link itself is never shown.
    */
   sourceUrl?: string | null;
-  /**
-   * Good to know, up to four. The event page draws them, but no backend field
-   * exists yet, so this is never set.
-   */
+  /** Good to know, up to four, in the club's order. */
   goodToKnow?: EventNote[];
   // recurrence?
 };
 
 /** One plain fact about an event, such as `Bilingual`. */
-export type EventNote = { title: string; text?: string };
+export type EventNote = { title: string; text: string };
 
 // How the signed-in user relates to an event on the My events page.
 //
@@ -438,6 +438,10 @@ export interface ApiEvent {
   formats: string[];
   /** Instagram link for an imported event (post, live story or profile); null otherwise. */
   sourceUrl: string | null;
+  room: string | null;
+  address: string | null;
+  directions: string | null;
+  goodToKnow: EventNote[];
 }
 
 export interface ApiMyEvent {
@@ -598,7 +602,19 @@ export interface OwnershipTransfer {
  * typo in the sentence does not mean redeploying the API.
  */
 export type ClubAuditAction =
+  | "CLUB_CREATED"
+  | "CLUB_OWNER_INSTALLED"
+  | "CLUB_PROPOSAL_APPROVED"
   | "CLUB_DELETED"
+  | "CLUB_OFFICIAL_EMAIL_SET"
+  | "CLUB_UPDATED"
+  | "CLUB_LOGO_CHANGED"
+  | "CLUB_PHOTOS_ADDED"
+  | "CLUB_PHOTO_REMOVED"
+  | "EVENT_CREATED"
+  | "EVENT_IMPORTED"
+  | "EVENT_UPDATED"
+  | "EVENT_DELETED"
   | "CLUB_ADMIN_INVITED"
   | "CLUB_ADMIN_ADDED"
   | "CLUB_ADMIN_DECLINED"
@@ -779,24 +795,6 @@ export interface ClubFormData {
    * admin creating a club directly is not asking anyone's permission.
    */
   message: string;
-}
-
-export interface LogoPreviewProps {
-  logoPreview: string | null;
-  onRemove: () => void;
-  onUploadClick: () => void;
-  isDisabled?: boolean;
-  error?: string;
-}
-
-export interface ImageGalleryProps {
-  imagePreviews: string[];
-  imageCount: number;
-  maxImages: number;
-  onRemove: (index: number) => void;
-  onUploadClick: () => void;
-  isDisabled?: boolean;
-  error?: string;
 }
 
 // Error Types

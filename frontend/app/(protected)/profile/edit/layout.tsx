@@ -16,9 +16,7 @@ export default function ProfileEditLayout({ children }: { children: ReactNode })
         Settings
       </h1>
       <div className="lg:mt-8 lg:flex lg:gap-12">
-        <div className="hidden lg:block">
-          <SettingsNav />
-        </div>
+        <SettingsNav />
         {/* min-w-0 so a long value inside a panel shrinks the column rather
             than stretching the flex row past the viewport. */}
         <div className="min-w-0 flex-1">{children}</div>

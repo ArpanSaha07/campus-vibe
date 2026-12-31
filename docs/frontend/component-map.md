@@ -1,6 +1,6 @@
 # Component map
 
-**Code as of:** `1f9b816` plus the design C branch · 2026-12-29
+**Code as of:** `39e0816` · 2026-12-31
 
 Paths are under `frontend/app/`.
 
@@ -23,7 +23,7 @@ layout/SiteShell                   every page except the planner
 ├── SiteHeader                     SearchBox · NotificationBell · AccountMenu
 ├── (the page)
 ├── SiteFooter                     desktop
-└── TabBar                         phone · You opens AccountMenuItems in a Sheet
+└── TabBar                         phone · You opens /you, not a sheet
 
 Home  (main)/page.tsx
 ├── home/HomeFilterProvider        owns the chosen filter
@@ -67,8 +67,16 @@ Notifications  (main)/notifications/page.tsx, and the bell's panel on desktop
 └── notifications/NotificationsScreen
     └── NotificationList           NotificationItem · MarkAllRead
 
-Events  (main)/events/page.tsx     list and search
-└── event/EventGrid                event/EventPhotoCard
+Events  (main)/events/page.tsx
+└── events-page/EventsAgenda       owns the chosen day and kind, both in the address
+    ├── DayTiles                   ten days as a lit floor · ui/MonthCalendar
+    └── AgendaDays                 event/EventPhotoCard, or EventRows on a phone
+
+Search  the same page, once the address has a search
+└── search-page/SearchResults      All, Events, Clubs
+    ├── ResultMosaic               event/EventPhotoCard · EventRows on a phone
+    ├── club/ClubGrid
+    └── planner/PlannerStrip
 
 Club  (main)/clubs/[clubId]/page.tsx
 ├── club-page/ClubHero             ClubCover · ShareClubButton · club/FollowButton
@@ -98,8 +106,43 @@ Settings  (protected)/profile/edit/    a phone starts at profile/settings/, the 
 ├── SettingsNav                    ui/SideNav, desktop only. A phone has settings/ instead
 └── SettingsPanel                  one section: title, form, SaveChangesBar
 
-My clubs, dashboard, club dashboards, forms  (protected)/
-└── ui/Page                        PageTitle · SideNav · FormField · StatTile
+My clubs  (protected)/my-clubs/page.tsx
+├── club/ClubGrid
+└── event/EventRows                coming up from the clubs you follow
+
+You  (main)/you/page.tsx, a phone's account menu
+└── you/YouScreen                  layout/AccountMenuItems
+
+Create and edit an event  (protected)/create-event, manage/[clubId]/events/[eventId]/edit
+└── event-form/EventForm           CreateEvent picks the club first
+    ├── ui/PreviewForm             the form beside EventCardPreview
+    ├── ui/FormSection             EventDateTimeField · EventFormatPicker · GoodToKnowFields · ui/EditablePhotos
+    ├── EventPagePreview           the whole page, before it exists
+    └── DeleteEvent                edit only
+
+Clubs you manage  (protected)/manage/page.tsx
+├── manage/InvitationCard          also (protected)/invitations
+└── ManagedClubCard
+
+Club dashboard  (protected)/manage/[clubId]/     a phone's Overview is the menu
+├── club-sections.ts               the sections, for ui/SideNav and ui/LinkList alike
+├── Overview                       ui/StatLink · NextUpCard · ClubSetup until the first event · OfficialEmail
+├── Club page                      ClubEditForm: club/ClubFields · InterestChips · ui/EditablePhotos
+├── Events                         ManagedEventRow
+├── Instagram                      ClubInstagramPanel
+├── Team                           TeamMember · InviteAdmin · HandOver
+└── Activity                       lib/club-activity.ts
+
+Admin  (protected)/admin/page.tsx
+├── ui/StatLink
+├── admin/AdminRequests            RequestCard · ProposalPictures
+├── AdminInstagramImport           ImportRuns
+└── AdminClubs                     DeleteClub
+
+About  (main)/about/page.tsx
+
+Did not load  error.tsx in each route group, and global-error.tsx
+└── ui/LoadError
 
 Terms, privacy  (main)/terms-of-service, (main)/privacy-policy
 └── legal/LegalSections            LegalPage · LegalContents · Section
@@ -129,12 +172,21 @@ Sign up  over any page
 | `Chip` | A plain fact, not pressable. |
 | `FormField` | Label, hint and error around a field, and the classes for each kind of field |
 | `Toggle` | An on or off switch |
-| `SideNav` | The menu of a settings area: a column on desktop, a row on a phone |
+| `SideNav` | The menu of a settings area, desktop only. A phone gets `LinkList` |
+| `LinkList` | A panel of places to go, one row each |
+| `FormSection` | One group of fields: a panel on desktop, a plain group on a phone |
+| `PreviewForm` | A long form beside a picture of what it makes |
+| `EditablePhotos` | The banner large, the others under it, and room to add more |
+| `AddButton`, `RemoveButton` | Opens an optional field; clears a chosen file |
+| `MonthCalendar` | A month to pick one day from |
+| `CountBadge` | How many things wait, at the end of a menu row |
+| `LoadError` | The lights went out: what every page shows when it could not load |
 | `InitialsTile` | A lit square with a logo or initials |
 | `DiscoBall` | Every disco ball. Still, or turning with `spinning`: the home planner card, the tab bar and the 404 page. Drawn by `lib/disco-ball.ts` |
 | `FloorTiles` | A dance floor with lit tiles, where a photo would be |
-| `StatTile` | One number on a dashboard |
-| `EmptyState` | Empty, missing and failed states |
+| `StatLink` | One count on a lit tile, leading to what it counts |
+| `StatTile` | One plain number. Only the old `/dashboard` still uses it |
+| `EmptyState` | Empty and missing states |
 | `Sheet` | A panel over the page: from the bottom on a phone, centred on desktop |
 | `Toast` | A short message after something worked or failed |
 
@@ -147,8 +199,10 @@ Sign up  over any page
 | `LogoIntro` | The logo writing itself over the first page of the day, on every page. `lib/logo-intro.ts` decides when |
 | `TabBar` | Home, Events, the disco ball, Clubs, You |
 | `SearchBox` | The search field with suggestions |
-| `AccountMenu`, `AccountMenuItems` | The avatar panel, and its contents shared with the You sheet |
-| `SiteFooter`, `footer-links.ts` | The footer, and its links shared with the You sheet |
+| `AccountMenu`, `AccountMenuItems` | The avatar panel, and its contents shared with the You page |
+| `SiteFooter`, `footer-links.ts` | The footer, and its links shared with the You page |
+| `ResultsSearch` | The search bar over the results on a phone |
+| `useSignOut.ts` | Signing out, from the panel and the You page |
 | `routes.ts` | Which pages bring their own top or bottom bar on a phone |
 | `useAccountLinks.ts` | Which personal links this person gets |
 
@@ -157,7 +211,8 @@ Sign up  over any page
 | Component | What it is | Used by |
 |---|---|---|
 | `event/EventPhotoCard` | An event as a photo card, in three sizes | Home, event, `EventGrid` |
-| `event/EventRow` | An event as a row: photo, time, name, place, actions | My events, profile, club page |
+| `event/EventRow` | An event as a row: photo, time, name, place, actions | My events, profile, club page, dashboards |
+| `event/EventRows` | A list of `EventRow`, each with a heart, for a phone | Events, search, my clubs |
 | `event/SaveHeart` | The heart | Event cards, event page |
 | `event/SpotButton` | Save your spot, You're going, full, over | Home banner, event page |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
@@ -166,17 +221,16 @@ Sign up  over any page
 | `club/ClubTile` | A club to follow | Home, clubs |
 | `club/FollowButton` | Follow, Following | Club tiles, club page, event page, planner |
 | `event/EventPoster` | An Instagram poster shown whole | Event page, event cards |
-| `event/EventGrid` | Event cards in a grid | Events list, club page, dashboards |
+| `event/EventGrid` | Event cards in a grid | Club page |
 | `event/AddToCalendarLink` | Opens Google Calendar with the event filled in | My events |
-| `event/CreateEventForm`, `EventFormatPicker` | The event form | Create and edit event |
 | `club/ClubGrid` | Club tiles in a grid | Search, my clubs |
 | `club/ClubManageLink` | The edit link, for people who run the club | Clubs, club page |
 | `club/ClubEventTabs`, `ClubEventTabButtons` | Upcoming and past events of a club | Club page |
 | `club/ClubSocialLinks` | A club's links | Club page |
 | `club/CreateClubForm`, `ClubFormErrorBoundary` | The club form | Start a club page |
+| `club/ClubFields` | Category and links fields | Start a club page, club dashboard |
 | `club/ClubPreview`, `ClubPictureFields` | How the club will look, and its logo and photo pickers | Start a club page |
 | `club-page/ClubCover` | A club's first photo, or `FloorTiles` | Club page, `ClubPreview` |
-| `PhotoFileUploadPreview` | Pick photos and see them; `dropzoneClasses` for a single one | Club and event forms |
 | `ProtectedRoute` | Sends a signed-out person to sign in. A convenience, not a boundary | Every personal page |
 
 ## Page components
@@ -187,14 +241,18 @@ Sign up  over any page
 | `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` |
 | `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `club-page/` | `ClubHero` · `ClubCover` · `ShareClubButton` · `ClubPhotos` · `MoreClubs` |
-| `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` |
+| `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |
+| `events-page/` | `EventsAgenda` · `DayTiles` · `AgendaDays` |
+| `search-page/` | `SearchResults` · `ResultMosaic` |
+| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
+| `you/` | `YouScreen` |
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
 | `my-events/` | `MyEventsList` · `NextEventCard` · `EventDateFilter` · `EmptyFloor` |
 | `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
 | `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
-| `manage/` | `ManageSidebar` · `ClubEditForm` · `ClubInstagramPanel` · `TransferOwnershipPanel` · `ClubRoleBadge` |
-| `admin/` | `AdminInstagramImport` · `AdminClubs` · `ProposalPictures` · `DeleteClub`, also on a club's Overview |
+| `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
+| `admin/` | `AdminRequests` the queue · `RequestCard` one answer · `ProposalPictures` · `AdminInstagramImport` · `ImportRuns` · `AdminClubs` · `DeleteClub`, also on a club's Overview |
 | `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |
 
 ## Behaviour without a look
@@ -205,6 +263,8 @@ Sign up  over any page
 | `useEventFlag` | One event's heart or spot: is it on, and a toggle |
 | `useClubFollow` | One club's follow: is it on, and a toggle |
 | `useCanManageClub` | Whether to show an edit link |
+| `useDeleteEvent` | Deletes an event, wherever the button is |
+| `useFormPhotos` | Photos chosen, kept, removed and made the banner, in a form |
 | `useDialog` | Focus, Escape and scroll lock for anything modal |
 | `usePopover` | Closes a small panel on Escape or a press outside |
 
@@ -215,6 +275,10 @@ Sign up  over any page
 | `notifications-context.tsx`, `notifications.ts` | The notifications, worked out from existing data until the backend sends its own |
 | `event-filters.ts` | What each home filter means |
 | `club-directory.ts` | Grouping and filtering the clubs page |
+| `agenda.ts` | Events by day, and the ten days of the floor |
+| `event-form.ts` | The event form as values: from the API, back to it, and what is missing |
+| `club-activity.ts` | How each line of a club's activity reads |
+| `event-path.ts` | The address of an event page |
 | `event-text.ts`, `event-zone.ts` | How dates, places and titles are printed |
 | `hues.ts` | The four tile colours and club initials |
 | `planner.ts` | Starters, follow-ups and limits |

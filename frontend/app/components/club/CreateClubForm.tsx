@@ -1,49 +1,23 @@
 'use client';
 
-import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Check, Facebook, Globe, Instagram, Link, Linkedin, Mail, type LucideIcon } from 'lucide-react';
+import { Check } from 'lucide-react';
 import InterestPicker from '@/app/components/profile/edit/InterestPicker';
 import Button from '@/app/components/ui/Button';
-import FormField, {
-  iconInputClasses,
-  inputClasses,
-  selectClasses,
-  textareaClasses,
-} from '@/app/components/ui/FormField';
-import Page from '@/app/components/ui/Page';
-import ScreenTitle from '@/app/components/ui/ScreenTitle';
-import SectionTitle from '@/app/components/ui/SectionTitle';
+import FormField, { inputClasses, textareaClasses } from '@/app/components/ui/FormField';
+import FormSection from '@/app/components/ui/FormSection';
+import PreviewForm from '@/app/components/ui/PreviewForm';
 import Toast from '@/app/components/ui/Toast';
-import { useClubCategories } from '@/app/hooks/useClubCategories';
 import { MAX_PHOTOS, useCreateClubForm } from '@/app/hooks/useCreateClubForm';
 import { useInterestCatalogue } from '@/app/hooks/useInterestCatalogue';
 import { revalidateClubs } from '@/app/lib/actions/revalidate';
 import { useAuth } from '@/app/lib/auth-context';
 import { useManagedClubs } from '@/app/lib/managed-clubs-context';
 import { isAdmin } from '@/app/lib/user';
-import type { ClubSocialLinks } from '@/app/types';
+import { ClubCategorySelect, ClubLinksFields } from './ClubFields';
 import { ClubFormErrorBoundary } from './ClubFormErrorBoundary';
 import { LogoField, PhotosField } from './ClubPictureFields';
 import ClubPreview from './ClubPreview';
-
-/**
- * Whole links, except Instagram: the server puts instagram.com in front of the
- * handle (`WebLinks.normaliseInstagram`). A club's LinkedIn can be a /company/,
- * /school/ or /groups/ page, so it has no handle to ask for.
- */
-const LINKS: {
-  key: Exclude<keyof ClubSocialLinks, 'email'>;
-  label: string;
-  Icon: LucideIcon;
-  placeholder: string;
-}[] = [
-  { key: 'instagram', label: 'Instagram', Icon: Instagram, placeholder: 'yourclub' },
-  { key: 'website', label: 'Website', Icon: Globe, placeholder: 'https://' },
-  { key: 'facebook', label: 'Facebook', Icon: Facebook, placeholder: 'https://facebook.com/' },
-  { key: 'linkedin', label: 'LinkedIn', Icon: Linkedin, placeholder: 'https://linkedin.com/' },
-  { key: 'linktree', label: 'Linktree', Icon: Link, placeholder: 'https://linktr.ee/' },
-];
 
 /**
  * Start a club page: the only form a club comes from.
@@ -61,7 +35,6 @@ export default function CreateClubForm() {
   const { user } = useAuth();
   const { refresh } = useManagedClubs();
   const admin = isAdmin(user);
-  const { categories, failed: categoriesFailed } = useClubCategories();
   const { interests: catalogue } = useInterestCatalogue();
 
   const {
@@ -115,31 +88,23 @@ export default function CreateClubForm() {
 
   return (
     <ClubFormErrorBoundary>
-      <Page width="site" className="pt-0! pb-0! lg:pt-10! lg:pb-20!">
-        <ScreenTitle backTo="/clubs" close>
-          Start a club page
-        </ScreenTitle>
-        <p className="text-haze-200 lg:mt-3 lg:text-lg">
-          {admin
+      <PreviewForm
+        title="Start a club page"
+        intro={
+          admin
             ? 'Tell us about the club. The page goes live right away and you run it.'
-            : 'Tell us about your club. A person on our team checks it, then the page goes live and you run it.'}
-        </p>
-
-        {/* noValidate: the browser's own checks would stop submit from firing, and
-            the messages beside the fields would never show. */}
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="mt-4 lg:mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_440px]"
-        >
-          <div className="lg:hidden">{preview}</div>
-
-          <div className="flex flex-col gap-9 pt-7 pb-9 lg:gap-3.5 lg:p-0">
-            <p className="-mb-6 text-sm text-haze-200 lg:mb-0">
-              <span className="text-neon-yellow">*</span> Required
-            </p>
-
-            <Section title="The club">
+            : 'Tell us about your club. A person on our team checks it, then the page goes live and you run it.'
+        }
+        backTo="/clubs"
+        onSubmit={handleSubmit}
+        preview={preview}
+        actions={
+          <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
+            {submitLabel}
+          </Button>
+        }
+      >
+            <FormSection title="The club">
               <FormField label="Name" htmlFor="name" required="star" error={errors.name}>
                 <input
                   type="text"
@@ -181,33 +146,16 @@ export default function CreateClubForm() {
                 required="star"
                 error={errors.category}
               >
-                <select
-                  id="category"
-                  name="category"
-                  value={formData.category ?? ''}
-                  onChange={(event) => setCategory(event.target.value || null)}
-                  disabled={isSubmitting || categories === null}
-                  aria-required="true"
-                  aria-invalid={!!errors.category}
-                  className={selectClasses}
-                >
-                  <option value="">
-                    {categoriesFailed
-                      ? "Categories didn't load. Refresh the page."
-                      : categories === null
-                        ? 'Loading categories…'
-                        : 'Select a category'}
-                  </option>
-                  {(categories ?? []).map((category) => (
-                    <option key={category.slug} value={category.slug}>
-                      {category.label}
-                    </option>
-                  ))}
-                </select>
+                <ClubCategorySelect
+                  value={formData.category}
+                  onChange={setCategory}
+                  disabled={isSubmitting}
+                  invalid={!!errors.category}
+                />
               </FormField>
-            </Section>
+            </FormSection>
 
-            <Section title="Logo">
+            <FormSection title="Logo">
               <LogoField
                 name={formData.name}
                 preview={logoPreview}
@@ -216,9 +164,9 @@ export default function CreateClubForm() {
                 disabled={isSubmitting}
                 error={errors.logo}
               />
-            </Section>
+            </FormSection>
 
-            <Section
+            <FormSection
               title="Photos"
               description={`Up to ${MAX_PHOTOS}. The first one goes across the top of your page.`}
             >
@@ -257,59 +205,27 @@ export default function CreateClubForm() {
                   Show this club under Featured clubs on the homepage.
                 </p>
               </div>
-            </Section>
+            </FormSection>
 
-            <Section
+            <FormSection
               title="What is the club about?"
               description="Pick up to 8. We suggest the club to people who like the same things."
             >
               <InterestPicker selected={formData.interests} onChange={setInterests} max={8} />
-            </Section>
+            </FormSection>
 
-            <Section title="Links and contact">
-              {/* One message for six fields, so it says which one it means. */}
-              {errors.social && (
-                <p data-form-error tabIndex={-1} className="text-neon-red">
-                  {errors.social}
-                </p>
-              )}
-              <FormField
-                label="Contact email"
-                htmlFor="social_email"
-                required={admin && 'star'}
-                optional={!admin}
-              >
-                <IconInput
-                  Icon={Mail}
-                  type="email"
-                  id="social_email"
-                  name="social_email"
-                  value={formData.socialLinks.email}
-                  onChange={handleInputChange}
-                  disabled={isSubmitting}
-                  aria-required={admin}
-                />
-              </FormField>
-              <div className="grid gap-5 sm:grid-cols-2">
-                {LINKS.map(({ key, label, Icon, placeholder }) => (
-                  <FormField key={key} label={label} htmlFor={`social_${key}`} optional>
-                    <IconInput
-                      Icon={Icon}
-                      type={key === 'instagram' ? 'text' : 'url'}
-                      id={`social_${key}`}
-                      name={`social_${key}`}
-                      value={formData.socialLinks[key]}
-                      onChange={handleInputChange}
-                      placeholder={placeholder}
-                      disabled={isSubmitting}
-                    />
-                  </FormField>
-                ))}
-              </div>
-            </Section>
+            <FormSection title="Links and contact">
+              <ClubLinksFields
+                values={formData.socialLinks}
+                onChange={handleInputChange}
+                emailRequired={admin}
+                disabled={isSubmitting}
+                error={errors.social}
+              />
+            </FormSection>
 
             {!admin && (
-              <Section title="Say hi to the reviewer">
+              <FormSection title="Say hi to the reviewer">
                 <FormField
                   label="Message"
                   htmlFor="message"
@@ -329,60 +245,11 @@ export default function CreateClubForm() {
                     className={textareaClasses}
                   />
                 </FormField>
-              </Section>
+              </FormSection>
             )}
-          </div>
-
-          <aside className="sticky top-6 hidden flex-col gap-3.5 lg:flex">
-            <p className="font-semibold text-haze-200">How it will look</p>
-            {preview}
-            <Button type="submit" size="lg" disabled={isSubmitting}>
-              {submitLabel}
-            </Button>
-          </aside>
-
-          <div className="sticky bottom-0 z-30 -mx-4 bg-night-950 px-4 pt-3.5 pb-[max(18px,env(safe-area-inset-bottom))] lg:hidden">
-            <Button type="submit" size="lg" disabled={isSubmitting} className="w-full">
-              {submitLabel}
-            </Button>
-          </div>
-        </form>
+      </PreviewForm>
 
         <Toast message={errors.general ?? null} onDismiss={dismissGeneralError} />
-      </Page>
     </ClubFormErrorBoundary>
-  );
-}
-
-/** A panel on desktop, a plain group on a phone. */
-function Section({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-5 lg:rounded-card lg:bg-night-800 lg:p-8">
-      <div>
-        <SectionTitle size="md">{title}</SectionTitle>
-        {description && <p className="mt-1 text-haze-200">{description}</p>}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function IconInput({ Icon, ...input }: { Icon: LucideIcon } & React.ComponentProps<'input'>) {
-  return (
-    <div className="relative">
-      <Icon
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-haze-200"
-      />
-      <input {...input} className={iconInputClasses} />
-    </div>
   );
 }

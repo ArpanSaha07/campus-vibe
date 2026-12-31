@@ -10,6 +10,7 @@ import com.campusvibe.exception.DuplicateResourceException;
 import com.campusvibe.exception.RequestValidationException;
 import com.campusvibe.exception.ResourceNotFoundException;
 import com.campusvibe.exception.TooManyAttemptsException;
+import com.campusvibe.user.User;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -81,14 +82,14 @@ public class ClubInstagramService {
     }
 
     @Transactional
-    public ClubInstagramDTO update(String clubId, ClubInstagramUpdateRequest request) {
+    public ClubInstagramDTO update(String clubId, ClubInstagramUpdateRequest request, User actor) {
         Club club = findClub(clubId);
         String handle = handleFrom(request.handle());
         Optional<InstagramSource> previous = sources.findFirstByClubId(clubId);
 
         if (handle == null) {
             previous.ifPresent(this::disconnect);
-            writeHandle(club, "");
+            writeHandle(club, "", actor);
             return toDto(null, null);
         }
 
@@ -123,7 +124,7 @@ public class ClubInstagramService {
         }
         source = sources.save(source);
 
-        writeHandle(club, handle);
+        writeHandle(club, handle, actor);
         return toDto(handle, source);
     }
 
@@ -181,7 +182,7 @@ public class ClubInstagramService {
      * the Edit Club page uses, so {@code ClubSocialLinks.normalise} checks it
      * and the other five links are kept as they are.
      */
-    private void writeHandle(Club club, String handle) {
+    private void writeHandle(Club club, String handle, User actor) {
         ObjectNode links;
         try {
             links = club.getSocialLinks() == null || club.getSocialLinks().isBlank()
@@ -192,7 +193,7 @@ public class ClubInstagramService {
             throw new IllegalStateException("Club [%s] has unreadable contact links".formatted(club.getId()), e);
         }
         links.put("instagram", handle);
-        clubService.update(club.getId(), new ClubUpdateRequest(null, null, links.toString(), null, null));
+        clubService.update(club.getId(), new ClubUpdateRequest(null, null, links.toString(), null, null), actor);
     }
 
     /** A handle, lowercased and without @, or null for blank. Refuses anything else with a 400. */

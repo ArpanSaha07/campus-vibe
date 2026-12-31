@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AdminInstagramImport from "@/app/components/admin/AdminInstagramImport";
 import type { AdminInstagram } from "@/app/types";
@@ -37,21 +37,21 @@ describe("AdminInstagramImport", () => {
     mockSetCount.mockResolvedValue(state({ accountCount: 120 }));
     render(<AdminInstagramImport />);
 
-    const input = await screen.findByLabelText("Number of accounts");
+    const input = await screen.findByLabelText(/How many to check/);
     expect(input).toHaveValue(50);
     await userEvent.clear(input);
     await userEvent.type(input, "120");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(mockSetCount).toHaveBeenCalledWith(120);
-    expect(await screen.findByText(/Runs now check the first 120 accounts/)).toBeInTheDocument();
+    expect(await screen.findByText(/Every import checks 120 from the list/)).toBeInTheDocument();
   });
 
   it("refuses an N larger than the list without calling the server", async () => {
     mockGet.mockResolvedValue(state());
     render(<AdminInstagramImport />);
 
-    const input = await screen.findByLabelText("Number of accounts");
+    const input = await screen.findByLabelText(/How many to check/);
     await userEvent.clear(input);
     await userEvent.type(input, "900");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -68,7 +68,7 @@ describe("AdminInstagramImport", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Import now/ }));
 
     expect(mockImport).toHaveBeenCalled();
-    expect(await screen.findByText(/A run is going/)).toBeInTheDocument();
+    expect(await screen.findByText(/Importing now\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Importing/ })).toBeDisabled();
   });
 
@@ -95,9 +95,12 @@ describe("AdminInstagramImport", () => {
     );
     render(<AdminInstagramImport />);
 
-    expect(await screen.findByText("Club: @girlswhocodemcgill")).toBeInTheDocument();
-    expect(screen.getByText("Scheduled")).toBeInTheDocument();
-    expect(screen.getByText("68 stories · 110 posts")).toBeInTheDocument();
+    const table = within(await screen.findByRole("table"));
+    expect(table.getByText("@girlswhocodemcgill")).toBeInTheDocument();
+    expect(table.getByText("Automatic")).toBeInTheDocument();
+    expect(table.getByText("110 posts, 68 stories")).toBeInTheDocument();
+    expect(table.getByText("1 new event")).toBeInTheDocument();
+    expect(table.getByText("of 58 found")).toBeInTheDocument();
   });
 
   it("keeps Import now off when the server cannot import", async () => {
@@ -105,6 +108,6 @@ describe("AdminInstagramImport", () => {
     render(<AdminInstagramImport />);
 
     expect(await screen.findByRole("button", { name: /Import now/ })).toBeDisabled();
-    expect(screen.getByText(/isn't switched on for this server/)).toBeInTheDocument();
+    expect(screen.getByText(/isn't set up on this server/)).toBeInTheDocument();
   });
 });

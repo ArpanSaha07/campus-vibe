@@ -1,91 +1,70 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { LogOut } from "lucide-react";
+import { useAccountLinks, type AccountLink } from "@/app/components/layout/useAccountLinks";
+import { useSignOut } from "@/app/components/layout/useSignOut";
+import CountBadge from "@/app/components/ui/CountBadge";
+import InitialsTile from "@/app/components/ui/InitialsTile";
 import { useAuth } from "@/app/lib/auth-context";
-import { useAuthModal } from "@/app/lib/auth-modal-context";
-import { buttonClasses } from "@/app/components/ui/Button";
-import { FOOTER_LINKS } from "@/app/components/layout/footer-links";
-import { useAccountLinks } from "@/app/components/layout/useAccountLinks";
 
-const itemClasses =
-  "flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 text-left text-[17px] font-semibold text-white hover:bg-night-600";
+const rowClasses =
+  "flex min-h-12 w-full cursor-pointer items-center gap-[13px] rounded-control px-3.5 text-left text-[17px] font-semibold text-white hover:bg-night-600";
+const iconClasses = "h-[21px] w-[21px] flex-none text-haze-200";
 
-/**
- * The account menu's contents: the desktop avatar opens them in a panel, the
- * phone's You tab in a sheet. Signed out, the sheet offers signing in.
- */
+/** The panel behind the avatar on desktop. A phone has the You page instead. */
 export default function AccountMenuItems({ onNavigate }: { onNavigate: () => void }) {
-  const { user, isAuthenticated, logout } = useAuth();
-  const { openAuth } = useAuthModal();
-  const links = useAccountLinks();
-  const [error, setError] = useState("");
+  const { user } = useAuth();
+  const { own, invitations, running, settings } = useAccountLinks();
+  const { signOut, error } = useSignOut(onNavigate);
 
-  // Forgetting the device is on /profile/edit/account.
-  async function signOut() {
-    setError("");
-    try {
-      await logout();
-    } catch {
-      setError("We could not sign you out. Check your connection and try again.");
-      return;
-    }
-    onNavigate();
-  }
+  const row = ({ label, href, icon: Icon, count }: AccountLink) => (
+    <Link key={href} href={href} onClick={onNavigate} className={rowClasses}>
+      <Icon className={iconClasses} aria-hidden="true" />
+      <span className="flex-1">{label}</span>
+      {count !== undefined && <CountBadge count={count} />}
+    </Link>
+  );
+  const line = <hr className="mx-3.5 my-2 border-night-500" />;
 
   return (
-    <div className="flex flex-col gap-1">
-      {isAuthenticated ? (
-        <>
-          <p className="truncate px-3 pb-1 text-sm text-haze-200">{user?.name}</p>
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} onClick={onNavigate} className={itemClasses}>
-              {link.label}
-              {link.count !== undefined && (
-                <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-neon-pink px-1.5 text-[13px] font-bold text-night-900">
-                  {link.count}
-                </span>
-              )}
-            </Link>
-          ))}
-          <button type="button" onClick={signOut} className={itemClasses}>
-            Sign out
-          </button>
-          {error && (
-            <p role="alert" className="px-3 text-sm text-neon-red">
-              {error}
-            </p>
-          )}
-        </>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            onNavigate();
-            openAuth();
-          }}
-          className={buttonClasses("pink", "lg")}
-        >
-          Sign in or sign up
-        </button>
-      )}
-
-      {/* The footer is desktop only, so on a phone these live here. */}
-      <nav
-        aria-label="About CampusVibe"
-        className="mt-2 flex gap-5 border-t border-night-500 px-3 pt-2 text-sm text-haze-200 lg:hidden"
+    <>
+      <Link
+        href="/profile"
+        onClick={onNavigate}
+        className="flex items-center gap-3.5 rounded-control p-2.5 hover:bg-night-600"
       >
-        {FOOTER_LINKS.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            onClick={onNavigate}
-            className="flex min-h-11 items-center hover:text-white"
-          >
-            {link.label}
-          </Link>
-        ))}
-      </nav>
-    </div>
+        <InitialsTile
+          name={user?.name ?? ""}
+          hue="yellow"
+          className="h-14 w-14 text-lg"
+        />
+        <span className="min-w-0">
+          <span className="block truncate font-display text-lg leading-tight font-bold">
+            {user?.name}
+          </span>
+          <span className="mt-0.5 block text-base font-semibold text-haze-100">View my profile</span>
+        </span>
+      </Link>
+      {line}
+      {[...own, ...invitations].map(row)}
+      {line}
+      {running.length > 0 && (
+        <>
+          {running.map(row)}
+          {line}
+        </>
+      )}
+      {row(settings)}
+      <button type="button" onClick={signOut} className={rowClasses}>
+        <LogOut className={iconClasses} aria-hidden="true" />
+        Sign out
+      </button>
+      {error && (
+        <p role="alert" className="px-3.5 pb-2 text-sm text-neon-red">
+          {error}
+        </p>
+      )}
+    </>
   );
 }

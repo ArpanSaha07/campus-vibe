@@ -2,9 +2,13 @@ package com.campusvibe.event;
 
 import com.campusvibe.club.Club;
 import com.campusvibe.club.ClubRepository;
+import com.campusvibe.clubadmin.AuditEntityType;
+import com.campusvibe.clubadmin.ClubAuditAction;
+import com.campusvibe.clubadmin.ClubAuditService;
 import com.campusvibe.exception.RequestValidationException;
 import com.campusvibe.exception.ResourceNotFoundException;
 import com.campusvibe.search.SearchIndexService;
+import com.campusvibe.user.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +26,7 @@ public class EventService {
     private final ClubRepository clubRepository;
     private final EventMapper eventMapper;
     private final SearchIndexService searchIndexService;
+    private final ClubAuditService clubAuditService;
     private final EventSlugGenerator slugGenerator;
     private final EventSlugRepository slugRepository;
 
@@ -29,12 +34,14 @@ public class EventService {
                         ClubRepository clubRepository,
                         EventMapper eventMapper,
                         SearchIndexService searchIndexService,
+                        ClubAuditService clubAuditService,
                         EventSlugGenerator slugGenerator,
                         EventSlugRepository slugRepository) {
         this.eventRepository = eventRepository;
         this.clubRepository = clubRepository;
         this.eventMapper = eventMapper;
         this.searchIndexService = searchIndexService;
+        this.clubAuditService = clubAuditService;
         this.slugGenerator = slugGenerator;
         this.slugRepository = slugRepository;
     }
@@ -74,11 +81,10 @@ public class EventService {
                 .orElseThrow(() -> new ResourceNotFoundException("Event not found")));
     }
 
+    /** @param actor who puts it up, or null for the Instagram import */
     @Transactional
-    public EventDTO create(Event event, String organizerId) {
-        if (event.getTitle() == null || event.getTitle().isBlank()) {
-            throw new RequestValidationException("An event needs a title");
-        }
+    public EventDTO create(Event event, String organizerId, User actor) {
+        requireTitle(event.getTitle());
         requireValidTimes(event.getDateTime(), event.getEndTime());
         Club club = clubRepository.findById(organizerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club with id [%s] not found".formatted(organizerId)));
@@ -86,6 +92,7 @@ public class EventService {
         event.setSlug(allocateSlug(event.getTitle()));
         Event saved = eventRepository.save(event);
         searchIndexService.indexEvent(saved);
+        record(saved, actor, actor == null ? ClubAuditAction.EVENT_IMPORTED : ClubAuditAction.EVENT_CREATED);
         return eventMapper.apply(saved);
     }
 
@@ -100,8 +107,8 @@ public class EventService {
     /**
      * Replaces an event's editable fields and tags, then re-indexes it.
      *
-     * <p>Full replacement: a null description, location, price or capacity
-     * clears it. Title, start and end cannot be cleared -- all are NOT NULL, and
+     * <p>Full replacement: a null description, location, price, capacity or
+     * place detail clears it. Title, start and end cannot be cleared -- all are NOT NULL, and
      * letting the constraint refuse them would surface as a 500.
      *
      * <p>The tag sets are cleared and refilled, never reassigned: swapping the
@@ -109,11 +116,10 @@ public class EventService {
      */
     @Transactional
     public EventDTO update(Long id, EventUpdateRequest request,
-                           Set<String> topics, Set<String> formats) {
-        if (request.title() == null || request.title().isBlank()) {
-            throw new RequestValidationException("An event needs a title");
-        }
+                           Set<String> topics, Set<String> formats, User actor) {
+        requireTitle(request.title());
         requireValidTimes(request.dateTime(), request.endTime());
+        EventExtras extras = request.extras();
         Event event = findEvent(id);
         event.setTitle(request.title().trim());
         event.setDescription(request.description());
@@ -122,6 +128,7 @@ public class EventService {
         event.setLocation(request.location());
         event.setPrice(request.price());
         event.setCapacity(request.capacity());
+        extras.applyTo(event);
         event.getTopicSlugs().clear();
         event.getTopicSlugs().addAll(topics);
         event.getFormatSlugs().clear();
@@ -131,12 +138,21 @@ public class EventService {
         // text carries the title and tags, so it must describe the event as saved.
         Event saved = eventRepository.saveAndFlush(event);
         searchIndexService.indexEvent(saved);
+        record(saved, actor, ClubAuditAction.EVENT_UPDATED);
         return eventMapper.apply(saved);
     }
 
     @Transactional
-    public void delete(Long id) {
-        eventRepository.delete(findEvent(id));
+    public void delete(Long id, User actor) {
+        Event event = findEvent(id);
+        record(event, actor, ClubAuditAction.EVENT_DELETED);
+        eventRepository.delete(event);
+    }
+
+    /** One line in the club's activity log, in the transaction it describes. */
+    private void record(Event event, User actor, ClubAuditAction action) {
+        clubAuditService.record(event.getOrganizer().getId(), actor, action, AuditEntityType.EVENT,
+                String.valueOf(event.getId()), ClubAuditService.metadata("title", event.getTitle()));
     }
 
     /**
@@ -198,6 +214,12 @@ public class EventService {
         if (index < 0 || index >= images.size()) {
             throw new ResourceNotFoundException(
                     "Event [%d] has no image at position %d".formatted(id, index));
+        }
+    }
+
+    private static void requireTitle(String title) {
+        if (title == null || title.isBlank()) {
+            throw new RequestValidationException("An event needs a title");
         }
     }
 

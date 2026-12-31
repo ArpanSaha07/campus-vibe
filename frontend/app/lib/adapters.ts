@@ -137,8 +137,10 @@ export function toEventInstance(api: ApiEvent): EventInstance {
     createdAt: new Date(api.createdAt),
     location: {
       name: api.location ?? "Location TBA",
-      address: "",
+      room: api.room ?? "",
+      address: api.address ?? "",
       mapUrl: "",
+      locationDetails: api.directions ?? "",
     },
     // An imported event with no price says nothing rather than "Free": the
     // story simply did not mention one, which is not the same as free.
@@ -153,6 +155,8 @@ export function toEventInstance(api: ApiEvent): EventInstance {
     topics: api.topics,
     formats: api.formats,
     sourceUrl: api.sourceUrl ?? null,
+    // Absent from a backend deployed before V55.
+    goodToKnow: api.goodToKnow ?? [],
   };
 }
 

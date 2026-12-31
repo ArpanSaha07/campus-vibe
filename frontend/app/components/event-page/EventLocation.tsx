@@ -7,8 +7,8 @@ import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { EventInstance } from "@/app/types";
 
 /**
- * The address, directions, and two ways to use them. Only for events with an
- * address: the place tile above already says a bare place name (Arpan).
+ * The address, directions, and two ways to use the address. Not for a bare place
+ * name, which the tile above already says (Arpan).
  */
 export default function EventLocation({ location }: { location: EventInstance["location"] }) {
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
@@ -24,6 +24,8 @@ export default function EventLocation({ location }: { location: EventInstance["l
     }
   }
 
+  if (!address && !locationDetails) return null;
+
   return (
     <section className="flex flex-col gap-3 lg:gap-5">
       <SectionTitle>Location</SectionTitle>
@@ -34,24 +36,26 @@ export default function EventLocation({ location }: { location: EventInstance["l
           </span>
           <div>
             <p className="text-lg leading-snug font-bold lg:text-xl">{name}</p>
-            <p className="text-[17px]">{address}</p>
+            {address && <p className="text-[17px]">{address}</p>}
           </div>
         </div>
         {locationDetails && <p className="text-[17px] text-haze-200 lg:ml-[68px]">{locationDetails}</p>}
-        <div className="flex flex-wrap gap-2.5 lg:ml-[68px]">
-          <Button
-            tone="outline"
-            href={`https://www.google.com/maps/search/?api=1&query=${query}`}
-            external
-          >
-            <Map className="h-5 w-5" aria-hidden="true" />
-            Open in Google Maps
-          </Button>
-          <Button tone="ghost" onClick={copy}>
-            <Copy className="h-5 w-5" aria-hidden="true" />
-            {copied === "yes" ? "Copied" : "Copy address"}
-          </Button>
-        </div>
+        {address && (
+          <div className="flex flex-wrap gap-2.5 lg:ml-[68px]">
+            <Button
+              tone="outline"
+              href={`https://www.google.com/maps/search/?api=1&query=${query}`}
+              external
+            >
+              <Map className="h-5 w-5" aria-hidden="true" />
+              Open in Google Maps
+            </Button>
+            <Button tone="ghost" onClick={copy}>
+              <Copy className="h-5 w-5" aria-hidden="true" />
+              {copied === "yes" ? "Copied" : "Copy address"}
+            </Button>
+          </div>
+        )}
         <p role="status" className="text-sm text-haze-200 empty:hidden">
           {copied === "failed" && "We could not copy it. Select the address above instead."}
         </p>

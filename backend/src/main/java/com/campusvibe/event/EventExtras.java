@@ -1,0 +1,67 @@
+package com.campusvibe.event;
+
+import com.campusvibe.exception.RequestValidationException;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The optional details of an event: where exactly it is, and what to know before
+ * coming. Creating and editing both go through {@link #of}, so they trim and
+ * refuse the same things.
+ */
+public record EventExtras(String room, String address, String directions, List<EventNote> goodToKnow) {
+
+    public static final int MAX_NOTES = 4;
+    static final int MAX_NOTE_TITLE = 40;
+    static final int MAX_NOTE_TEXT = 120;
+    static final int MAX_ROOM = 100;
+    static final int MAX_ADDRESS = 200;
+    static final int MAX_DIRECTIONS = 300;
+
+    public static EventExtras of(String room, String address, String directions, List<EventNote> notes) {
+        return new EventExtras(
+                clean(room, MAX_ROOM, "The room"),
+                clean(address, MAX_ADDRESS, "The street address"),
+                clean(directions, MAX_DIRECTIONS, "How to find it"),
+                cleanNotes(notes));
+    }
+
+    void applyTo(Event event) {
+        event.setRoom(room);
+        event.setAddress(address);
+        event.setDirections(directions);
+        // Refilled only when it changed, and in place: a new list makes
+        // Hibernate delete and reinsert every row.
+        if (!event.getGoodToKnow().equals(goodToKnow)) {
+            event.replaceGoodToKnow(goodToKnow);
+        }
+    }
+
+    private static List<EventNote> cleanNotes(List<EventNote> notes) {
+        List<EventNote> kept = new ArrayList<>();
+        for (EventNote note : notes == null ? List.<EventNote>of() : notes) {
+            if (note == null) continue;
+            String title = clean(note.title(), MAX_NOTE_TITLE, "A Good to know heading");
+            String text = clean(note.text(), MAX_NOTE_TEXT, "A Good to know fact");
+            if (title == null && text == null) continue;
+            if (title == null || text == null) {
+                throw new RequestValidationException("Each Good to know fact needs a heading and a text");
+            }
+            kept.add(new EventNote(title, text));
+        }
+        if (kept.size() > MAX_NOTES) {
+            throw new RequestValidationException("An event can have up to %d Good to know facts".formatted(MAX_NOTES));
+        }
+        return List.copyOf(kept);
+    }
+
+    private static String clean(String value, int max, String what) {
+        if (value == null || value.isBlank()) return null;
+        String trimmed = value.trim();
+        if (trimmed.length() > max) {
+            throw new RequestValidationException("%s can be up to %d characters".formatted(what, max));
+        }
+        return trimmed;
+    }
+}

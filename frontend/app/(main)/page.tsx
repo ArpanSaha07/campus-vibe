@@ -11,7 +11,7 @@ export default function Home() {
     <Page>
       <div className="mx-auto w-full max-w-[1440px] pb-10 lg:px-12 lg:pb-16">
         {/* For screen readers and search engines. The design has no title here. */}
-        <h1 className="sr-only">Find your vibe</h1>
+        <h1 className="sr-only">What&apos;s your vibe?</h1>
         <HomeFilterProvider>
           {/* Outside the Suspense: the tiles need no events to be shown. */}
           <IntentTiles />

@@ -74,6 +74,10 @@ const hackNight = toEventInstance({
   topics: [],
   formats: [],
   sourceUrl: null,
+  room: null,
+  address: null,
+  directions: null,
+  goodToKnow: [],
   slug: "event-abc123",
 });
 

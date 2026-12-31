@@ -12,7 +12,9 @@ import com.campusvibe.user.User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 @Service
@@ -132,9 +134,11 @@ public class ClubService {
         return clubMapper.apply(saved);
     }
 
+    /** @param actor who changes it, for the club's activity log */
     @Transactional
-    public ClubDTO update(String id, ClubUpdateRequest request) {
+    public ClubDTO update(String id, ClubUpdateRequest request, User actor) {
         Club club = findClub(id);
+        PageWords before = PageWords.of(club);
         boolean renamed = false;
         if (request.name() != null && !request.name().isBlank()) {
             renamed = !request.name().equals(club.getName());
@@ -167,6 +171,10 @@ public class ClubService {
         // Re-indexed after the tags change, not before: the embedded text
         // includes them, so indexing first would describe the club as it was.
         searchIndexService.indexClub(club);
+        String changed = before.changedIn(PageWords.of(club));
+        if (!changed.isEmpty()) {
+            record(club, actor, ClubAuditAction.CLUB_UPDATED, "changed", changed);
+        }
         // Each event's embedding carries its organizer's name (BUG-006).
         if (renamed) {
             searchIndexService.indexEventsByOrganizer(club.getId());
@@ -182,19 +190,75 @@ public class ClubService {
      * pointing at a deleted object whenever the commit failed.
      */
     @Transactional
-    public String updateLogo(String id, String logoKey) {
+    public String updateLogo(String id, String logoKey, User actor) {
         Club club = findClub(id);
         String previous = club.getLogo();
         club.setLogo(logoKey);
         clubRepository.save(club);
+        record(club, actor, ClubAuditAction.CLUB_LOGO_CHANGED);
         return previous;
     }
 
     @Transactional
-    public void addImages(String id, List<String> keys) {
+    public void addImages(String id, List<String> keys, User actor) {
         Club club = findClub(id);
         club.getImages().addAll(keys);
         clubRepository.save(club);
+        record(club, actor, ClubAuditAction.CLUB_PHOTOS_ADDED, "count", String.valueOf(keys.size()));
+    }
+
+    /**
+     * Takes the photo at {@code index} off the club page and returns its key, so
+     * the caller deletes the object only after this commits (s3-media §19).
+     */
+    @Transactional
+    public String removeImage(String id, int index, User actor) {
+        Club club = findClub(id);
+        requireImageAt(club, index);
+        String removed = club.getImages().remove(index);
+        record(club, actor, ClubAuditAction.CLUB_PHOTO_REMOVED);
+        return removed;
+    }
+
+    /** The first photo is the banner, so choosing one moves it to the front. */
+    @Transactional
+    public ClubDTO makeBanner(String id, int index) {
+        Club club = findClub(id);
+        requireImageAt(club, index);
+        if (index > 0) {
+            club.getImages().add(0, club.getImages().remove(index));
+        }
+        return clubMapper.apply(clubRepository.saveAndFlush(club));
+    }
+
+    private static void requireImageAt(Club club, int index) {
+        if (index < 0 || index >= club.getImages().size()) {
+            throw new ResourceNotFoundException(
+                    "Club [%s] has no image at position %d".formatted(club.getId(), index));
+        }
+    }
+
+    private void record(Club club, User actor, ClubAuditAction action, String... metadata) {
+        clubAuditService.record(club.getId(), actor, action, AuditEntityType.CLUB, club.getId(),
+                ClubAuditService.metadata(metadata));
+    }
+
+    /** What the editor can change, held for a moment to say what did. */
+    private record PageWords(String name, String description, String links, String category, Set<String> interests) {
+        static PageWords of(Club club) {
+            return new PageWords(club.getName(), club.getDescription(), club.getSocialLinks(),
+                    club.getCategorySlug(), Set.copyOf(club.getInterestSlugs()));
+        }
+
+        String changedIn(PageWords after) {
+            List<String> changed = new ArrayList<>();
+            if (!Objects.equals(name, after.name)) changed.add("name");
+            if (!Objects.equals(description, after.description)) changed.add("description");
+            if (!Objects.equals(category, after.category)) changed.add("category");
+            if (!interests.equals(after.interests)) changed.add("interests");
+            if (!Objects.equals(links, after.links)) changed.add("links");
+            return String.join(",", changed);
+        }
     }
 
     private Club findClub(String id) {

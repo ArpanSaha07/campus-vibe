@@ -35,7 +35,7 @@ export function buildGoogleCalendarUrl(
 
   // Venue name and street address together: Google resolves the address, and
   // the name is what tells you which room you are walking to.
-  const location = [event.location.name, event.location.address]
+  const location = [event.location.name, event.location.room, event.location.address]
     .filter(Boolean)
     .join(", ");
 

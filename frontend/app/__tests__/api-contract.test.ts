@@ -26,6 +26,7 @@ import type {
   ClubCategory,
   ClubInvitation,
   EventFormat,
+  EventNote,
   Interest,
   ManagedClub,
   ClubInstagram,
@@ -93,7 +94,13 @@ const eventFields: Record<keyof ApiEvent, true> = {
   topics: true,
   formats: true,
   sourceUrl: true,
+  room: true,
+  address: true,
+  directions: true,
+  goodToKnow: true,
 };
+
+const eventNoteFields: Record<keyof EventNote, true> = { title: true, text: true };
 
 const clubFields: Record<keyof ApiClub, true> = {
   id: true,
@@ -399,6 +406,7 @@ const plannerReplyDoneFields: Record<keyof ApiPlannerReplyDone, true> = {
 /** Backend DTO name → the TypeScript interface mirroring it. */
 const MIRRORS: Record<string, Record<string, true>> = {
   EventDTO: eventFields,
+  EventNote: eventNoteFields,
   ClubDTO: clubFields,
   UserDTO: userFields,
   MyEventDTO: myEventFields,

@@ -1,7 +1,7 @@
 import { apiFetch, ApiError } from "@/app/lib/api";
 import { toEventInstance, toMyEvent } from "@/app/lib/adapters";
 import { PUBLIC_READ_CACHE } from "@/app/lib/cache";
-import type { ApiEvent, ApiMyEvent, EventInstance, MyEvent } from "@/app/types";
+import type { ApiEvent, ApiMyEvent, EventInstance, EventNote, MyEvent } from "@/app/types";
 
 export async function listEvents(): Promise<EventInstance[]> {
 	const events = await apiFetch<ApiEvent[]>(`/api/v1/events`, PUBLIC_READ_CACHE.events);
@@ -113,7 +113,12 @@ export interface NewEvent {
   /** ISO-8601, after dateTime and at most 14 days later. Required. */
   endTime: string;
   location: string;
+  room: string;
+  address: string;
+  directions: string;
   price: string;
+  /** Up to four, each with a heading and a text. */
+  goodToKnow: EventNote[];
   /** The club putting it on — you must be able to manage it. */
   organizerId: string;
   capacity: number | null;
@@ -122,6 +127,17 @@ export interface NewEvent {
   /** `event_formats` slugs: what kind of thing it is. */
   formats: string[];
 }
+
+/** An emptied field is sent as null, which clears it. */
+const eventBody = <T extends EventFields>(event: T) => ({
+  ...event,
+  description: event.description.trim() || null,
+  location: event.location.trim() || null,
+  room: event.room.trim() || null,
+  address: event.address.trim() || null,
+  directions: event.directions.trim() || null,
+  price: event.price.trim() || null,
+});
 
 /**
  * Creates an event and returns it.
@@ -134,12 +150,7 @@ export interface NewEvent {
 export async function createEvent(event: NewEvent): Promise<EventInstance> {
   const created = await apiFetch<ApiEvent>("/api/v1/events", {
     method: "POST",
-    body: JSON.stringify({
-      ...event,
-      description: event.description.trim() || null,
-      location: event.location.trim() || null,
-      price: event.price.trim() || null,
-    }),
+    body: JSON.stringify(eventBody(event)),
     auth: true,
   });
   return toEventInstance(created);
@@ -175,12 +186,7 @@ export async function getEventForEdit(eventId: string): Promise<ApiEvent | null>
 export async function updateEvent(eventId: string, event: EventFields): Promise<EventInstance> {
   const updated = await apiFetch<ApiEvent>(`/api/v1/events/${eventId}`, {
     method: "PUT",
-    body: JSON.stringify({
-      ...event,
-      description: event.description.trim() || null,
-      location: event.location.trim() || null,
-      price: event.price.trim() || null,
-    }),
+    body: JSON.stringify(eventBody(event)),
     auth: true,
   });
   return toEventInstance(updated);

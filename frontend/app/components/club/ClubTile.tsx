@@ -13,26 +13,35 @@ export default function ClubTile({
   club,
   hue = hueFor(club.name),
   action,
+  wide = false,
   className = "",
 }: {
   club: Pick<Club, "clubId" | "name" | "logo">;
   hue?: Hue;
-  /** In the top corner of the card, desktop only: a manager's shortcut. */
+  /** A manager's shortcut, desktop only: in the corner of a card, or beside Follow in a row. */
   action?: ReactNode;
+  /** A row on desktop too, for a list two or three across. */
+  wide?: boolean;
   className?: string;
 }) {
   return (
     <article
-      className={`relative flex items-center gap-3.5 rounded-row bg-night-800 p-3 text-white transition-colors hover:bg-night-700 lg:flex-col lg:items-stretch lg:gap-4 lg:rounded-card lg:p-5 ${className}`}
+      className={`relative flex items-center gap-3.5 rounded-row bg-night-800 p-3 text-white transition-colors hover:bg-night-700 lg:rounded-card ${
+        wide ? "lg:gap-[18px] lg:p-[18px]" : "lg:flex-col lg:items-stretch lg:gap-4 lg:p-5"
+      } ${className}`}
     >
       <InitialsTile
         name={club.name}
         image={club.logo}
         hue={hue}
-        className="h-[52px] w-[52px] text-[17px] lg:h-16 lg:w-16 lg:text-xl"
+        className={`h-[52px] w-[52px] text-[17px] ${
+          wide ? "lg:h-[72px] lg:w-[72px] lg:text-[22px]" : "lg:h-16 lg:w-16 lg:text-xl"
+        }`}
       />
-      {action}
-      <h3 className="min-w-0 flex-1 text-[17px] leading-tight font-bold text-balance lg:text-lg">
+      {!wide && action}
+      <h3 className={`min-w-0 flex-1 text-[17px] leading-tight font-bold text-balance ${
+          wide ? "lg:text-xl" : "lg:text-lg"
+        }`}>
         <Link
           href={`/clubs/${club.clubId}`}
           className="after:absolute after:inset-0 after:content-['']"
@@ -40,6 +49,7 @@ export default function ClubTile({
           {club.name}
         </Link>
       </h3>
+      {wide && action}
       <FollowButton clubId={club.clubId} name={club.name} hue={hue} />
     </article>
   );

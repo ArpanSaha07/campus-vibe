@@ -13,10 +13,13 @@ import type { EventInstance } from "@/app/types";
 export default function EventHero({
   event,
   imported,
+  preview = false,
 }: {
   event: EventInstance;
   /** Read from Instagram: a poster, shown whole instead of cropped. */
   imported: boolean;
+  /** In a form's preview: nothing to press, and nowhere to go. */
+  preview?: boolean;
 }) {
   const src = event.images[0] || FALLBACK_EVENT_IMAGE;
   const sizes = "(max-width: 1440px) 100vw, 1344px";
@@ -34,12 +37,16 @@ export default function EventHero({
         <div aria-hidden="true" className="photo-fade absolute inset-x-0 bottom-0 h-3/4" />
       </div>
 
-      <BackButton className="absolute top-4 left-4 h-11 w-11 bg-night-900 lg:hidden" />
-      {/* Above the title, so a long one never runs under the open panel. */}
-      <div className="absolute top-4 right-4 z-10 flex lg:top-5 lg:right-5">
-        <InviteButton event={event} className="h-11 rounded-l-xl lg:h-12" />
-        <SaveHeart event={event} className="h-11 w-11 rounded-r-xl lg:h-12 lg:w-12" />
-      </div>
+      {!preview && (
+        <>
+          <BackButton className="absolute top-4 left-4 h-11 w-11 bg-night-900 lg:hidden" />
+          {/* Above the title, so a long one never runs under the open panel. */}
+          <div className="absolute top-4 right-4 z-10 flex lg:top-5 lg:right-5">
+            <InviteButton event={event} className="h-11 rounded-l-xl lg:h-12" />
+            <SaveHeart event={event} className="h-11 w-11 rounded-r-xl lg:h-12 lg:w-12" />
+          </div>
+        </>
+      )}
 
       <div className="flex flex-col items-start gap-2.5 px-4 pt-24 pb-6 lg:px-12 lg:pb-9">
         {isOngoing(event) && (
@@ -59,9 +66,13 @@ export default function EventHero({
         </h1>
         <p className="text-lg lg:text-[21px]">
           by{" "}
-          <Link href={`/clubs/${event.organizer}`} className="font-bold hover:underline">
-            {event.organizerName}
-          </Link>
+          {preview ? (
+            <span className="font-bold">{event.organizerName}</span>
+          ) : (
+            <Link href={`/clubs/${event.organizer}`} className="font-bold hover:underline">
+              {event.organizerName}
+            </Link>
+          )}
         </p>
       </div>
     </section>

@@ -1,13 +1,9 @@
 import { CalendarPlus } from "lucide-react";
 import SpotButton from "@/app/components/event/SpotButton";
 import Button from "@/app/components/ui/Button";
+import { spotsLeft } from "@/app/lib/event-text";
 import { buildGoogleCalendarUrl } from "@/app/lib/google-calendar";
 import type { EventInstance } from "@/app/types";
-
-/** Null when the club set no limit, which is most events. */
-function spotsLeft(event: EventInstance): number | null {
-  return event.capacity > 0 ? Math.max(0, event.capacity - event.registered) : null;
-}
 
 /** Desktop: the ticket card in the side column. */
 export function EventActionsCard({ event }: { event: EventInstance }) {

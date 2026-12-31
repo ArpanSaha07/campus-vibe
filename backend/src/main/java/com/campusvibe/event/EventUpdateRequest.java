@@ -24,5 +24,13 @@ public record EventUpdateRequest(
         String price,
         Integer capacity,
         List<String> topics,
-        List<String> formats
-) {}
+        List<String> formats,
+        String room,
+        String address,
+        String directions,
+        List<EventNote> goodToKnow
+) {
+    EventExtras extras() {
+        return EventExtras.of(room, address, directions, goodToKnow);
+    }
+}

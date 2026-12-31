@@ -120,7 +120,7 @@ public class InstagramPublishService {
         event.getTopicSlugs().addAll(taxonomyService.requireKnownInterests(c.getTopics(), MAX_EVENT_TAGS, "topic"));
         event.getFormatSlugs().addAll(taxonomyService.requireKnownEventFormats(c.getFormats(), MAX_EVENT_TAGS, "format"));
         applySourceLinks(event, source, media);
-        EventDTO created = eventService.create(event, club.getId());
+        EventDTO created = eventService.create(event, club.getId(), null);
 
         attachBanner(created.id(), media);
 

@@ -12,7 +12,9 @@ let path = "/";
 jest.mock("next/navigation", () => ({
   usePathname: () => path,
   useRouter: () => ({ push: jest.fn() }),
+  useSearchParams: () => new URLSearchParams(query),
 }));
+let query = "";
 const mockLogout = jest.fn();
 let auth: Record<string, unknown>;
 jest.mock("@/app/lib/auth-context", () => ({ useAuth: () => auth }));
@@ -79,6 +81,19 @@ describe("SiteHeader", () => {
     expect(screen.getByRole("link", { name: "Events" })).not.toHaveAttribute("aria-current");
   });
 
+  it("holds the words of the results page, and nothing on any other page", () => {
+    query = "q=dance";
+    path = "/events";
+    const { unmount } = header();
+    // One in the desktop header, one as the phone's top bar.
+    expect(screen.getAllByDisplayValue("dance")).toHaveLength(2);
+    unmount();
+    path = "/clubs";
+    header();
+    expect(screen.queryByDisplayValue("dance")).not.toBeInTheDocument();
+    query = "";
+  });
+
   it("counts new notifications until they are marked read, and remembers it", async () => {
     mockUpcoming.mockResolvedValue([
       makeEvent(1, "2099-01-01T00:00:00Z", { title: "Bake Sale", createdAt: new Date(Date.now() - 3_600_000).toISOString() }),
@@ -104,24 +119,24 @@ describe("AccountMenu", () => {
     return within(screen.getByRole("region", { name: "Your account" }));
   };
   const labels = (menu: Awaited<ReturnType<typeof open>>) =>
-    menu.getAllByRole("link").map((link) => link.textContent).filter((t) => !/About|Terms|Privacy/.test(t ?? ""));
+    menu.getAllByRole("link").map((link) => link.getAttribute("href"));
 
   it("keeps a student's menu to what every student has", async () => {
-    expect(labels(await open())).toEqual(["My events", "My clubs", "My profile", "Settings"]);
+    expect(labels(await open())).toEqual(["/profile", "/my-events", "/my-clubs", "/profile/settings"]);
   });
 
   it("adds club, invitation and admin links only for those who have them", async () => {
     signIn(["ROLE_USER", "ROLE_ADMIN"]);
     managed = { ...managed, clubs: [{}], pendingAnswers: 2 };
     expect(labels(await open())).toEqual([
-      "My events",
-      "My clubs",
-      "Invitations2",
-      "Manage club",
-      "Create event",
-      "Admin",
-      "My profile",
-      "Settings",
+      "/profile",
+      "/my-events",
+      "/my-clubs",
+      "/invitations",
+      "/manage",
+      "/create-event",
+      "/admin",
+      "/profile/settings",
     ]);
   });
 
@@ -141,23 +156,17 @@ describe("AccountMenu", () => {
 });
 
 describe("TabBar", () => {
-  it("reaches the five main places and opens You as a sheet", async () => {
+  it("reaches the five main places, and lights You on the pages under it", () => {
+    path = "/my-clubs";
     render(<TabBar />);
     const bar = within(screen.getByRole("navigation", { name: "Main" }));
-    expect(bar.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/events", "/planner", "/clubs"]);
-
-    await userEvent.click(bar.getByRole("button", { name: "You" }));
-    const sheet = within(screen.getByRole("dialog", { name: "You" }));
-    expect(sheet.getByRole("link", { name: "My events" })).toBeInTheDocument();
-  });
-
-  it("offers a guest signing in from You", async () => {
-    signOut();
-    render(<TabBar />);
-    await userEvent.click(screen.getByRole("button", { name: "You" }));
-    await userEvent.click(screen.getByRole("button", { name: "Sign in or sign up" }));
-    expect(mockOpenAuth).toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(bar.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/",
+      "/events",
+      "/planner",
+      "/clubs",
+      "/you",
+    ]);
   });
 
   it("gives way to the event page's own bar", () => {

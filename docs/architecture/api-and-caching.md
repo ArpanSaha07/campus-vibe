@@ -450,6 +450,12 @@ on every write path, so the column holds six known keys or NULL — `email`,
 runs with `FAIL_ON_UNKNOWN_PROPERTIES` off, so a key the record does not name
 is accepted and silently dropped rather than refused.
 
+**Place details are optional, and may be missing altogether.** `room`,
+`address`, `directions` and `goodToKnow` (V55) are null or empty when the club
+left them out, and absent from a backend deployed before V55, so the adapter
+gives each a default. `location` stays the venue's name, which is what cards
+print. A note is an `EventNote`, contracted on its own.
+
 **Planner answers are joined here too** (`adapters.ts:211`). `toPlannerPicks`
 matches each pick to the `EventDTO` or `ClubDTO` hydrated beside it, drops a
 pick with no row, and keeps one kind, so a planner answer never has two card

@@ -41,7 +41,7 @@ class EventSlugsIT extends AbstractIntegrationTest {
     void createsLooksUpAndKeepsSlugAfterTitleAndDateChanges() throws Exception {
         createClub("trivia", "Trivia");
         when(generator.generate(anyString())).thenReturn("trivia-night-abc123");
-        EventDTO created = service.create(draft(), "trivia");
+        EventDTO created = service.create(draft(), "trivia", null);
         mockMvc.perform(get("/api/v1/events/by-slug/" + created.slug()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(created.id()))
@@ -49,7 +49,7 @@ class EventSlugsIT extends AbstractIntegrationTest {
         EventDTO edited = service.update(created.id(), new EventUpdateRequest(
                 "New title", null, Instant.parse("2027-02-10T18:00:00Z"),
                 Instant.parse("2027-02-10T20:00:00Z"), null, null, null,
-                java.util.List.of(), java.util.List.of()), Set.of(), Set.of());
+                java.util.List.of(), java.util.List.of(), null, null, null, null), Set.of(), Set.of(), null);
         assertThat(edited.slug()).isEqualTo(created.slug());
         assertThat(service.getBySlug(created.slug()).title()).isEqualTo("New title");
         mockMvc.perform(get("/api/v1/events/" + created.id())).andExpect(status().isOk());
@@ -72,8 +72,8 @@ class EventSlugsIT extends AbstractIntegrationTest {
             }
             return "trivia-night-def456";
         });
-        var first = CompletableFuture.supplyAsync(() -> service.create(draft(), "trivia"));
-        var second = CompletableFuture.supplyAsync(() -> service.create(draft(), "trivia"));
+        var first = CompletableFuture.supplyAsync(() -> service.create(draft(), "trivia", null));
+        var second = CompletableFuture.supplyAsync(() -> service.create(draft(), "trivia", null));
         EventDTO a = first.get(20, TimeUnit.SECONDS);
         EventDTO b = second.get(20, TimeUnit.SECONDS);
         assertThat(a.id()).isNotEqualTo(b.id());
@@ -87,8 +87,8 @@ class EventSlugsIT extends AbstractIntegrationTest {
     void exhaustedCollisionsRollBackWithoutCreatingAnEvent() {
         createClub("trivia", "Trivia");
         when(generator.generate(anyString())).thenReturn("trivia-night-abc123");
-        service.create(draft(), "trivia");
-        assertThatThrownBy(() -> service.create(draft(), "trivia"))
+        service.create(draft(), "trivia", null);
+        assertThatThrownBy(() -> service.create(draft(), "trivia", null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(eventRepository.count()).isEqualTo(1);
     }
