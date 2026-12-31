@@ -19,6 +19,8 @@ export function hidesPhoneHeader(pathname: string): boolean {
     pathname === "/you" ||
     pathname === "/my-events" ||
     pathname === "/my-clubs" ||
+    pathname === "/invitations" ||
+    isUnder(pathname, "/manage") ||
     isUnder(pathname, "/profile") ||
     pathname.startsWith("/planner")
   );
