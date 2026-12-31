@@ -66,7 +66,7 @@ public class EmailTemplate {
     /**
      * @param eyebrow the quiet line over the heading. Given for an email about
      *                one event, whose title is then the heading; otherwise null
-     * @param intro   null when there is an eyebrow
+     * @param intro   may be null when there is an eyebrow
      * @param events  may be empty
      */
     record Content(String subject, String eyebrow, String heading, String intro,
@@ -143,8 +143,9 @@ public class EmailTemplate {
         StringBuilder rows = new StringBuilder();
         for (EventLine event : content.events()) {
             rows.append(oneEvent ? details(event) : listed(event));
-            text.append("\n%s\n%s\n%s\n%s\n".formatted(
-                    event.title(), formatted(event.start()), clubAndPlace(event), url("/events/" + event.slug())));
+            text.append("\n%s\n%s\n%s\n%s%s\n".formatted(
+                    event.title(), formatted(event.start()), clubAndPlace(event),
+                    event.note() == null ? "" : event.note() + "\n", url("/events/" + event.slug())));
         }
         String link = url(content.button().path());
         text.append("\n%s: %s\n".formatted(content.button().label(), link));
@@ -194,9 +195,11 @@ public class EmailTemplate {
         return row(dateTile(event.start()), """
                 <a href="%s" style="color:%s;font-size:17px;font-weight:700;text-decoration:none">%s</a>
                 <div style="color:%s;font-size:15px;padding:3px 0 0">%s</div>
-                <div style="color:%s;font-size:15px;padding:1px 0 0">%s</div>
+                <div style="color:%s;font-size:15px;padding:1px 0 0">%s</div>%s
                 """.formatted(link, INK, escape(event.title()), QUIET, formatted(event.start()),
-                QUIET, escape(clubAndPlace(event))), "18px 0", "border-bottom:1px solid " + LINE);
+                QUIET, escape(clubAndPlace(event)),
+                event.note() == null ? "" : "<div style=\"color:%s;font-size:15px;font-weight:700;padding:5px 0 0\">%s</div>"
+                        .formatted(INK, escape(event.note()))), "18px 0", "border-bottom:1px solid " + LINE);
     }
 
     /** The only event in the email: its title is the heading, so this is when and where. */

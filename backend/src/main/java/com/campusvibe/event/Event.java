@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
+import org.hibernate.annotations.Formula;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -89,8 +90,24 @@ public class Event {
 
     private Integer capacity;
 
-    @Column(nullable = false)
+    /**
+     * How many people said they are going, counted on every read. It was a stored
+     * number that nothing ever updated, so every event showed 0 going.
+     */
+    @Formula("(SELECT COUNT(*) FROM user_event_rsvps r WHERE r.event_id = id)")
+    @Setter(AccessLevel.NONE)
     private Integer registered = 0;
+
+    /** Where tickets are sold, on the club's own tool (V57). Null when there are none. */
+    @Column(name = "ticket_url")
+    private String ticketUrl;
+
+    /** When the club last moved the start, and the place (V58). */
+    @Column(name = "time_changed_at")
+    private Instant timeChangedAt;
+
+    @Column(name = "place_changed_at")
+    private Instant placeChangedAt;
 
     /**
      * Where an imported event came from (V40): the permanent Instagram link,

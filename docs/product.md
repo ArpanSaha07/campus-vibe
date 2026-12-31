@@ -55,8 +55,9 @@ Google only — [`authentication.md`](architecture/authentication.md). Live sinc
 
 ## User features
 
-**Shipped.** Save (the heart) and RSVP, from a card, the event page or the
-planner; following a club, where a signed-out click raises a sign-up prompt and
+**Shipped.** Save (the heart) and Save your spot, from a card, the event page or the
+planner; for an event with tickets, a button to the club's own ticket page and
+then a question whether the person got one, since CampusVibe sells none; following a club, where a signed-out click raises a sign-up prompt and
 writes nothing; `/my-events` with Upcoming and Past tabs and `/my-clubs`;
 Google Calendar export (client-side, no backend, with the event's real end
 time); `/invitations`, where a person accepts or declines an invitation to
@@ -68,7 +69,7 @@ program, interests, notifications, account), persisted through a full-replace
 a person's saved interests.
 
 Emails: event reminders, a daily note of new events from followed clubs, and a
-weekly digest, each with a switch in Settings and an unsubscribe link —
+weekly digest, and a note when an event they saved or are going to moves, each with a switch in Settings and an unsubscribe link —
 [`email-notifications.md`](architecture/email-notifications.md). Built, and off
 in production until Arpan turns them on.
 
@@ -94,7 +95,12 @@ and an Activity tab over an append-only audit log —
 has a required end, at most 14 days after its start, entered in Montreal time;
 the dashboards file an event as past once it ends (2026-09-16).
 
-**Planned.** **Events imported from a club's Instagram page** — the next big
+Who is coming: each event has a page for the club's team with the names of the
+people going, how many are going and how many saved it, and the team is told a day
+and two hours before, plus a weekly or daily summary each person chooses
+(2026-12-31). Names only, never an address.
+
+**Planned.** Repeating events and draft events, next. **Events imported from a club's Instagram page** — the next big
 feature: a club's posts become events on that club's page. A form for claiming
 an existing club: the backend endpoint and the `/admin` approval exist, but no
 page lets a person send a claim. Event lifecycle status (`DRAFT` / `PUBLISHED` /

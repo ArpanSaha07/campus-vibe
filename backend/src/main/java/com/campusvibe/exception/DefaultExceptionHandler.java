@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.InsufficientAuthenticationException;
@@ -119,6 +120,17 @@ public class DefaultExceptionHandler {
         );
 
         return new ResponseEntity<>(apiError, HttpStatus.CONFLICT);
+    }
+
+    /** A body that is not JSON, or holds a value its field cannot be. */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleUnreadableBody(HttpServletRequest request) {
+        return json(HttpStatus.BAD_REQUEST, new ApiError(
+                request.getRequestURI(),
+                "The request could not be read.",
+                HttpStatus.BAD_REQUEST.value(),
+                LocalDateTime.now()
+        ));
     }
 
     @ExceptionHandler(RequestValidationException.class)

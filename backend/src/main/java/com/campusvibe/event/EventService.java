@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 
@@ -121,6 +122,7 @@ public class EventService {
         requireValidTimes(request.dateTime(), request.endTime());
         EventExtras extras = request.extras();
         Event event = findEvent(id);
+        noteMove(event, request, extras);
         event.setTitle(request.title().trim());
         event.setDescription(request.description());
         event.setDateTime(request.dateTime());
@@ -140,6 +142,30 @@ public class EventService {
         searchIndexService.indexEvent(saved);
         record(saved, actor, ClubAuditAction.EVENT_UPDATED);
         return eventMapper.apply(saved);
+    }
+
+    /**
+     * Stamps an event whose start or place is about to change, for
+     * {@code NotificationJobs} to tell the people who had it. Only the start and
+     * not the end: a talk that runs longer needs nobody to change their plans.
+     */
+    private static void noteMove(Event event, EventUpdateRequest request, EventExtras extras) {
+        Instant now = Instant.now();
+        if (!request.endTime().isAfter(now)) return;
+        // To the minute, which is all the form can hold.
+        if (!event.getDateTime().truncatedTo(ChronoUnit.MINUTES)
+                .equals(request.dateTime().truncatedTo(ChronoUnit.MINUTES))) {
+            event.setTimeChangedAt(now);
+        }
+        if (!samePlace(event.getLocation(), request.location())
+                || !samePlace(event.getRoom(), extras.room())
+                || !samePlace(event.getAddress(), extras.address())) {
+            event.setPlaceChangedAt(now);
+        }
+    }
+
+    private static boolean samePlace(String before, String after) {
+        return (before == null ? "" : before.trim()).equalsIgnoreCase(after == null ? "" : after.trim());
     }
 
     @Transactional

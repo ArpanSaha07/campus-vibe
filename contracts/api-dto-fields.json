@@ -25,9 +25,25 @@
     "id", "title", "description", "dateTime", "endTime", "createdAt", "location", "price",
     "organizerId", "organizerName", "followers", "images", "promoted",
     "capacity", "registered", "topics", "formats",
-    "sourceUrl", "slug", "room", "address", "directions", "goodToKnow"
+    "sourceUrl", "slug", "room", "address", "directions", "goodToKnow",
+    "ticketUrl"
   ],
 
+  "EventCountsDTO": [
+    "eventId",
+    "slug",
+    "title",
+    "dateTime",
+    "endTime",
+    "going",
+    "saved",
+    "newGoing"
+  ],
+  "EventParticipantsDTO": [
+    "going",
+    "saved",
+    "names"
+  ],
   "EventNote": ["title", "text"],
 
   "ClubDTO": [
@@ -39,7 +55,10 @@
     "id", "name", "email", "roles", "createdAt", "emailVerified", "authProvider"
   ],
 
-  "MyEventDTO": ["event", "going", "saved"],
+  "MyEventDTO": ["event", "going", "saved",
+    "timeChangedAt",
+    "placeChangedAt"
+  ],
 
   "AuthenticationResponse": ["token", "expiresInSeconds", "user"],
 
@@ -92,7 +111,10 @@
 
   "NotificationPreferencesDTO": [
     "eventReminders", "clubAnnouncements", "weeklyDigest", "newFollowerEvents",
-    "productNews"
+    "productNews",
+    "eventChanges",
+    "clubTeamUpdates",
+    "teamUpdateFrequency"
   ],
 
   "InterestDTO": ["slug", "label", "parentSlug"],

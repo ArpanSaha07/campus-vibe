@@ -2,6 +2,8 @@ package com.campusvibe.user;
 
 import com.campusvibe.event.EventDTO;
 
+import java.time.Instant;
+
 /**
  * An event plus the signed-in user's relationship to it.
  *
@@ -12,5 +14,9 @@ import com.campusvibe.event.EventDTO;
 public record MyEventDTO(
 		EventDTO event,
 		boolean going,
-		boolean saved
+		boolean saved,
+		// When the club last moved the start or the place, if this person had the
+		// event before that. Null when there is nothing to tell them.
+		Instant timeChangedAt,
+		Instant placeChangedAt
 ) {}

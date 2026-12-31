@@ -56,6 +56,43 @@ describe("buildNotifications", () => {
     expect(timeAgo(reminder.at, NOW)).not.toBe("Yesterday");
   });
 
+  it("tells of a new time and place until the event is over", () => {
+    const at = new Date("2026-09-16T14:00:00Z");
+    const moved = (id: number, when: string, over: Partial<MyEvent>) => ({
+      ...mine(makeEvent(id, when, { title: `Show ${id}`, room: "Room 5" })),
+      ...over,
+    });
+    const list = build({
+      myEvents: [
+        moved(1, "2026-09-20T23:00:00Z", { timeChangedAt: at }),
+        moved(2, "2026-09-20T23:00:00Z", { timeChangedAt: at, placeChangedAt: at }),
+        moved(3, "2026-09-20T23:00:00Z", { placeChangedAt: at, timeChangedAt: new Date("2026-09-01T00:00:00Z") }),
+        moved(4, "2026-09-10T23:00:00Z", { timeChangedAt: at }),
+      ],
+    });
+    expect(list.map(sentence)).toEqual([
+      "Show 1 has a new time: Sun Sep 20, 7 PM",
+      "Show 2 has a new time and place: Sun Sep 20, 7 PM, Lower Field, Room 5",
+      "Show 3 has a new place: Lower Field, Room 5",
+    ]);
+  });
+
+  it("tells a club's team a day before its event, and again two hours before", () => {
+    const team = (dateTime: string) => ({
+      clubId: "chess",
+      counts: {
+        eventId: "9", slug: "s", title: "Blitz", dateTime: new Date(dateTime),
+        endTime: new Date("2026-09-19T00:00:00Z"), going: 47, saved: 12, newGoing: 3,
+      },
+    });
+    const [dayBefore] = build({ teamEvents: [team("2026-09-17T15:00:00Z")] });
+    expect(sentence(dayBefore)).toBe("Your event Blitz starts tomorrow at 11 AM. 47 going, 12 saved");
+    expect(dayBefore.href).toBe("/manage/chess/events/9");
+    const [soon] = build({ teamEvents: [team("2026-09-16T17:00:00Z")] });
+    expect(soon.at).toEqual(new Date("2026-09-16T15:00:00Z"));
+    expect(build({ teamEvents: [team("2026-09-18T16:00:00Z")] })).toEqual([]);
+  });
+
   it("tells of new events from followed clubs only, for two weeks", () => {
     const created = (id: number, organizerId: string, createdAt: string) =>
       makeEvent(id, "2026-10-01T16:00:00Z", { organizerId, createdAt });

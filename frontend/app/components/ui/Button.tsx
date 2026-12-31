@@ -39,6 +39,7 @@ interface ButtonProps {
   href?: string;
   /** With `href`: opens a new tab, for links off the site. */
   external?: boolean;
+  /** With `external` too, for what to do once the link has been opened. */
   onClick?: () => void;
   type?: "button" | "submit";
   disabled?: boolean;
@@ -61,7 +62,14 @@ export default function Button({
   const classes = buttonClasses(tone, size, className);
   if (href && external) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={classes} {...aria}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={onClick}
+        className={classes}
+        {...aria}
+      >
         {children}
       </a>
     );

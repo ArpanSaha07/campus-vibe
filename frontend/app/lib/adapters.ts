@@ -1,6 +1,8 @@
+import { normaliseWebLink } from "@/app/lib/links";
 import type {
   ApiClub,
   ApiEvent,
+  ApiEventCounts,
   ApiMyEvent,
   ApiPlannerAction,
   ApiPlannerConversationSummary,
@@ -8,6 +10,7 @@ import type {
   ApiPlannerPick,
   ApiPlannerUsage,
   Club,
+  EventCounts,
   EventInstance,
   MyEvent,
   PlannerAction,
@@ -157,6 +160,8 @@ export function toEventInstance(api: ApiEvent): EventInstance {
     sourceUrl: api.sourceUrl ?? null,
     // Absent from a backend deployed before V55.
     goodToKnow: api.goodToKnow ?? [],
+    // Checked again here, because it reaches an href.
+    ticketUrl: normaliseWebLink(api.ticketUrl),
   };
 }
 
@@ -166,6 +171,17 @@ export function toMyEvent(api: ApiMyEvent): MyEvent {
     event: toEventInstance(api.event),
     going: api.going,
     saved: api.saved,
+    timeChangedAt: api.timeChangedAt ? new Date(api.timeChangedAt) : null,
+    placeChangedAt: api.placeChangedAt ? new Date(api.placeChangedAt) : null,
+  };
+}
+
+export function toEventCounts(api: ApiEventCounts): EventCounts {
+  return {
+    ...api,
+    eventId: String(api.eventId),
+    dateTime: new Date(api.dateTime),
+    endTime: new Date(api.endTime),
   };
 }
 

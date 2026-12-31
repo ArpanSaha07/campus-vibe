@@ -34,6 +34,10 @@ public record PlannerAction(String type, String targetKind, String id, String na
     public static final String OFFERED = "offered";
     /** The event has ended (ADR-020), so it cannot be RSVPed, saved or added. */
     public static final String ENDED = "ended";
+    /** Every spot is taken. */
+    public static final String FULL = "full";
+    /** Tickets are sold elsewhere, so only the student can get one. */
+    public static final String NEEDS_TICKET = "needs_ticket";
     /** No such club or event. */
     public static final String NOT_FOUND = "not_found";
     /** Outside the fence: neither shown this turn nor already the student's own. */

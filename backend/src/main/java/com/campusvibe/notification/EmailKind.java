@@ -8,7 +8,9 @@ public enum EmailKind {
 
     EVENT_REMINDER("event-reminders", "event_reminders", "event reminders"),
     CLUB_EVENTS("club-events", "new_follower_events", "new events from your clubs"),
-    WEEKLY_DIGEST("weekly-digest", "weekly_digest", "the weekly digest");
+    WEEKLY_DIGEST("weekly-digest", "weekly_digest", "the weekly digest"),
+    EVENT_CHANGE("event-changes", "event_changes", "changes to your events"),
+    CLUB_TEAM("club-team-updates", "club_team_updates", "updates about events you run");
 
     /** Names the kind in an unsubscribe link. Links live for years: never rename one. */
     private final String slug;

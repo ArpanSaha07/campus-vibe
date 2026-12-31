@@ -54,6 +54,9 @@ describe("profile API calls", () => {
       clubAnnouncements: false,
       weeklyDigest: false,
       newFollowerEvents: false,
+      eventChanges: true,
+      clubTeamUpdates: true,
+      teamUpdateFrequency: "WEEKLY" as const,
       productNews: false,
     };
     await saveNotificationPreferences(preferences);

@@ -1,7 +1,9 @@
 package com.campusvibe.notification;
 
 import com.campusvibe.mail.MailSender;
+import com.campusvibe.notification.EmailTemplate.Button;
 import com.campusvibe.notification.EmailTemplate.Content;
+import com.campusvibe.user.profile.TeamUpdateFrequency;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,6 +23,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -47,6 +50,17 @@ public class NotificationJobs {
     private static final Duration CLUB_EVENTS_GRACE = Duration.ofHours(5);
     private static final int MOST_CLUB_EVENTS = 10;
 
+    /** Lets a club finish editing, so three saves in a row are one email. */
+    private static final Duration CHANGE_SETTLES = Duration.ofMinutes(5);
+    /** A change older than this was missed, and is no longer news. */
+    private static final Duration CHANGE_GRACE = Duration.ofHours(6);
+
+    private static final Duration TEAM_LAST_CALL = Duration.ofHours(2);
+    private static final LocalTime TEAM_SUMMARY_AT = LocalTime.of(9, 0);
+    private static final Duration TEAM_SUMMARY_GRACE = Duration.ofHours(5);
+    private static final DayOfWeek TEAM_SUMMARY_DAY = DayOfWeek.MONDAY;
+    private static final int MOST_TEAM_EVENTS = 10;
+
     private static final DayOfWeek DIGEST_DAY = DayOfWeek.SUNDAY;
     private static final Duration DIGEST_GRACE = Duration.ofHours(24);
     private static final int MOST_DIGEST_EVENTS = 8;
@@ -56,6 +70,22 @@ public class NotificationJobs {
 
     private static final String EVENT_COLUMNS =
             "e.id AS event_id, e.slug, e.title, e.date_time, e.location, c.name AS club_name";
+
+    private static final String TEAM_COLUMNS = """
+            c.id AS club_id, e.ticket_url IS NOT NULL AS ticketed,
+            (SELECT COUNT(*) FROM user_event_rsvps r WHERE r.event_id = e.id) AS going,
+            (SELECT COUNT(*) FROM user_saved_events s WHERE s.event_id = e.id) AS saved
+            """;
+
+    /** An event, and everyone who runs its club. */
+    private static final String TEAM_OF_EVENT = """
+            FROM events e
+            JOIN clubs c ON c.id = e.organizer_id
+            JOIN club_admin_assignments a ON a.club_id = c.id AND a.status = 'ACTIVE'
+            JOIN users u ON u.id = a.user_id
+            """;
+
+    private static final String TEAM_REASON = "You are getting this because you help run a club on CampusVibe.";
 
     private static final RowMapper<EventLine> EVENT = (rs, row) -> eventLine(rs);
 
@@ -78,7 +108,10 @@ public class NotificationJobs {
 
     /** Sends everything due at {@code now}. One kind failing does not stop the next. */
     public void run(Instant now) {
+        attempt("event changes", () -> sendChanges(now));
+        attempt("club team, before events", () -> sendTeamBeforeEvents(now));
         attempt("event reminders", () -> sendReminders(now));
+        attempt("club team summaries", () -> sendTeamSummaries(now));
         attempt("new club events", () -> sendClubEvents(now));
         attempt("weekly digest", () -> sendDigests(now));
     }
@@ -116,6 +149,145 @@ public class NotificationJobs {
                 });
         batch.report();
     }
+
+    // --------------------------------------------------------------- changes
+
+    /** Tells everyone who saved an event, or is going, that its time or place changed. */
+    private void sendChanges(Instant now) {
+        Batch batch = new Batch(EmailKind.EVENT_CHANGE);
+        jdbc.query("""
+                SELECT * FROM (
+                    SELECT u.id AS user_id, u.email, e.id AS event_id, e.slug, e.title, e.date_time,
+                           CONCAT_WS(', ', e.location, e.room, e.address) AS location, c.name AS club_name,
+                           e.time_changed_at, e.place_changed_at,
+                           GREATEST(e.time_changed_at, e.place_changed_at) AS changed_at,
+                           had.since
+                    FROM events e
+                    JOIN clubs c ON c.id = e.organizer_id
+                    JOIN (SELECT event_id, user_id, MIN(COALESCE(created_at, '-infinity')) AS since
+                          FROM (SELECT event_id, user_id, created_at FROM user_event_rsvps
+                                UNION ALL
+                                SELECT event_id, user_id, created_at FROM user_saved_events) both_kinds
+                          GROUP BY event_id, user_id) had ON had.event_id = e.id
+                    JOIN users u ON u.id = had.user_id
+                    WHERE e.end_time > ?
+                ) moved
+                WHERE changed_at > ? AND changed_at <= ? AND since <= changed_at
+                ORDER BY date_time, user_id
+                """,
+                (rs, row) -> {
+                    Instant changed = instant(rs, "changed_at");
+                    // Both, when the club changed them in the same sitting.
+                    Instant sitting = changed.minus(Duration.ofHours(1));
+                    boolean time = isAfter(instant(rs, "time_changed_at"), sitting);
+                    boolean place = isAfter(instant(rs, "place_changed_at"), sitting);
+                    String what = time && place ? "New time and place" : time ? "New time" : "New place";
+                    EventLine event = eventLine(rs);
+                    return new Due(person(rs), event.id() + "@" + changed.getEpochSecond(),
+                            Content.about(event, what + ": " + event.title(), what));
+                },
+                utc(now), utc(now.minus(CHANGE_GRACE)), utc(now.minus(CHANGE_SETTLES)))
+                .forEach(due -> batch.send(due.person(), due.key(),
+                        "You are getting this because you are going to this event or saved it.", due.content()));
+        batch.report();
+    }
+
+    // -------------------------------------------------------- the club's team
+
+    /** 24 and 2 hours before each event, how many are coming. Every team member with the switch on. */
+    private void sendTeamBeforeEvents(Instant now) {
+        Batch batch = new Batch(EmailKind.CLUB_TEAM);
+        sendTeamBefore(batch, now.plus(TOO_LATE_TO_REMIND), now.plus(REMIND_BEFORE), "24h", "Coming up");
+        sendTeamBefore(batch, now, now.plus(TEAM_LAST_CALL), "2h", "Starting soon");
+        batch.report();
+    }
+
+    private void sendTeamBefore(Batch batch, Instant after, Instant until, String window, String eyebrow) {
+        jdbc.query("SELECT u.id AS user_id, u.email, " + EVENT_COLUMNS + ", " + TEAM_COLUMNS + TEAM_OF_EVENT
+                        + "WHERE e.date_time > ? AND e.date_time <= ? ORDER BY e.date_time, u.id",
+                (rs, row) -> {
+                    EventLine event = eventLine(rs);
+                    int going = rs.getInt("going");
+                    return new Due(person(rs), event.id() + "@" + event.start().getEpochSecond() + ":" + window,
+                            new Content(event.title() + ": " + going + " going", eyebrow, event.title(),
+                                    turnout(going, rs.getInt("saved"), rs.getBoolean("ticketed")),
+                                    List.of(event),
+                                    new Button("See who is going", "/manage/" + rs.getString("club_id")
+                                            + "/events/" + event.id())));
+                },
+                utc(after), utc(until))
+                .forEach(due -> batch.send(due.person(), due.key(), TEAM_REASON, due.content()));
+    }
+
+    /** One sentence, such as {@code 47 people are going and 12 saved it.} */
+    static String turnout(int going, int saved, boolean ticketed) {
+        String first = switch (going) {
+            case 0 -> ticketed ? "Nobody has said they have a ticket yet" : "Nobody has saved a spot yet";
+            case 1 -> ticketed ? "1 person says they have a ticket" : "1 person is going";
+            default -> going + (ticketed ? " people say they have a ticket" : " people are going");
+        };
+        if (saved == 0) return first + ".";
+        return first + (going == 0 ? ", but " : " and ") + saved + " saved it.";
+    }
+
+    /** All of a person's clubs in one email, on Mondays or on every morning with something new. */
+    private void sendTeamSummaries(Instant now) {
+        ZonedDateTime slot = now.atZone(properties.zone()).with(TEAM_SUMMARY_AT);
+        if (!isDue(slot, TEAM_SUMMARY_GRACE, now)) return;
+
+        Batch batch = new Batch(EmailKind.CLUB_TEAM);
+        sendTeamSummary(batch, now, slot, TeamUpdateFrequency.DAILY, 1);
+        if (slot.getDayOfWeek() == TEAM_SUMMARY_DAY) {
+            sendTeamSummary(batch, now, slot, TeamUpdateFrequency.WEEKLY, 7);
+        }
+        batch.report();
+    }
+
+    private void sendTeamSummary(Batch batch, Instant now, ZonedDateTime slot,
+                                 TeamUpdateFrequency frequency, int days) {
+        Map<Person, List<TeamEvent>> byPerson = new LinkedHashMap<>();
+        OffsetDateTime since = utc(slot.minusDays(days).toInstant());
+        jdbc.query("SELECT u.id AS user_id, u.email, " + EVENT_COLUMNS + ", " + TEAM_COLUMNS + """
+                , (SELECT COUNT(*) FROM user_event_rsvps r
+                   WHERE r.event_id = e.id AND r.created_at > ?) AS new_going
+                , (SELECT COUNT(*) FROM user_saved_events s
+                   WHERE s.event_id = e.id AND s.created_at > ?) AS new_saved
+                """ + TEAM_OF_EVENT + """
+                LEFT JOIN user_notification_preferences p ON p.user_id = u.id
+                WHERE e.date_time > ? AND COALESCE(p.team_update_frequency, 'WEEKLY') = ?
+                ORDER BY u.id, e.date_time, e.id
+                """,
+                (rs, row) -> byPerson.computeIfAbsent(person(rs), p -> new ArrayList<>()).add(new TeamEvent(
+                        eventLine(rs), rs.getInt("going"), rs.getInt("saved"),
+                        rs.getInt("new_going"), rs.getInt("new_saved"))),
+                since, since, utc(now), frequency.name());
+
+        byPerson.forEach((person, events) -> {
+            int newGoing = events.stream().mapToInt(TeamEvent::newGoing).sum();
+            int newSaved = events.stream().mapToInt(TeamEvent::newSaved).sum();
+            // A quiet day is no reason to write. A quiet week is worth knowing.
+            if (frequency == TeamUpdateFrequency.DAILY && newGoing + newSaved == 0) return;
+
+            String period = frequency == TeamUpdateFrequency.DAILY ? "since yesterday" : "this week";
+            int more = events.size() - MOST_TEAM_EVENTS;
+            batch.send(person, frequency.name().toLowerCase(Locale.ROOT) + ":" + slot.toLocalDate(), TEAM_REASON,
+                    new Content("Your events: " + newGoing + " new going " + period, null, "Your upcoming events",
+                            newGoing + " more going and " + newSaved + " more saved " + period + "."
+                                    + (more > 0 ? " Here are the next " + MOST_TEAM_EVENTS + " events." : ""),
+                            events.stream().limit(MOST_TEAM_EVENTS).map(TeamEvent::line).toList(),
+                            new Button("Open your clubs", "/manage")));
+        });
+    }
+
+    private record TeamEvent(EventLine event, int going, int saved, int newGoing, int newSaved) {
+        EventLine line() {
+            return event.withNote(going + " going" + (newGoing > 0 ? " (" + newGoing + " new)" : "")
+                    + ", " + saved + " saved");
+        }
+    }
+
+    /** One email that may be due, before its claim. */
+    private record Due(Person person, String key, Content content) {}
 
     // ------------------------------------------------- new events from clubs
 
@@ -294,6 +466,16 @@ public class NotificationJobs {
         return new EventLine(rs.getLong("event_id"), rs.getString("slug"), rs.getString("title"),
                 rs.getObject("date_time", OffsetDateTime.class).toInstant(),
                 rs.getString("location"), rs.getString("club_name"));
+    }
+
+    /** Null when the column is. */
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        OffsetDateTime at = rs.getObject(column, OffsetDateTime.class);
+        return at == null ? null : at.toInstant();
+    }
+
+    private static boolean isAfter(Instant at, Instant other) {
+        return at != null && at.isAfter(other);
     }
 
     private static OffsetDateTime utc(Instant instant) {

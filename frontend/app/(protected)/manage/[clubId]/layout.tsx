@@ -137,7 +137,8 @@ export default function ManageClubLayout({
       <div className="lg:hidden">
         {segment ? (
           <ScreenTitle
-            backTo={`/manage/${clubId}`}
+            // A page under a section, such as one event, leads back to that section.
+            backTo={`/manage/${clubId}${segments.length > 1 ? `/${segment}` : ""}`}
             action={
               <span className="flex items-center gap-2 text-sm font-semibold text-haze-200">
                 <span className="max-w-[32vw] truncate max-[359px]:hidden">{club.clubName}</span>

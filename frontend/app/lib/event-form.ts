@@ -2,6 +2,7 @@ import { toEventInputValue, fromEventInputValue } from "@/app/lib/event-zone";
 import { DEFAULT_EVENT_LENGTH_MS, eventTimesError, shiftLocalDateTime } from "@/app/lib/event-time";
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { isFree } from "@/app/lib/event-text";
+import { normaliseWebLink } from "@/app/lib/links";
 import type { EventFields } from "@/app/lib/event";
 import type { ApiEvent, EventInstance, EventNote } from "@/app/types";
 
@@ -28,6 +29,8 @@ export interface EventFormValues {
   /** Null for an imported event whose post did not say. */
   pricing: "free" | "paid" | null;
   price: string;
+  /** Where the club sells the tickets. Only for a paid event. */
+  ticketUrl: string;
   spots: string;
   notes: EventNote[];
   topics: string[];
@@ -38,6 +41,12 @@ export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
 
 /** A day and a time as one `datetime-local` value, or empty while either is missing. */
 export const joinDateTime = (day: string, time: string) => (day && time ? `${day}T${time}` : "");
+
+/** The link as it is saved, or null for one that is not a web address. */
+function ticketLink(typed: string): string | null {
+  const link = normaliseWebLink(typed);
+  return link && new URL(link).hostname.includes(".") ? link : null;
+}
 
 /** What goes in the amount box: `$15` and `15$` are both `15`. */
 const amountOf = (price: string) =>
@@ -74,6 +83,7 @@ export function eventFormValues(event: ApiEvent | undefined, clubId: string): Ev
     directions: event?.directions ?? "",
     pricing: paid ? "paid" : price === "" && event?.sourceUrl ? null : "free",
     price: paid ? amountOf(price) : "",
+    ticketUrl: event?.ticketUrl ?? "",
     spots: event?.capacity != null ? String(event.capacity) : "",
     notes: event?.goodToKnow ?? [],
     topics: event?.topics ?? [],
@@ -104,6 +114,9 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
   if (times) errors.endDay = times;
   if (!values.place.trim()) errors.place = "Say where it is.";
   if (values.pricing === "paid" && !amountOf(values.price)) errors.price = "Say how much it costs.";
+  if (values.pricing === "paid" && values.ticketUrl.trim() && !ticketLink(values.ticketUrl)) {
+    errors.ticketUrl = "That is not a web address. Copy it from your ticket page.";
+  }
   if (values.spots.trim() && !/^[1-9]\d{0,5}$/.test(values.spots.trim())) {
     errors.spots = "Use a whole number, 1 or more.";
   }
@@ -127,6 +140,7 @@ export function toEventFields(values: EventFormValues): EventFields {
     address: values.address,
     directions: values.directions,
     price: priceText(values.pricing, values.price),
+    ticketUrl: (values.pricing === "paid" && ticketLink(values.ticketUrl)) || "",
     capacity: values.spots.trim() ? Number(values.spots) : null,
     goodToKnow: values.notes.filter((note) => note.title.trim() || note.text.trim()),
     topics: values.topics,

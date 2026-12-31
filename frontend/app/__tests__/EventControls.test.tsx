@@ -4,6 +4,8 @@ import EventFacts from "@/app/components/event-page/EventFacts";
 import EventPhotoCard from "@/app/components/event/EventPhotoCard";
 import InvitePanel from "@/app/components/event/InvitePanel";
 import SpotButton from "@/app/components/event/SpotButton";
+import EventPeople from "@/app/components/manage/EventPeople";
+import { ApiError } from "@/app/lib/api";
 import * as eventApi from "@/app/lib/event";
 import { MyEventsProvider } from "@/app/lib/my-events-context";
 import { makeEvent } from "@/app/test-utils/fixtures";
@@ -154,4 +156,43 @@ describe("InvitePanel", () => {
     await user.click(screen.getByRole("button", { name: "Instagram" }));
     expect(screen.getByRole("status")).toHaveTextContent("Paste it in an Instagram message");
   });
+});
+
+describe("an event with tickets on another site", () => {
+  const ticketed = { ...event, price: "$15", ticketUrl: "https://showpass.com/chess", capacity: 1, registered: 1 };
+
+  it("sends people to the ticket page, then asks if they got one", async () => {
+    renderWith(<SpotButton event={ticketed} />);
+    const link = screen.getByRole("link", { name: "Get tickets, $15" });
+    expect(link).toHaveAttribute("href", "https://showpass.com/chess");
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(api.rsvpToEvent).not.toHaveBeenCalled();
+
+    await userEvent.click(link);
+    await userEvent.click(screen.getByRole("button", { name: "Yes, I have it" }));
+    expect(api.rsvpToEvent).toHaveBeenCalledWith("5");
+    expect(await screen.findByRole("button", { name: "You have a ticket" })).toBeInTheDocument();
+  });
+
+  it("goes back to the button after Not yet", async () => {
+    renderWith(<SpotButton event={ticketed} />);
+    await userEvent.click(screen.getByRole("link", { name: /Get tickets/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Not yet" }));
+    expect(screen.getByRole("link", { name: /Get tickets/ })).toBeInTheDocument();
+    expect(api.rsvpToEvent).not.toHaveBeenCalled();
+  });
+
+  it("tells the club these are people who say they have one", () => {
+    render(<EventPeople event={ticketed} people={{ going: 2, saved: 5, names: ["Ana", "Ana"] }} />);
+    expect(screen.getByText("Say they have a ticket")).toBeInTheDocument();
+    expect(screen.getAllByText("Ana")).toHaveLength(2);
+    expect(screen.queryByText("Spots left")).not.toBeInTheDocument();
+  });
+});
+
+it("says why the server refused a spot", async () => {
+  api.rsvpToEvent.mockRejectedValue(new ApiError(400, JSON.stringify({ message: "This event is full." })));
+  renderWith(<SpotButton event={event} />);
+  await userEvent.click(screen.getByRole("button", { name: "Save your spot" }));
+  expect(await screen.findByText("This event is full.")).toBeInTheDocument();
 });

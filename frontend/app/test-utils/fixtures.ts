@@ -27,6 +27,7 @@ export function makeEvent(id: number, dateTime: string, over: Partial<ApiEvent> 
     address: null,
     directions: null,
     goodToKnow: [],
+    ticketUrl: null,
     ...over,
   });
 }

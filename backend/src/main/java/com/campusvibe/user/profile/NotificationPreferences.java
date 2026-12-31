@@ -2,6 +2,8 @@ package com.campusvibe.user.profile;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -50,6 +52,17 @@ public class NotificationPreferences {
 	// above, which are the reason someone signed up in the first place.
 	@Column(name = "product_news", nullable = false)
 	private boolean productNews = false;
+
+	@Column(name = "event_changes", nullable = false)
+	private boolean eventChanges = true;
+
+	/** Emails about the events of the clubs this person runs. */
+	@Column(name = "club_team_updates", nullable = false)
+	private boolean clubTeamUpdates = true;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "team_update_frequency", nullable = false)
+	private TeamUpdateFrequency teamUpdateFrequency = TeamUpdateFrequency.WEEKLY;
 
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt = Instant.now();

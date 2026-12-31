@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import type {
   ApiClub,
   ApiEvent,
+  ApiEventCounts,
   ApiMyEvent,
   ApiPlannerAction,
   ApiPlannerConversation,
@@ -27,6 +28,7 @@ import type {
   ClubInvitation,
   EventFormat,
   EventNote,
+  EventParticipants,
   Interest,
   ManagedClub,
   ClubInstagram,
@@ -98,6 +100,24 @@ const eventFields: Record<keyof ApiEvent, true> = {
   address: true,
   directions: true,
   goodToKnow: true,
+  ticketUrl: true,
+};
+
+const eventCountsFields: Record<keyof ApiEventCounts, true> = {
+  eventId: true,
+  slug: true,
+  title: true,
+  dateTime: true,
+  endTime: true,
+  going: true,
+  saved: true,
+  newGoing: true,
+};
+
+const eventParticipantsFields: Record<keyof EventParticipants, true> = {
+  going: true,
+  saved: true,
+  names: true,
 };
 
 const eventNoteFields: Record<keyof EventNote, true> = { title: true, text: true };
@@ -130,6 +150,8 @@ const myEventFields: Record<keyof ApiMyEvent, true> = {
   event: true,
   going: true,
   saved: true,
+  timeChangedAt: true,
+  placeChangedAt: true,
 };
 
 const loginCodeFields: Record<keyof LoginCodeResponse, true> = {
@@ -315,6 +337,9 @@ const notificationPreferencesFields: Record<keyof NotificationPreferences, true>
   weeklyDigest: true,
   newFollowerEvents: true,
   productNews: true,
+  eventChanges: true,
+  clubTeamUpdates: true,
+  teamUpdateFrequency: true,
 };
 
 const interestFields: Record<keyof Interest, true> = {
@@ -406,6 +431,8 @@ const plannerReplyDoneFields: Record<keyof ApiPlannerReplyDone, true> = {
 /** Backend DTO name → the TypeScript interface mirroring it. */
 const MIRRORS: Record<string, Record<string, true>> = {
   EventDTO: eventFields,
+  EventCountsDTO: eventCountsFields,
+  EventParticipantsDTO: eventParticipantsFields,
   EventNote: eventNoteFields,
   ClubDTO: clubFields,
   UserDTO: userFields,
