@@ -1,3 +1,13 @@
+import {
+  CirclePlus,
+  LayoutDashboard,
+  MailOpen,
+  Settings,
+  Shield,
+  Ticket,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "@/app/lib/auth-context";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 import { isAdmin } from "@/app/lib/user";
@@ -8,8 +18,19 @@ export const SETTINGS_HOME = "/profile/settings";
 export interface AccountLink {
   label: string;
   href: string;
+  icon: LucideIcon;
   /** Things waiting for an answer. */
   count?: number;
+}
+
+export interface AccountLinks {
+  /** What every student has. */
+  own: AccountLink[];
+  /** Only while somebody is waiting for an answer. */
+  invitations: AccountLink[];
+  /** For the people who run a club, or the platform. Often empty. */
+  running: AccountLink[];
+  settings: AccountLink;
 }
 
 /**
@@ -20,25 +41,28 @@ export interface AccountLink {
  * show only while there is one, because someone invited before they managed
  * anything has no other way in than the email.
  */
-export function useAccountLinks(): AccountLink[] {
-  const { user, isAuthenticated } = useAuth();
+export function useAccountLinks(): AccountLinks {
+  const { user } = useAuth();
   const { clubs, pendingAnswers } = useManagedClubs();
-  if (!isAuthenticated) return [];
 
-  return [
-    { label: "My events", href: "/my-events" },
-    { label: "My clubs", href: "/my-clubs" },
-    ...(pendingAnswers > 0
-      ? [{ label: "Invitations", href: "/invitations", count: pendingAnswers }]
-      : []),
-    ...(clubs.length > 0
-      ? [
-          { label: "Manage club", href: "/manage" },
-          { label: "Create event", href: "/create-event" },
-        ]
-      : []),
-    ...(user && isAdmin(user) ? [{ label: "Admin", href: "/admin" }] : []),
-    { label: "My profile", href: "/profile" },
-    { label: "Settings", href: SETTINGS_HOME },
-  ];
+  return {
+    own: [
+      { label: "My events", href: "/my-events", icon: Ticket },
+      { label: "My clubs", href: "/my-clubs", icon: UsersRound },
+    ],
+    invitations:
+      pendingAnswers > 0
+        ? [{ label: "Invitations", href: "/invitations", icon: MailOpen, count: pendingAnswers }]
+        : [],
+    running: [
+      ...(clubs.length > 0
+        ? [
+            { label: "Manage club", href: "/manage", icon: LayoutDashboard },
+            { label: "Create event", href: "/create-event", icon: CirclePlus },
+          ]
+        : []),
+      ...(user && isAdmin(user) ? [{ label: "Admin", href: "/admin", icon: Shield }] : []),
+    ],
+    settings: { label: "Settings", href: SETTINGS_HOME, icon: Settings },
+  };
 }

@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Calendar, House, User, Users } from "lucide-react";
-import { useState } from "react";
-import AccountMenuItems from "@/app/components/layout/AccountMenuItems";
 import { hidesTabBar, isUnder } from "@/app/components/layout/routes";
-import Sheet from "@/app/components/ui/Sheet";
 import DiscoBall from "@/app/components/ui/DiscoBall";
 import { useManagedClubs } from "@/app/lib/managed-clubs-context";
 
@@ -15,8 +12,9 @@ const tabClasses = (active: boolean) =>
     active ? "text-white" : "text-haze-300"
   }`;
 
-/** Pages reached from the You menu, so its tab is lit while you are on them. */
+/** Pages reached from You, so its tab is lit while you are on them. */
 const YOU_PAGES = [
+  "/you",
   "/my-events",
   "/my-clubs",
   "/profile",
@@ -24,6 +22,7 @@ const YOU_PAGES = [
   "/invitations",
   "/admin",
   "/create-event",
+  "/about",
   "/terms-of-service",
   "/privacy-policy",
 ];
@@ -31,7 +30,6 @@ const YOU_PAGES = [
 /** The phone's main navigation, fixed to the bottom of every page but a few. */
 export default function TabBar() {
   const pathname = usePathname() ?? "";
-  const [youOpen, setYouOpen] = useState(false);
   const { pendingAnswers } = useManagedClubs();
   if (hidesTabBar(pathname)) return null;
 
@@ -67,12 +65,7 @@ export default function TabBar() {
           Plan
         </Link>
         {link("/clubs", "Clubs", Users, isUnder(pathname, "/clubs") || isUnder(pathname, "/create-club"))}
-        <button
-          type="button"
-          onClick={() => setYouOpen(true)}
-          aria-expanded={youOpen}
-          className={tabClasses(onYou)}
-        >
+        <Link href="/you" aria-current={pathname === "/you" ? "page" : undefined} className={tabClasses(onYou)}>
           <User className={`h-6 w-6 ${onYou ? "text-neon-yellow" : ""}`} aria-hidden="true" />
           You
           {pendingAnswers > 0 && (
@@ -80,13 +73,8 @@ export default function TabBar() {
               <span className="sr-only">, invitations waiting</span>
             </span>
           )}
-        </button>
+        </Link>
       </nav>
-      {youOpen && (
-        <Sheet title="You" onClose={() => setYouOpen(false)}>
-          <AccountMenuItems onNavigate={() => setYouOpen(false)} />
-        </Sheet>
-      )}
     </>
   );
 }

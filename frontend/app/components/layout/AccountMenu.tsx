@@ -35,7 +35,7 @@ export default function AccountMenu() {
       {open && (
         <section
           aria-label="Your account"
-          className="absolute top-14 right-0 z-50 w-64 rounded-card bg-night-800 p-2 pt-3 shadow-panel"
+          className="absolute top-14 right-0 z-50 w-[316px] rounded-card bg-night-800 p-2.5 shadow-panel"
         >
           <AccountMenuItems onNavigate={() => setOpen(false)} />
         </section>

@@ -119,24 +119,24 @@ describe("AccountMenu", () => {
     return within(screen.getByRole("region", { name: "Your account" }));
   };
   const labels = (menu: Awaited<ReturnType<typeof open>>) =>
-    menu.getAllByRole("link").map((link) => link.textContent).filter((t) => !/About|Terms|Privacy/.test(t ?? ""));
+    menu.getAllByRole("link").map((link) => link.getAttribute("href"));
 
   it("keeps a student's menu to what every student has", async () => {
-    expect(labels(await open())).toEqual(["My events", "My clubs", "My profile", "Settings"]);
+    expect(labels(await open())).toEqual(["/profile", "/my-events", "/my-clubs", "/profile/settings"]);
   });
 
   it("adds club, invitation and admin links only for those who have them", async () => {
     signIn(["ROLE_USER", "ROLE_ADMIN"]);
     managed = { ...managed, clubs: [{}], pendingAnswers: 2 };
     expect(labels(await open())).toEqual([
-      "My events",
-      "My clubs",
-      "Invitations2",
-      "Manage club",
-      "Create event",
-      "Admin",
-      "My profile",
-      "Settings",
+      "/profile",
+      "/my-events",
+      "/my-clubs",
+      "/invitations",
+      "/manage",
+      "/create-event",
+      "/admin",
+      "/profile/settings",
     ]);
   });
 
@@ -156,23 +156,17 @@ describe("AccountMenu", () => {
 });
 
 describe("TabBar", () => {
-  it("reaches the five main places and opens You as a sheet", async () => {
+  it("reaches the five main places, and lights You on the pages under it", () => {
+    path = "/my-clubs";
     render(<TabBar />);
     const bar = within(screen.getByRole("navigation", { name: "Main" }));
-    expect(bar.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/events", "/planner", "/clubs"]);
-
-    await userEvent.click(bar.getByRole("button", { name: "You" }));
-    const sheet = within(screen.getByRole("dialog", { name: "You" }));
-    expect(sheet.getByRole("link", { name: "My events" })).toBeInTheDocument();
-  });
-
-  it("offers a guest signing in from You", async () => {
-    signOut();
-    render(<TabBar />);
-    await userEvent.click(screen.getByRole("button", { name: "You" }));
-    await userEvent.click(screen.getByRole("button", { name: "Sign in or sign up" }));
-    expect(mockOpenAuth).toHaveBeenCalled();
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(bar.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/",
+      "/events",
+      "/planner",
+      "/clubs",
+      "/you",
+    ]);
   });
 
   it("gives way to the event page's own bar", () => {
