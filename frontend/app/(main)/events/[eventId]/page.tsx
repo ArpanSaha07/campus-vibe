@@ -17,6 +17,7 @@ import Page from "@/app/components/ui/Page";
 import { getClubById } from "@/app/lib/club";
 import { getEvent } from "@/app/lib/event";
 import { formatEventDateLong } from "@/app/lib/event-zone";
+import { linkPreview, SITE_URL } from "@/app/lib/link-preview";
 import { normaliseWebLink } from "@/app/lib/links";
 import { getEventFormats, getInterests, labelFor } from "@/app/lib/taxonomy";
 import type { EventPageProps } from "@/app/types";
@@ -31,9 +32,10 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   if (!event) return { title: "Event not found · CampusVibe" };
 
   return {
-    alternates: { canonical: `https://www.campusvibe-mcgill.com${eventPath(event)}` },
+    alternates: { canonical: `${SITE_URL}${eventPath(event)}` },
     title: `${event.title} · CampusVibe`,
     description: event.details || `${event.title}, ${formatEventDateLong(event.dateTime)}.`,
+    openGraph: linkPreview(event.images[0]),
   };
 }
 

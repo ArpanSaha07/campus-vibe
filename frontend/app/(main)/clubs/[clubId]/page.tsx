@@ -15,6 +15,7 @@ import { getClubById } from "@/app/lib/club";
 import { listEventsByClub } from "@/app/lib/event";
 import { nextOfEach } from "@/app/lib/event-repeat";
 import { hasEnded } from "@/app/lib/event-time";
+import { linkPreview } from "@/app/lib/link-preview";
 import { getInterests, labelFor } from "@/app/lib/taxonomy";
 
 // A Server Component on purpose. The club is fetched before anything is sent,
@@ -31,6 +32,7 @@ export async function generateMetadata({ params }: ClubPageProps): Promise<Metad
   return {
     title: `${club.name} · CampusVibe`,
     description: club.description || `Events and updates from ${club.name}.`,
+    openGraph: linkPreview(club.images[0] || club.logo),
   };
 }
 

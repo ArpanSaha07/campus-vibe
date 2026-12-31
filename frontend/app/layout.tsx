@@ -8,6 +8,7 @@ import AuthModal from "./components/auth-components/AuthModal";
 import AuthModalUrlTrigger from "./components/auth-components/AuthModalUrlTrigger";
 import LogoIntro from "./components/layout/LogoIntro";
 import { AuthProvider } from "./lib/auth-context";
+import { linkPreview, SITE_URL } from "./lib/link-preview";
 import { START_LOGO_INTRO } from "./lib/logo-intro";
 import { RETURNING_KEY } from "./lib/returning";
 import { AuthModalProvider } from "./lib/auth-modal-context";
@@ -29,7 +30,10 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: "CampusVibe",
-  description: "Never miss out on your favorite campus events again!"
+  description: "Never miss out on your favorite campus events again!",
+  metadataBase: new URL(SITE_URL),
+  openGraph: linkPreview(),
+  twitter: { card: "summary_large_image" },
 };
 
 // Runs before the first paint, which no component can: marks a browser that was
