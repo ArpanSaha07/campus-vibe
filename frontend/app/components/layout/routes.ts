@@ -5,8 +5,8 @@ const isFormPage = (pathname: string) =>
   /^\/manage\/[^/]+\/events\/[^/]+\/edit$/.test(pathname);
 
 /**
- * Pages that bring their own top bar on a phone: the event and club pages have a
- * back button over their photo; notifications, the planner, the legal pages, my events,
+ * Pages that bring their own top bar on a phone: the event, club and about pages have
+ * a back button over their photo; notifications, the planner, the legal pages, my events,
  * my clubs, the club dashboard, admin, the profile and the settings have a title row.
  */
 export function hidesPhoneHeader(pathname: string): boolean {
@@ -14,6 +14,7 @@ export function hidesPhoneHeader(pathname: string): boolean {
     /^\/(events|clubs)\/[^/]+$/.test(pathname) ||
     isFormPage(pathname) ||
     pathname === "/notifications" ||
+    pathname === "/about" ||
     pathname === "/terms-of-service" ||
     pathname === "/privacy-policy" ||
     pathname === "/you" ||
