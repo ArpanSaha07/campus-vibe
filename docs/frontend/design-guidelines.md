@@ -169,6 +169,10 @@ edge. Do not recolour it, drop its border or thin its lettering.
 `campus-vibe-logo.png` beside it is the previous logo, kept as the fallback
 picture for events.
 
+`frontend/public/link-preview.png` is the logo on `night-900`, 1200 by 630. Chat
+apps show it when someone shares a link to the site. An event or a club with a
+photo shows that photo instead. A new logo needs a new one.
+
 ## Behaviour
 
 - **Browsing never asks for an account.** Only an action does, the prompt names

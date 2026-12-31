@@ -50,7 +50,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 - **Namecheap Mail Settings is on Custom MX**, so mailbox records are kept by hand ([list](architecture/connecting-ses.md)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
 - **The Instagram import needs a platform admin before its first run**, and never retries a failed publish ([checklist](TODO/todo-instagram-ingestion-cleanup.md)).
-- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-077.
+- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-078.
 - **ADR-004 has had two in-place amendments, the ceiling.** The next change supersedes it.
 - **The body of `aws-deployment.md` is the old 2026-08-18 plan**; only its dated sections at the top are current.
 

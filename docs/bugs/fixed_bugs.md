@@ -2,10 +2,11 @@
 
 Resolved issues, kept for history. Open issues live in [`bugs.md`](bugs.md).
 
-Last updated: **2026-12-30**
+Last updated: **2026-12-31**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-078](#bug-078) | Low | 2026-12-31 | A shared link to the site showed a random event poster: no page named a preview image, so chat apps picked one |
 | [BUG-077](#bug-077) | Low | 2026-12-30 | Club-form submission tests timed out while typing fixture text through the new live preview; user-event paste preserves input behavior without per-character rendering |
 | [BUG-068](#bug-068) | Low | 2026-12-29 | A profile accepted at most 76 interests while the picker offered 92 and never stopped you; both now stop at 20 |
 | [BUG-042](#bug-042) | Low | 2026-12-29 | Event photos and profile avatars had no read path: events fixed 2026-09-12, avatars dropped because there will be no profile photos |
@@ -70,6 +71,18 @@ Last updated: **2026-12-30**
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
 
 ---
+
+### BUG-078
+**A shared link showed an event poster instead of the logo** - Low - FIXED 2026-12-31
+
+Sharing `campusvibe-mcgill.com` in a chat showed a club's event poster with the
+title *Find your vibe*. No page sent Open Graph tags, so the app chose a picture
+and a heading from the home page by itself, and both changed with the banner.
+
+The root layout now names `public/link-preview.png` through `linkPreview()`
+(`frontend/app/lib/link-preview.ts`), and every page inherits it. Event and club
+pages pass their own photo, and fall back to the logo without one. Apps keep a
+preview for a while, so an old one can outlive the deploy.
 
 ### BUG-077
 **Club-form submission fixtures exceed the default test timeout** - Low - FIXED 2026-12-30
