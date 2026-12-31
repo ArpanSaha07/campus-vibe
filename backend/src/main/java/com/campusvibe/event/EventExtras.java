@@ -34,8 +34,7 @@ public record EventExtras(String room, String address, String directions, List<E
         // Refilled only when it changed, and in place: a new list makes
         // Hibernate delete and reinsert every row.
         if (!event.getGoodToKnow().equals(goodToKnow)) {
-            event.getGoodToKnow().clear();
-            event.getGoodToKnow().addAll(goodToKnow);
+            event.replaceGoodToKnow(goodToKnow);
         }
     }
 

@@ -2,6 +2,7 @@ package com.campusvibe.event;
 
 import com.campusvibe.club.Club;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -9,6 +10,7 @@ import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -79,6 +81,7 @@ public class Event {
     @CollectionTable(name = "event_good_to_know", joinColumns = @JoinColumn(name = "event_id"))
     @OrderColumn(name = "sort_order")
     @BatchSize(size = 50)
+    @Setter(AccessLevel.NONE)
     private List<EventNote> goodToKnow = new ArrayList<>();
 
     @Column(nullable = false)
@@ -135,4 +138,15 @@ public class Event {
     @CollectionTable(name = "event_topic_assignments", joinColumns = @JoinColumn(name = "event_id"))
     @Column(name = "interest_slug")
     private Set<String> topicSlugs = new HashSet<>();
+
+    /** To read only. Change the notes with {@link #replaceGoodToKnow}. */
+    public List<EventNote> getGoodToKnow() {
+        return Collections.unmodifiableList(goodToKnow);
+    }
+
+    /** Refills the list Hibernate watches. A new list in its place could go unsaved (BUG-044). */
+    public void replaceGoodToKnow(List<EventNote> notes) {
+        goodToKnow.clear();
+        goodToKnow.addAll(notes);
+    }
 }
