@@ -3,6 +3,7 @@ import EventForm from "@/app/components/event-form/EventForm";
 import { ApiError } from "@/app/lib/api";
 import { createEvent, updateEvent } from "@/app/lib/event";
 import { createEventDraft, publishEventDraft, updateEventDraft } from "@/app/lib/event-drafts";
+import { suggestPlaces } from "@/app/lib/places";
 import { makeEvent } from "@/app/test-utils/fixtures";
 import type { ApiEvent, EventDraft } from "@/app/types";
 
@@ -15,6 +16,10 @@ jest.mock("@/app/lib/event", () => ({
   updateEvent: jest.fn(),
 }));
 jest.mock("@/app/lib/event-drafts");
+jest.mock("@/app/lib/places", () => ({
+  ...jest.requireActual("@/app/lib/places"),
+  suggestPlaces: jest.fn(async () => []),
+}));
 jest.mock("@/app/hooks/useEventFormats", () => ({ useEventFormats: () => ({ formats: [] }) }));
 jest.mock("@/app/hooks/useInterestCatalogue", () => ({ useInterestCatalogue: () => ({ interests: [] }) }));
 jest.mock("@/app/components/event-form/EventFormatPicker", () => () => null);
@@ -103,4 +108,30 @@ it.each([
   press(choice);
   press("Save changes");
   await waitFor(() => expect(updateEvent).toHaveBeenCalledWith("7", expect.anything(), following));
+});
+
+it("fills the address from a picked place, and forgets both when the place changes", async () => {
+  jest.mocked(suggestPlaces).mockResolvedValue([
+    { placeId: "t1", name: "Trottier Building", address: "Rue University, Montréal" },
+  ]);
+  render(<EventForm clubs={CLUBS} initialClub="chess" />);
+  const place = screen.getByLabelText(/^Place/);
+  const pickIt = async (typed: string) => {
+    fireEvent.change(place, { target: { value: typed } });
+    fireEvent.click(await screen.findByRole("option", { name: /Trottier/ }));
+  };
+
+  await pickIt("trottier");
+  expect(place).toHaveValue("Trottier Building");
+  const address = screen.getByLabelText(/Street address/);
+  expect(address).toHaveValue("Rue University, Montréal");
+  expect(address).not.toHaveFocus();
+  fireEvent.change(place, { target: { value: "My flat" } });
+  expect(address).toHaveValue("");
+
+  await pickIt("trottier");
+  press("Save as draft");
+  await waitFor(() =>
+    expect(createEventDraft).toHaveBeenCalledWith("chess", expect.objectContaining({ placeId: "t1" })),
+  );
 });

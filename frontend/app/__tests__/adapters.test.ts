@@ -31,6 +31,7 @@ const apiEvent: ApiEvent = {
   directions: null,
   goodToKnow: [],
   ticketUrl: null,
+  placeId: null,
   seriesId: null,
   repeats: null,
   slug: "event-abc123",
@@ -61,6 +62,17 @@ describe("toEventInstance", () => {
     // resolving a slug to a label is the page's job, not this one's.
     expect(event.topics).toEqual(["Games"]);
     expect(event.formats).toEqual([]);
+  });
+
+  it("links to Google Maps by the picked place or the address, never by a name alone", () => {
+    const link = (change: Partial<ApiEvent>) => toEventInstance({ ...apiEvent, ...change }).location.mapUrl;
+    expect(link({ location: "Room 101" })).toBe("");
+    const byAddress = new URL(link({ location: "Bell & Co", address: "1 Main St" }));
+    expect(byAddress.searchParams.get("query")).toBe("Bell & Co, 1 Main St");
+    expect(byAddress.searchParams.has("query_place_id")).toBe(false);
+    const picked = new URL(link({ location: "Bell Centre", placeId: "b1" }));
+    expect(picked.origin + picked.pathname).toBe("https://www.google.com/maps/search/");
+    expect(picked.searchParams.get("query_place_id")).toBe("b1");
   });
 
   // Carried through rather than derived. Cards used to title-case the slug,

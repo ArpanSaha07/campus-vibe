@@ -30,6 +30,7 @@ import com.campusvibe.event.EventDraftDTO;
 import com.campusvibe.event.EventDraftFields;
 import com.campusvibe.event.EventDTO;
 import com.campusvibe.event.EventNote;
+import com.campusvibe.places.PlaceSuggestionDTO;
 import com.campusvibe.event.EventParticipantsDTO;
 import com.campusvibe.user.MyEventDTO;
 import com.campusvibe.user.UserDTO;
@@ -90,6 +91,7 @@ class ApiContractTest {
     static {
         CONTRACTED.put("EventDTO", EventDTO.class);
         CONTRACTED.put("EventNote", EventNote.class);
+        CONTRACTED.put("PlaceSuggestionDTO", PlaceSuggestionDTO.class);
         CONTRACTED.put("EventDraftDTO", EventDraftDTO.class);
         CONTRACTED.put("EventDraftFields", EventDraftFields.class);
         CONTRACTED.put("EventCountsDTO", EventCountsDTO.class);

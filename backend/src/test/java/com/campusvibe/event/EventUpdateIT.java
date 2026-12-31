@@ -281,6 +281,34 @@ class EventUpdateIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void theGooglePlaceIsKeptClearedAndRefusedWhenItIsNotOne() throws Exception {
+        Event e = existingEvent();
+        User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);
+        makeClubOwner(club, owner);
+        Map<String, Object> request = body("Robotics", List.of(), List.of());
+
+        request.put("placeId", "ChIJ_a-1");
+        mockMvc.perform(put("/api/v1/events/" + e.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(json(request))
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/events/" + e.getId())).andExpect(jsonPath("$.placeId").value("ChIJ_a-1"));
+
+        request.put("placeId", "x&query=elsewhere");
+        mockMvc.perform(put("/api/v1/events/" + e.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(json(request))
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isBadRequest());
+
+        request.remove("placeId");
+        mockMvc.perform(put("/api/v1/events/" + e.getId())
+                        .contentType(MediaType.APPLICATION_JSON).content(json(request))
+                        .header("Authorization", bearer(owner)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/events/" + e.getId())).andExpect(jsonPath("$.placeId").value(nullValue()));
+    }
+
+    @Test
     void tooManyOrHalfWrittenFactsAreABadRequest() throws Exception {
         Event e = existingEvent();
         User owner = createUser("Owner", "owner@campus.com", RoleName.ROLE_USER);

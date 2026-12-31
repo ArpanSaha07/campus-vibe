@@ -157,6 +157,9 @@ paths:
   `FALLBACK_EVENT_IMAGE`, so `images.length > 0` is always true. Compare with
   the fallback to ask whether a club added a photo, as `heroEvents` does.
 
+- **An event edit must send `placeId` back, and typing another place must clear
+  it.** The PUT is a full replacement, so leaving it out drops the exact map link,
+  and a stale one sends people to the old place. (ADR-040)
 - **Use user-event paste for long submission fixtures when keystrokes are not
   the behavior under test.** The live club preview redraws per input; typing
   fixture paragraphs exceeded the default timeout and leaked unfinished input

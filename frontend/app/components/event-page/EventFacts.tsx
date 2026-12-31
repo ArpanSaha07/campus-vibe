@@ -1,4 +1,4 @@
-import { CalendarDays, Clock, MapPin, Ticket } from "lucide-react";
+import { CalendarDays, Clock, ExternalLink, MapPin, Ticket } from "lucide-react";
 import type { ReactNode } from "react";
 import { eventDaysBetween, formatEventClock, formatEventDay } from "@/app/lib/event-zone";
 import { isFree, placeOf } from "@/app/lib/event-text";
@@ -31,7 +31,7 @@ export default function EventFacts({ event }: { event: EventInstance }) {
       <Fact name="Time" hue="cyan" Icon={Clock} note={`Until ${until}`}>
         {formatEventClock(dateTime)}
       </Fact>
-      <Fact name="Place" hue="lavender" Icon={MapPin} note={room}>
+      <Fact name="Place" hue="lavender" Icon={MapPin} note={room} mapUrl={event.location.mapUrl}>
         {place}
       </Fact>
       <Fact name="Price" hue="pink" Icon={Ticket} note={isFree(event) ? undefined : "Entry"}>
@@ -46,12 +46,15 @@ function Fact({
   hue,
   Icon,
   note,
+  mapUrl,
   children,
 }: {
   name: string;
   hue: Hue;
   Icon: typeof Clock;
   note?: string;
+  /** Shows a link to the place on Google Maps. */
+  mapUrl?: string;
   children: ReactNode;
 }) {
   return (
@@ -66,6 +69,18 @@ function Fact({
             {children}
           </span>
           {note && <span className="line-clamp-2 text-sm font-medium lg:text-base">{note}</span>}
+          {mapUrl && (
+            <a
+              href={mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="-mb-2 flex min-h-11 items-center gap-1.5 text-sm font-semibold underline underline-offset-2 hover:no-underline [--focus-ring:var(--color-night-900)]"
+            >
+              View on Google Maps
+              <ExternalLink className="h-4 w-4 flex-none max-sm:hidden" aria-hidden="true" />
+              <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          )}
         </dd>
       </div>
     </div>

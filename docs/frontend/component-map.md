@@ -37,7 +37,7 @@ Home  (main)/page.tsx
 
 Event  (main)/events/[eventId]/page.tsx
 ├── event-page/EventHero           event/InviteButton · event/SaveHeart
-├── EventFacts                     day, time, place, price
+├── EventFacts                     day, time, place with its map link, price
 ├── EventDetails · EventLocation · GoodToKnow · EventTags
 ├── EventActionsCard               desktop · event/SpotButton
 ├── OrganizerCard                  club/FollowButton
@@ -116,7 +116,7 @@ You  (main)/you/page.tsx, a phone's account menu
 Create and edit an event  (protected)/create-event, manage/[clubId]/events/[eventId]/edit, …/drafts/[draftId]/edit
 └── event-form/EventForm           CreateEvent picks the club first
     ├── ui/PreviewForm             the form beside EventCardPreview
-    ├── ui/FormSection             EventDateTimeField · RepeatField · EventFormatPicker · GoodToKnowFields · ui/EditablePhotos
+    ├── ui/FormSection             EventDateTimeField · RepeatField · PlaceField · EventFormatPicker · GoodToKnowFields · ui/EditablePhotos
     ├── EventPagePreview           the whole page, before it exists
     └── DeleteEvent                edit only
 
@@ -245,7 +245,7 @@ Sign up  over any page
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |
 | `events-page/` | `EventsAgenda` · `DayTiles` · `AgendaDays` |
 | `search-page/` | `SearchResults` · `ResultMosaic` |
-| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventDayField` · `RepeatField` · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
+| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventDayField` · `RepeatField` · `PlaceField` Google's suggestions · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
 | `you/` | `YouScreen` |
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
@@ -282,6 +282,7 @@ Sign up  over any page
 | `event-repeat.ts` | The dates of a repeating event, in words, and only its next one for a list |
 | `event-drafts.ts` | Reading, saving and publishing drafts |
 | `club-activity.ts` | How each line of a club's activity reads |
+| `places.ts` | Place suggestions, and the link to Google Maps |
 | `event-path.ts` | The address of an event page |
 | `event-text.ts`, `event-zone.ts` | How dates, places and titles are printed |
 | `hues.ts` | The four tile colours and club initials |

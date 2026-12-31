@@ -30,6 +30,7 @@ import type {
   EventDraftFields,
   EventFormat,
   EventNote,
+  PlaceSuggestion,
   EventParticipants,
   Interest,
   ManagedClub,
@@ -105,6 +106,7 @@ const eventFields: Record<keyof ApiEvent, true> = {
   ticketUrl: true,
   seriesId: true,
   repeats: true,
+  placeId: true,
 };
 
 const eventDraftFields: Record<keyof EventDraft, true> = {
@@ -132,6 +134,13 @@ const eventDraftFormFields: Record<keyof EventDraftFields, true> = {
   ticketUrl: true,
   repeats: true,
   repeatUntil: true,
+  placeId: true,
+};
+
+const placeSuggestionFields: Record<keyof PlaceSuggestion, true> = {
+  placeId: true,
+  name: true,
+  address: true,
 };
 
 const eventCountsFields: Record<keyof ApiEventCounts, true> = {
@@ -465,6 +474,7 @@ const MIRRORS: Record<string, Record<string, true>> = {
   EventCountsDTO: eventCountsFields,
   EventParticipantsDTO: eventParticipantsFields,
   EventNote: eventNoteFields,
+  PlaceSuggestionDTO: placeSuggestionFields,
   EventDraftDTO: eventDraftFields,
   EventDraftFields: eventDraftFormFields,
   ClubDTO: clubFields,

@@ -35,6 +35,7 @@ const api: ApiEvent = {
   directions: null,
   goodToKnow: [{ title: "Age", text: "18 and over" }],
   ticketUrl: null,
+  placeId: null,
   seriesId: null,
   repeats: null,
 };

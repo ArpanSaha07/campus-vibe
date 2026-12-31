@@ -1,4 +1,5 @@
 import { normaliseWebLink } from "@/app/lib/links";
+import { googleMapsUrl } from "@/app/lib/places";
 import type {
   ApiClub,
   ApiEvent,
@@ -142,7 +143,7 @@ export function toEventInstance(api: ApiEvent): EventInstance {
       name: api.location ?? "Location TBA",
       room: api.room ?? "",
       address: api.address ?? "",
-      mapUrl: "",
+      mapUrl: googleMapsUrl({ name: api.location, address: api.address, placeId: api.placeId }),
       locationDetails: api.directions ?? "",
     },
     // An imported event with no price says nothing rather than "Free": the

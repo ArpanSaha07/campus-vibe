@@ -15,6 +15,7 @@ export type EventInstance = {
     /** Empty when the club gave none, or put it in `name` after a comma. */
     room?: string,
     address: string,
+    /** The place on Google Maps, or empty when Google could only guess. */
     mapUrl: string,
     /** How to find it. */
     locationDetails?: string
@@ -488,6 +489,8 @@ export interface ApiEvent {
   /** The same on every date of a repeating event. */
   seriesId: string | null;
   repeats: Repeat | null;
+  /** The Google place the club picked. Null when it typed the place itself. */
+  placeId: string | null;
 }
 
 export type Repeat = "WEEKLY" | "BIWEEKLY" | "MONTHLY";
@@ -511,6 +514,15 @@ export interface EventDraftFields {
   repeats: Repeat | null;
   /** `2027-01-15` */
   repeatUntil: string | null;
+  placeId: string | null;
+}
+
+/** A place Google suggests. Mirrors the backend PlaceSuggestionDTO. */
+export interface PlaceSuggestion {
+  placeId: string;
+  name: string;
+  /** Empty when Google gave none. */
+  address: string;
 }
 
 /** An event a club has not published. */

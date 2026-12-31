@@ -12,8 +12,7 @@ import type { EventInstance } from "@/app/types";
  */
 export default function EventLocation({ location }: { location: EventInstance["location"] }) {
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
-  const { name, address, locationDetails } = location;
-  const query = encodeURIComponent(`${name}, ${address}`);
+  const { name, address, locationDetails, mapUrl } = location;
 
   async function copy() {
     try {
@@ -42,13 +41,9 @@ export default function EventLocation({ location }: { location: EventInstance["l
         {locationDetails && <p className="text-[17px] text-haze-200 lg:ml-[68px]">{locationDetails}</p>}
         {address && (
           <div className="flex flex-wrap gap-2.5 lg:ml-[68px]">
-            <Button
-              tone="outline"
-              href={`https://www.google.com/maps/search/?api=1&query=${query}`}
-              external
-            >
+            <Button tone="outline" href={mapUrl} external>
               <Map className="h-5 w-5" aria-hidden="true" />
-              Open in Google Maps
+              View on Google Maps
             </Button>
             <Button tone="ghost" onClick={copy}>
               <Copy className="h-5 w-5" aria-hidden="true" />

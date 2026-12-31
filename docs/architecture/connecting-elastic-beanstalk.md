@@ -228,7 +228,9 @@ existing secrets edit Infisical, wait for sync and redeploy/refresh EB. See
 
 **Optional:** `OPENAI_API_KEY` (**secret**; blank runs search keyword-only
 **and turns the AI planner off**, which then answers 503),
-`GOOGLE_CLIENT_ID` (public). The planner also reads `OPENAI_CHAT_MODEL`,
+`GOOGLE_CLIENT_ID` (public),
+`GOOGLE_PLACES_API_KEY` (**secret**; blank turns the place suggestions on the event
+form off, [ADR-040](../decisions/ADR-040-place-suggestions-through-our-backend.md)). The planner also reads `OPENAI_CHAT_MODEL`,
 `OPENAI_MAX_OUTPUT_TOKENS` and `OPENAI_CHAT_TIMEOUT`, whose defaults
 (`gpt-4.1-mini`, `1200`, `60s`) need no property; see
 [`docker/EB-DEPLOYMENT.md`](../../docker/EB-DEPLOYMENT.md). Its reply streams
