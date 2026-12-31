@@ -1,6 +1,6 @@
 # Frontend: how the site looks and is put together
 
-**Code as of:** `1f9b816` plus the design C branch · 2026-12-29
+**Code as of:** `39e0816` · 2026-12-31
 
 | Read | For |
 |---|---|
@@ -20,7 +20,7 @@ Every page uses the same set since 2026-12-29
 | Buttons, fields, headings, chips, page widths | [`components/ui/`](component-map.md#building-blocks-componentsui) |
 | The check that nothing else creeps in | [`design-system.test.ts`](../../frontend/app/__tests__/design-system.test.ts) |
 
-Home, the event page, all clubs, the planner, notifications, sign up, terms,
-privacy, the 404 page, my events, the profile and Settings were drawn in design C. Every other page has the same look but keeps the layout it
-had, until it is drawn too: events list and search, club page, my
-clubs, dashboards, admin, every form and about.
+Every page is built from its design C drawing since 2026-12-31
+([spec](../specs/2026-12-31-remaining-design-c-pages.md)), but three that were
+never drawn: `/dashboard`, `/account-closed` and `/unsubscribe`. They have the
+same look and keep the layout they had.

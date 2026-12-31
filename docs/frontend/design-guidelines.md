@@ -1,12 +1,13 @@
 # Design guidelines: Dance Floor
 
-**Code as of:** `1f9b816` plus the design C branch · 2026-12-29
+**Code as of:** `39e0816` · 2026-12-31
 
 Binding on every page. There is one look, and no second one to choose.
 
 **The idea.** CampusVibe at night. The page is a dark room, event photos are the
 light in it, and the things you can act on are lit floor tiles in four colours.
-The motto is *Find your vibe*.
+The motto is *Find your vibe*. The home page asks *What's your vibe?* in a week
+with no events.
 
 ## Five rules
 

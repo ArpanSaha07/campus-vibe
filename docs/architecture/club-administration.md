@@ -5,7 +5,7 @@
 **Status:** ✅ Live — migrations applied against real PostgreSQL, endpoints and
 dashboard verified in the running stack.
 
-**Code as of:** `63b9fa1` — re-read `e81df9e..63b9fa1` of the mapped paths on 2026-12-28: the one change is that answering an invitation always requires a proven address, below. Before that, `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths; the dashboard gained an Instagram section (`manage/[clubId]/instagram/page.tsx`, `ClubInstagramPanel.tsx`, a rail entry in `ManageSidebar.tsx`), now listed below with the import itself left to [`instagram-import.md`](instagram-import.md); no assignment, invitation or permission rule changed. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of the mapped paths; the social links unit is as described, and the invitation email-confirmation rule is now behind a switch that defaults off (`20b39bd`), which the invariants bullet and the decisions table now say. Before that, `f7a4399` plus the uncommitted club social links unit, re-read 2026-09-16. Before that, `95418a1`, re-stamped 2026-09-16: that commit is the event end time unit this document was already updated for, and the planner backend touches nothing it covers. Before that, `70336d2` plus the uncommitted event end time unit, 2026-09-16 —
+**Code as of:** `39e0816` — the dashboard rebuilt in design C, club edits and events logged, photos removable, 2026-12-31. Before that, `63b9fa1` — re-read `e81df9e..63b9fa1` of the mapped paths on 2026-12-28: the one change is that answering an invitation always requires a proven address, below. Before that, `e81df9e` — scheduled refresh 2026-12-03, re-stamped without a content change: `git diff ef35366..e81df9e` over this doc's mapped paths is empty, because that range touched only `.github/workflows/delete-staleness-branch.yml`, `.claude/CLAUDE.md` and docs. Before that, `ef35366` — re-stamped 2026-11-30 without a content change: `git diff 0edfd4b..ef35366` over this doc's mapped paths is empty, because PR #92 (Terraform) touched only `infra/`, the workflows, `verify.mjs`, the AWS guard and docs. Before that, `0edfd4b` — scheduled refresh 2026-11-30: re-read `0f4e1df..0edfd4b` of the mapped paths; the dashboard gained an Instagram section (`manage/[clubId]/instagram/page.tsx`, `ClubInstagramPanel.tsx`, a rail entry in `ManageSidebar.tsx`), now listed below with the import itself left to [`instagram-import.md`](instagram-import.md); no assignment, invitation or permission rule changed. Before that, `0f4e1df` — scheduled refresh 2026-11-26: re-read `f7a4399..0f4e1df` of the mapped paths; the social links unit is as described, and the invitation email-confirmation rule is now behind a switch that defaults off (`20b39bd`), which the invariants bullet and the decisions table now say. Before that, `f7a4399` plus the uncommitted club social links unit, re-read 2026-09-16. Before that, `95418a1`, re-stamped 2026-09-16: that commit is the event end time unit this document was already updated for, and the planner backend touches nothing it covers. Before that, `70336d2` plus the uncommitted event end time unit, 2026-09-16 —
 the overview and Events tab split upcoming from past on each event's end, and
 the event form requires an end. Before that, `12afebf` plus the uncommitted
 club and event management unit,
@@ -255,9 +255,16 @@ without happening is a lie. Also serves the paged read.
 
 **`ClubAuditLog.java`**, **`ClubAuditAction.java`**, **`AuditEntityType.java`**,
 **`ClubAuditLogDTO.java`**, **`ClubAuditLogRepository.java`** — the entity, the
-eight actions recorded so far, and a repository with no update or delete on it.
+actions recorded so far, and a repository with no update or delete on it.
 The DTO carries the raw action and metadata rather than a rendered sentence, so
 fixing the wording is a frontend change.
+
+Since 2026-12-31 the club's page and its events are logged too: `CLUB_UPDATED`
+with the names of the changed fields, `CLUB_LOGO_CHANGED`, `CLUB_PHOTOS_ADDED`,
+`CLUB_PHOTO_REMOVED`, `EVENT_CREATED`, `EVENT_UPDATED`, `EVENT_DELETED` and
+`EVENT_IMPORTED`, which has no actor because the Instagram import did it. A save
+that changes nothing writes nothing. This is why `ClubService.update`,
+`EventService.create`, `update` and `delete` take the acting `User`.
 
 **`ClubOwnershipService.java`** — `offer`, `cancel`, `cancelTransfersTo`,
 `accept`, `decline`. Its own service, per §34, because it is the only thing in
@@ -317,15 +324,17 @@ the app and exposes `roleIn` / `isOwnerOf`. Loads eagerly once auth settles,
 unlike `FollowedClubsProvider` which waits for a consumer, because the navbar
 consumes it on every page. Fails closed.
 
-**`app/(protected)/manage/page.tsx`** — the club picker; redirects straight
-through when the user manages exactly one club.
+**`app/(protected)/manage/page.tsx`** — the clubs you run as photos, with any
+invitations waiting above them.
 
-**`app/(protected)/manage/[clubId]/layout.tsx`** — the shell: club identity,
-role badge, sidebar, and the access check. `use(params)` because `params` is a
-promise in Next 16.
+**`app/(protected)/manage/[clubId]/layout.tsx`** — the shell: the menu on
+desktop, and the access check. `use(params)` because `params` is a promise in
+Next 16. The sections are listed once, in `components/manage/club-sections.ts`.
+A phone has no side menu: Overview lists the sections, and each has a back arrow.
 
-**`app/(protected)/manage/[clubId]/page.tsx`** — Overview: three stat tiles, the
-next four events, and the official-email panel.
+**`app/(protected)/manage/[clubId]/page.tsx`** — Overview: three lit counts that
+open what they count, the next event and how full it is, and the official-email
+panel. A club with no event yet gets five setup steps instead (`ClubSetup`).
 
 **`.../club/page.tsx`** and **`app/components/manage/ClubEditForm.tsx`** — the
 Club page editor (CEM-01, since 2026-09-15). Everyone who can open the dashboard
@@ -334,8 +343,9 @@ links (six since 2026-09-16: email, website, Instagram, Facebook, LinkedIn and
 Linktree) — because `PUT /clubs/{id}` and both uploads are guarded by `canManageClub`
 and Arpan chose not to narrow it. Two things are deliberately absent: the slug,
 which is the club's URL, and the official email, which stays in its admin-only
-panel on the Overview (§6). Photos are add-only; no endpoint removes a club
-photo. Seeded from `getClubForEdit`, an uncached read of the raw `ClubDTO`,
+panel on the Overview (§6). Since 2026-12-31 a photo can be removed
+(`DELETE /clubs/{id}/images/{index}`) or made the banner
+(`PUT /clubs/{id}/images/{index}/banner`), both behind `canManageClub`. Seeded from `getClubForEdit`, an uncached read of the raw `ClubDTO`,
 because `ManagedClub` carries only the name and logo. Saves in order — details,
 then logo, then photos — so a failure names the step that failed; the success
 work runs after the write's `try` and is awaited in its own `catch` (BUG-045,
@@ -349,13 +359,14 @@ Delete is a hard delete that takes every RSVP and bookmark with it, so it asks
 inline first and says so (CEM-14, cancel versus delete, is not built).
 
 **`.../events/[eventId]/edit/page.tsx`** — loads the raw event through
-`getEventForEdit` and renders `CreateEventForm` in edit mode. An event belonging
+`getEventForEdit` and renders `event-form/EventForm` in edit mode. An event belonging
 to another club answers *No such event*, so a hand-edited URL cannot open it
 under this club's dashboard. `components/event-page/EventManageLink.tsx` puts an Edit
 event link on the public event page for the same people `ManageClubPill` serves.
 
-**`.../admins/page.tsx`** — the team list, plus the owner's invite form and a
-remove control on every row but the owner's. A pending invitation is a row in
+**`.../admins/page.tsx`** — the team list (`TeamMember`), plus the owner's invite
+form (`InviteAdmin`), a remove control on every row but the owner's, and
+handing the club over (`HandOver`, which replaced `TransferOwnershipPanel`). A pending invitation is a row in
 the same list rather than a section of its own: the owner's question is "who is
 on my team", and someone invited last Tuesday who has not answered belongs in
 that answer.
@@ -386,7 +397,7 @@ exists. `focus-visible:opacity-100` as well as `group-hover`, or it would be
 unreachable by keyboard.
 
 **`.../activity/page.tsx`** — the club's history, newest first, with Load more.
-`describe()` turns an entry into a sentence in the browser, so the wording lives
+`describeActivity` (`lib/club-activity.ts`) turns an entry into a sentence in the browser, so the wording lives
 beside the rest of the copy and an entry written a year ago is described in
 today's words. It has a default branch for an action this build does not know
 about — a newer backend, or a retired action — because showing the raw name
@@ -396,9 +407,7 @@ beats crashing the page.
 Outside `/manage` deliberately: the person opening the link may manage nothing
 at all, and `/manage` is not in their navbar.
 
-**`app/components/manage/ManageSidebar.tsx`**, **`ClubRoleBadge.tsx`** — the
-rail and the owner/admin chip. The rail reads Overview, Edit Club page, Edit
-Events, Instagram, Administrators, Activity — the Club page second, as §29 orders it.
+**`app/components/manage/ClubRoleBadge.tsx`** — the owner or admin chip.
 
 **`app/(protected)/club-dashboard/page.tsx`** — now a redirect to `/manage`.
 
@@ -544,12 +553,10 @@ list must not make the app believe the user manages nothing.
   list" rather than "may you manage it" — and the list is built from
   assignments, which a platform admin has none of. It now loads the club from
   `GET /clubs/{id}/managed`, which answers the second question.
-- **The audit log records administration and ownership only.** Club-page edits
-  and event changes are not logged, so a club whose team has been stable has an
-  empty Activity tab — §21's own example shows both. The write paths all exist
-  since 2026-09-15 — `ClubService.update`, the uploads, `EventService.update`,
-  `removeImage`, `makeBanner` and event delete — and none records anything;
-  audit call sites were outside that unit's scope by Arpan's call (CEM-06).
+- ~~The audit log records administration and ownership only.~~ **Closed
+  2026-12-31** (CEM-06): club-page edits and event changes are logged. Entries
+  before that date do not have them, and changing the order of a club's photos
+  is still not logged.
 - **There is still no way out of an ownerless club.** Transfer needs a sitting
   owner to start it, so a club whose owner's account is deleted, or which never
   had one, cannot acquire one except through the club-admin-request queue — and
@@ -749,3 +756,6 @@ list must not make the app believe the user manages nothing.
   *already* on Testcontainers, so the migrations did run — what was missing was
   schema validation against the entities, which is the check that catches drift
   like the dropped `club_admin_id`. Implementing agent.
+- 2026-12-31 — the dashboard, Clubs you manage and Invitations rebuilt in design
+  C; eight new audit actions; removing a club photo and choosing the banner
+  ([spec](../specs/2026-12-31-remaining-design-c-pages.md)). Implementing agent.

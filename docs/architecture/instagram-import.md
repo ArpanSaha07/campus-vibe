@@ -172,6 +172,10 @@ question in the cleanup todo. **Saving never imports.**
 
 ## Import now
 
+`/admin` shows the runs as a table (`admin/ImportRuns.tsx`), and as a list on a
+phone. An imported event is in the club's activity as *added from Instagram*,
+with no person beside it.
+
 Two buttons, deliberately different.
 
 - **Admin** (`POST /api/v1/admin/instagram/import`): the scheduled run, started now,
