@@ -98,6 +98,9 @@
         "frontend/app/lib/adapters.ts",
         "frontend/app/lib/club.tsx",
         "frontend/app/lib/event.tsx",
+        "frontend/app/lib/event-path.ts",
+        "frontend/app/(main)/events/",
+        "backend/src/main/java/db/migrations/V54__add_event_slugs.java",
         "frontend/app/lib/followed-clubs-context.tsx",
         "frontend/app/types/",
         "frontend/app/__tests__/api-contract.test.ts",
@@ -244,6 +247,7 @@
       "path": ".claude/skills/database-lifecycle/SKILL.md",
       "paths": [
         "backend/src/main/resources/db/migrations/",
+        "backend/src/main/java/db/migrations/",
         "backend/src/main/java/com/campusvibe/seed/",
         "backend/src/main/java/com/campusvibe/bootstrap/",
         "backend/src/main/resources/application-dev.yml"
@@ -281,7 +285,8 @@
     "db-migrations.md": {
       "reason": "Numbering, immutability once pushed, and what may not go in a migration",
       "paths": [
-        "backend/src/main/resources/db/migrations/"
+        "backend/src/main/resources/db/migrations/",
+        "backend/src/main/java/db/migrations/"
       ]
     },
     "contracts.md": {

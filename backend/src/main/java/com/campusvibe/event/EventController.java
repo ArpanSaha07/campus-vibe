@@ -95,6 +95,11 @@ public class EventController {
         return eventService.get(id);
     }
 
+    @GetMapping("/by-slug/{slug}")
+    public EventDTO getBySlug(@PathVariable String slug) {
+        return eventService.getBySlug(slug);
+    }
+
     @PostMapping
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #request.organizerId())")
     public EventDTO create(@RequestBody EventCreateRequest request) {

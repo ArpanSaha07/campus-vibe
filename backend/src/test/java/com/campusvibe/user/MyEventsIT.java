@@ -27,7 +27,7 @@ class MyEventsIT extends AbstractIntegrationTest {
 		event.setOrganizer(club);
 		event.setDateTime(when);
 		event.setEndTime(when.plus(Duration.ofHours(2)));
-		return eventRepository.save(event);
+		return eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event));
 	}
 
 	private void save(User user, Event event) throws Exception {

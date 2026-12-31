@@ -1,3 +1,5 @@
+
+import { eventPath } from "@/app/lib/event-path";
 import Image from "next/image";
 import Link from "next/link";
 import SpotButton from "@/app/components/event/SpotButton";
@@ -50,7 +52,7 @@ function HeroSlide({ event, first }: { event: EventInstance; first: boolean }) {
         <h2
           className={`font-display leading-[1.05] font-black text-balance ${titleSize(event.title, "text-[68px]", "text-5xl", "text-4xl")}`}
         >
-          <Link href={`/events/${event.eventId}`} className="line-clamp-3 pb-1 hover:underline">
+          <Link href={eventPath(event)} className="line-clamp-3 pb-1 hover:underline">
             {event.title}
           </Link>
         </h2>

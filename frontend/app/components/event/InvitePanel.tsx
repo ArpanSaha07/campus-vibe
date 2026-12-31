@@ -1,5 +1,7 @@
 "use client";
 
+import { eventPath } from "@/app/lib/event-path";
+
 import { Check, Link2 } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -22,7 +24,7 @@ const NOTES: Record<Exclude<Copied, null>, string> = {
 /** What an invitation says, and three ways to send it. */
 export default function InvitePanel({ event }: { event: EventInstance }) {
   const [copied, setCopied] = useState<Copied>(null);
-  const url = `${window.location.origin}/events/${event.eventId}`;
+  const url = `${window.location.origin}${eventPath(event)}`;
   const invitation = `Come to ${event.title} with me`;
   const where = `${eventWhen(event)}, ${placeOf(event).place}`;
   const text = `${invitation}! ${where}`;

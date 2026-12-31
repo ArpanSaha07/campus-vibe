@@ -310,7 +310,7 @@ exactly why) — the gap is that everything else on the same record is not.
 ### CEM-16 · P2 · An event cannot be given a banner from the UI, and could not display one
 
 *Queued — [`todo.md` › Frontend / Features](../TODO/todo.md#frontend--features),
-[BUG-006](../bugs/fixed_bugs.md#bug-006) and [BUG-042](../bugs/bugs.md#bug-042).*
+[BUG-006](../bugs/fixed_bugs.md#bug-006) and [BUG-042](../bugs/fixed_bugs.md#bug-042).*
 
 **Exists.** `POST /api/v1/events/{id}/images` (`EventController.java:103-105`),
 reachable by the creator, and simply unwired.

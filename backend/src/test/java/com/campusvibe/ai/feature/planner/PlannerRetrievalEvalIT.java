@@ -58,7 +58,7 @@ class PlannerRetrievalEvalIT extends PlannerIntegrationTest {
         event.setDateTime(at(day, start));
         event.setEndTime(at(day, end));
         event.getTopicSlugs().addAll(List.of(topics));
-        ids.put(key, eventRepository.save(event).getId());
+        ids.put(key, eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event)).getId());
     }
 
     @BeforeEach

@@ -27,6 +27,9 @@ import java.util.Optional;
  */
 public interface EventRepository extends JpaRepository<Event, Long> {
 
+    @EntityGraph(attributePaths = "organizer")
+    Optional<Event> findBySlug(String slug);
+
     @Override
     @EntityGraph(attributePaths = "organizer")
     List<Event> findAll();

@@ -74,7 +74,7 @@ public class EmailTemplate {
 
         static Content about(EventLine event, String subject, String eyebrow) {
             return new Content(subject, eyebrow, event.title(), null, List.of(event),
-                    new Button("See the event", "/events/" + event.id()));
+                    new Button("See the event", "/events/" + event.slug()));
         }
 
         static Content list(String subject, String heading, String intro, List<EventLine> events) {
@@ -144,7 +144,7 @@ public class EmailTemplate {
         for (EventLine event : content.events()) {
             rows.append(oneEvent ? details(event) : listed(event));
             text.append("\n%s\n%s\n%s\n%s\n".formatted(
-                    event.title(), formatted(event.start()), clubAndPlace(event), url("/events/" + event.id())));
+                    event.title(), formatted(event.start()), clubAndPlace(event), url("/events/" + event.slug())));
         }
         String link = url(content.button().path());
         text.append("\n%s: %s\n".formatted(content.button().label(), link));
@@ -190,7 +190,7 @@ public class EmailTemplate {
 
     /** One of several events: the date, then the title and where it is. All of it is the link. */
     private String listed(EventLine event) {
-        String link = url("/events/" + event.id());
+        String link = url("/events/" + event.slug());
         return row(dateTile(event.start()), """
                 <a href="%s" style="color:%s;font-size:17px;font-weight:700;text-decoration:none">%s</a>
                 <div style="color:%s;font-size:15px;padding:3px 0 0">%s</div>

@@ -1,3 +1,5 @@
+
+import { eventPath } from "@/app/lib/event-path";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -38,7 +40,7 @@ export default function EventRow({
         <p className="text-sm font-semibold text-neon-yellow lg:text-[17px]">{when}</p>
         <h3 className="font-display text-base leading-tight font-bold lg:text-[26px]">
           <Link
-            href={`/events/${event.eventId}`}
+            href={eventPath(event)}
             className="after:absolute after:inset-0 after:content-['']"
           >
             <span className="line-clamp-2 break-words">{event.title}</span>

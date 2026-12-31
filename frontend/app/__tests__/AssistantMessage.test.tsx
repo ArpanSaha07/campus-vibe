@@ -38,6 +38,7 @@ const event = (id: number, title: string, dateTime: string) =>
     topics: [],
     formats: [],
     sourceUrl: null,
+    slug: "event-abc123",
   } satisfies ApiEvent);
 
 const club = (id: string, name: string) =>

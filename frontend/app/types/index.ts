@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 // Data Types
 export type EventInstance = {
   eventId: string;
+  slug: string;
   title: string;
   details: string;
   dateTime: Date;
@@ -418,6 +419,7 @@ export interface SessionResponse {
 // Adapt to EventInstance/Club via app/lib/adapters before rendering.
 export interface ApiEvent {
   id: number;
+  slug: string;
   title: string;
   description: string | null;
   dateTime: string;

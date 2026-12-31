@@ -5,7 +5,7 @@ way. If you are about to change a subsystem, read its document first — it exis
 so you do not have to re-derive reasoning that was already worked out, and so you
 do not undo a constraint whose purpose is not visible in the code.
 
-Last updated: **2026-12-29**
+Last updated: **2026-12-30**
 
 ```
 docs/
@@ -54,7 +54,7 @@ changing; the pre-push hook runs it as a notice and never blocks.
 
 | Document | Covers | State |
 |---|---|---|
-| [`api-and-caching.md`](architecture/api-and-caching.md) | The `apiFetch` boundary, the three frontend data paths, Next's data cache and the rule that per-user data never enters it, the `@EntityGraph` N+1 fix, error-status mapping · **plus the storage-layer model: what owns what, where new data belongs, and why a client query library is deferred** | ✅ Live · read from the code and measured |
+| [`api-and-caching.md`](architecture/api-and-caching.md) | The `apiFetch` boundary, the three frontend data paths, Next's data cache and the rule that per-user data never enters it, the `@EntityGraph` N+1 fix, error-status mapping, stable event slugs and numeric redirects · **plus the storage-layer model: what owns what, where new data belongs, and why a client query library is deferred** | ✅ Live · read from the code and measured |
 | [`ci-cd-pipeline.md`](architecture/ci-cd-pipeline.md) | GitHub Actions: the `ci.yml` orchestrator, the four reusable component workflows, tiering, the `ci-success` gate, CodeQL, Dependabot, `.dockerignore` · plus local CI parity (`scripts/verify.mjs`, `.githooks/pre-push`) | ✅ Conforms · **but nothing has run on GitHub yet** |
 | [`dev-script.md`](architecture/dev-script.md) | Infisical dev /backend and /frontend runtime injection, safe migration from `.env`, port/DB checks, Maven builds, Watch and offline teardown; [scope](specs/2026-12-29-infisical-local-development.md) | Local Infisical setup complete, confirmed by Arpan 2026-12-29; startup, HTTP health and Watch verified |
 | [`llm-api-key-management.md`](architecture/llm-api-key-management.md) | Backend API key boundaries; local CLI reads Infisical dev /backend, production syncs prod /backend to encrypted SSM Parameter Store → EB | ⚠ Unverified against the standard |

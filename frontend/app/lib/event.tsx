@@ -32,7 +32,7 @@ export async function listEventsByClub(clubId: string): Promise<EventInstance[]>
 }
 
 /**
- * Get an event by its id.
+ * Get an event by its stored slug or a legacy numeric id.
  *
  * `null` means no such event, and is not an error — any id can be typed into
  * the address bar. Anything else still throws, so a 500 or an unreachable
@@ -40,16 +40,21 @@ export async function listEventsByClub(clubId: string): Promise<EventInstance[]>
  * reaches notFound(), a throw reaches error.tsx. Mirrors getClubById.
  */
 export async function getEvent(eventId: string): Promise<EventInstance | null> {
-	// Event ids are database bigints. A slug or anything else cannot name one,
-	// so it is answered here rather than spent on a request the backend would
-	// reject as a type mismatch anyway.
-	if (!/^\d+$/.test(eventId)) return null;
+	const numeric = /^\d+$/.test(eventId);
+	if (numeric) {
+		if (eventId.length > 19 || BigInt(eventId) > BigInt("9223372036854775807")) return null;
+	} else if (eventId.length > 47 || !/^[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{6}$/.test(eventId)) {
+		return null;
+	}
 
 	try {
-		const event = await apiFetch<ApiEvent>(
-			`/api/v1/events/${eventId}`,
+		const path = numeric ? `/api/v1/events/${eventId}` : `/api/v1/events/by-slug/${eventId}`;
+		let event = await apiFetch<ApiEvent>(
+			path,
 			PUBLIC_READ_CACHE.events,
 		);
+		if (!event.slug) event = await apiFetch<ApiEvent>(path, { cache: "no-store" });
+		if (!event.slug) throw new Error("The event API has not been upgraded to support slugs");
 		return toEventInstance(event);
 	} catch (error) {
 		if (error instanceof ApiError && error.status === 404) return null;

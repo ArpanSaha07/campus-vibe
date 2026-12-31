@@ -85,7 +85,7 @@ describe("SiteHeader", () => {
     ]);
     const { unmount } = header();
     await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 new" }));
-    expect(screen.getByRole("link", { name: /SSMU Events added a new event, Bake Sale/ })).toHaveAttribute("href", "/events/1");
+    expect(screen.getByRole("link", { name: /SSMU Events added a new event, Bake Sale/ })).toHaveAttribute("href", "/events/event-1-abc123");
 
     await userEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
     expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument();

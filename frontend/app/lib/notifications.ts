@@ -1,3 +1,4 @@
+import { eventPath } from "@/app/lib/event-path";
 import { hasEnded, isOngoing } from "@/app/lib/event-time";
 import {
   eventDaysBetween,
@@ -48,7 +49,7 @@ function reminder({ event }: MyEvent, now: Date): AppNotification | null {
   return {
     id: `reminder-${event.eventId}`,
     kind: "reminder",
-    href: `/events/${event.eventId}`,
+    href: eventPath(event),
     at: new Date(Math.max(dayBefore, midnight?.getTime() ?? 0)),
     subject: event.title,
     after: isOngoing(event, now)
@@ -63,7 +64,7 @@ function newEvent(event: EventInstance): AppNotification {
   return {
     id: `new-${event.eventId}`,
     kind: "new-event",
-    href: `/events/${event.eventId}`,
+    href: eventPath(event),
     at: event.createdAt,
     subject: event.organizerName,
     after: `added a new event, ${event.title}`,

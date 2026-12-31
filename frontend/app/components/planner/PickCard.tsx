@@ -1,5 +1,7 @@
 "use client";
 
+import { eventPath } from "@/app/lib/event-path";
+
 import Image from "next/image";
 import Link from "next/link";
 import FollowButton from "@/app/components/club/FollowButton";
@@ -77,7 +79,7 @@ export default function PickCard({ pick, index }: { pick: PlannerPick; index: nu
           {event.price && <span className="lg:hidden">, {event.price}</span>}
         </p>
         <h3 className="font-display text-[17px] leading-tight font-bold lg:text-2xl lg:font-black">
-          <Link href={`/events/${event.eventId}`} className={stretched}>
+          <Link href={eventPath(event)} className={stretched}>
             <span className="line-clamp-2">{event.title}</span>
           </Link>
         </h3>

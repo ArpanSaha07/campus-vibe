@@ -40,7 +40,7 @@ class EventPhotoIT extends AbstractIntegrationTest {
         event.setOrganizer(club);
         event.setDateTime(Instant.parse("2026-10-01T18:00:00Z"));
         event.setEndTime(Instant.parse("2026-10-01T20:00:00Z"));
-        return new Managed(eventRepository.save(event), owner);
+        return new Managed(eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event)), owner);
     }
 
     /** A distinct, valid PNG per marker byte, so photos can be told apart when read back. */
@@ -170,7 +170,7 @@ class EventPhotoIT extends AbstractIntegrationTest {
         Managed managed = eventWithOwner();
         Event event = managed.event();
         event.getImages().add("https://images.unsplash.com/photo-123.jpg");
-        Long id = eventRepository.save(event).getId();
+        Long id = eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event)).getId();
 
         mockMvc.perform(delete("/api/v1/events/" + id + "/images/0")
                         .header("Authorization", bearer(managed.owner())))

@@ -186,7 +186,7 @@ class SearchIT {
         event.setDateTime(dateTime);
         event.setEndTime(endTime);
         event.setOrganizer(clubRepository.findById(organizerId).orElseThrow());
-        Event saved = eventRepository.save(event);
+        Event saved = eventRepository.save(com.campusvibe.event.EventFixtures.withSlug(event));
         searchIndexService.indexEvent(saved);
         return saved;
     }

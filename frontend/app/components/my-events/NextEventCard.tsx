@@ -1,3 +1,5 @@
+
+import { eventPath } from "@/app/lib/event-path";
 import Image from "next/image";
 import Link from "next/link";
 import AddToCalendarLink from "@/app/components/event/AddToCalendarLink";
@@ -37,7 +39,7 @@ export default function NextEventCard({ event }: { event: EventInstance }) {
             )}`}
           >
             <Link
-              href={`/events/${event.eventId}`}
+              href={eventPath(event)}
               className="after:absolute after:inset-0 after:content-['']"
             >
               <span className="line-clamp-3">{event.title}</span>

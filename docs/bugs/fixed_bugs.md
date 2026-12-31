@@ -2,10 +2,11 @@
 
 Resolved issues, kept for history. Open issues live in [`bugs.md`](bugs.md).
 
-Last updated: **2026-12-29**
+Last updated: **2026-12-30**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-077](#bug-077) | Low | 2026-12-30 | Club-form submission tests timed out while typing fixture text through the new live preview; user-event paste preserves input behavior without per-character rendering |
 | [BUG-068](#bug-068) | Low | 2026-12-29 | A profile accepted at most 76 interests while the picker offered 92 and never stopped you; both now stop at 20 |
 | [BUG-042](#bug-042) | Low | 2026-12-29 | Event photos and profile avatars had no read path: events fixed 2026-09-12, avatars dropped because there will be no profile photos |
 | [BUG-076](#bug-076) | Medium | 2026-12-29 | A database credential probe inside the container could accept a wrong password through loopback trust; it now uses the same db network host as the backend |
@@ -67,6 +68,24 @@ Last updated: **2026-12-29**
 | [BUG-011](#bug-011) | High | 2026-07-30 | Plaintext DB password in `Dockerrun.aws.json` |
 | [BUG-012](#bug-012) | High | 2026-07-30 | Compose bind-mounts shadowed the app in both containers |
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
+
+---
+
+### BUG-077
+**Club-form submission fixtures exceed the default test timeout** - Low - FIXED 2026-12-30
+
+The club-page redesign on main made every fixture keystroke redraw the preview.
+The common name and description caused roughly 80 input cycles before a test
+reached its submission assertion. The full suite reported 12 timeouts; isolation
+also reproduced the slow setup, and unfinished input actions could reach later
+cases after their original test timed out.
+
+The helper now uses user-event paste on the same inputs with the same values
+(`frontend/app/__tests__/CreateClubForm.test.tsx:116`). It still exercises React
+input handlers and keeps every assertion and the five-second timeout. Per-key
+interaction remains available in tests that actually check typing behavior.
+All 33 focused cases and all 616 frontend tests pass. The rule is in
+[frontend.md](../../.claude/rules/frontend.md).
 
 ---
 

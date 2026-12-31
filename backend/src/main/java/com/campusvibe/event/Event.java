@@ -22,6 +22,9 @@ public class Event {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true, length = 47, updatable = false)
+    private String slug;
+
     @Column(nullable = false)
     private String title;
 

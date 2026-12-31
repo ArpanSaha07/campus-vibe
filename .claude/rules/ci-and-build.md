@@ -158,3 +158,7 @@ paths:
   checks less and reports clean: on 2026-11-23 `check-links.mjs` passed 83
   links in `.claude/` while 540 more in the moved folder were dead. Never
   edit a migration comment to follow a move; the checksum changes. (ADR-025)
+
+- **The database history count includes SQL and Java migrations.** Keep
+  `_database.yml`, `lint-migrations.mjs` and `guard-migrations.mjs` on the
+  same version namespace and both source directories. (ADR-037)
