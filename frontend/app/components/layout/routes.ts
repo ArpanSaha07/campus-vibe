@@ -1,7 +1,7 @@
 /**
  * Pages that bring their own top bar on a phone: the event and club pages have a
  * back button over their photo; notifications, the planner, the legal pages, my events,
- * the profile and the settings have a title row.
+ * my clubs, the profile and the settings have a title row.
  */
 export function hidesPhoneHeader(pathname: string): boolean {
   return (
@@ -10,7 +10,9 @@ export function hidesPhoneHeader(pathname: string): boolean {
     pathname === "/notifications" ||
     pathname === "/terms-of-service" ||
     pathname === "/privacy-policy" ||
+    pathname === "/you" ||
     pathname === "/my-events" ||
+    pathname === "/my-clubs" ||
     isUnder(pathname, "/profile") ||
     pathname.startsWith("/planner")
   );
