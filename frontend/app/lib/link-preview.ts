@@ -15,7 +15,7 @@ const LOGO_IMAGE = {
  * What a chat app or a social site shows when a link to the site is shared.
  *
  * Without an image named here, each app picks one from the page by itself, and
- * the home page offered it a club's event poster (BUG-078). A page with its own
+ * the home page offered it a club's event poster (BUG-079). A page with its own
  * photo passes it; every other page shows the logo.
  *
  * Next replaces a parent's `openGraph` whole rather than merging it, so a page

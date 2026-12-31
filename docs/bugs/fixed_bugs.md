@@ -84,6 +84,8 @@ The root layout now names `public/link-preview.png` through `linkPreview()`
 (`frontend/app/lib/link-preview.ts`), and every page inherits it. Event and club
 pages pass their own photo, and fall back to the logo without one. Apps keep a
 preview for a while, so an old one can outlive the deploy.
+
+### BUG-078
 **Nothing ever counted who was going** - High - FIXED 2026-12-31
 
 `events.registered` was mapped, served and drawn, and no code wrote it. Every

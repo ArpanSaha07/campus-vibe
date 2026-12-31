@@ -152,7 +152,7 @@ paths:
 - **A page that sets `openGraph` builds it with `linkPreview()`**
   (`app/lib/link-preview.ts`). Next replaces the layout's `openGraph` whole, so
   a hand-made one drops the image, and chat apps then pick any picture on the
-  page. (BUG-078)
+  page. (BUG-079)
 - **`toEventInstance` never returns an event without a picture**: it puts in
   `FALLBACK_EVENT_IMAGE`, so `images.length > 0` is always true. Compare with
   the fallback to ask whether a club added a photo, as `heroEvents` does.
