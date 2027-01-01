@@ -264,7 +264,7 @@ class SearchIT {
         String before = embeddingOf(event.getId());
         try {
             clubService.update("coding-club",
-                    new com.campusvibe.club.ClubUpdateRequest("Programming Guild", null, null, null, null), null);
+                    new com.campusvibe.club.ClubUpdateRequest("Programming Guild", null, null, null, null, null), null);
 
             // The event's text carries its organizer's name (BUG-006).
             String after = embeddingOf(event.getId());
@@ -272,7 +272,7 @@ class SearchIT {
                     "the event must be re-embedded under the club's new name");
         } finally {
             clubService.update("coding-club",
-                    new com.campusvibe.club.ClubUpdateRequest("Coding Club", null, null, null, null), null);
+                    new com.campusvibe.club.ClubUpdateRequest("Coding Club", null, null, null, null, null), null);
         }
     }
 

@@ -10,5 +10,7 @@ public record ClubUpdateRequest(
         // Clearing a category is not offered: the form always sends one, and
         // `general` exists precisely so there is something true to send.
         String category,
-        List<String> interests
+        List<String> interests,
+        // On the homepage or not. Null means untouched here too.
+        Boolean featured
 ) {}

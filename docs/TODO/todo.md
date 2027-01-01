@@ -141,8 +141,8 @@ log. The rest, in the spec's order:
 - [ ] **P3** **My events still groups by the browser's calendar day.** Event times are shown and entered in Montreal's zone since 2026-09-16 (`lib/event-zone.ts`), but `startOfDay`, the Today and Tomorrow labels, the date filter anchors and the `EventDateFilter` month grid in `lib/my-events.ts` use the browser's local day. They agree for anyone in Montreal; a viewer elsewhere sees an evening event under the next day. Needs zone-aware day arithmetic through the date filter. Trigger: a user outside the zone, or the planner showing My events data.
 - [ ] **P2** **Promoted in a club proposal does nothing yet.** The box is in the
       form and the reviewer sees Asked to be promoted, but approving does not put
-      the club under Featured clubs, and no screen promotes an existing club.
-      Arpan, 2026-12-30: fine for now.
+      the club under Featured clubs. Arpan, 2026-12-30: fine for now. Since
+      2027-01-01 the club can promote itself from its editor, while there is a place.
 - [ ] **P3** **Give a category to the clubs that have none.** Without one a club
       page has no More clubs section. 8 of the 18 live clubs on 2026-12-30.
 - [ ] **P2** **A requester cannot see their own pending club proposal.** They

@@ -60,6 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2027-01-01 | A club is promoted to the homepage from its editor, four at most; pending merge, backend first ([spec](specs/2027-01-01-promote-a-club-from-its-editor.md)) |
 | 2026-12-31 | Instagram events go only to existing clubs, or to drafts when unsure (V63); pending merge, backend first ([spec](specs/2026-12-31-instagram-review-drafts.md)) |
 | 2026-12-31 | The planner answers *all the events*, offers four or more clubs, and knows your profile and events (PR 136); all 108 asked of the real model ([spec](specs/2026-12-31-planner-answers.md)) |
 | 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62); pending merge, backend first, no suggestions until the Google key is set ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
@@ -68,4 +69,3 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-31 | Every remaining page rebuilt in design C, with place details for events (V55) and club edits in the activity log, PR #131, merged ([spec](specs/2026-12-31-remaining-design-c-pages.md)) |
 | 2026-12-30 | Readable, stable event URLs; V54 backfill, numeric 308 redirects and slug links including email; full local verification green, pending merge/deployment ([spec](specs/2026-12-30-event-url-slugs.md)) |
 | 2026-12-29 | Notification emails: reminders, new club events, weekly digest; **off until Arpan sets the properties** ([how](architecture/email-notifications.md#turning-it-on)) |
-| 2026-12-29 | Infisical local runtime injection and safe DB credential checks; both health URLs and Watch reloads verified on the feature branch ([spec](specs/2026-12-29-infisical-local-development.md)) |

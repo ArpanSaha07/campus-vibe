@@ -435,6 +435,11 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### Promote a club from its editor — 2027-01-01
+
+The Promoted box is in the club editor and stops at four clubs, in the form and on the
+server ([spec](../specs/2027-01-01-promote-a-club-from-its-editor.md)).
+
 ### Planner answers — 2026-12-31
 
 108 questions students might ask, written before the fix, then used to test it: 31 of

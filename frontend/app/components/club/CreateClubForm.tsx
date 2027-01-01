@@ -1,20 +1,20 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Check } from 'lucide-react';
 import InterestPicker from '@/app/components/profile/edit/InterestPicker';
 import Button from '@/app/components/ui/Button';
 import FormField, { inputClasses, textareaClasses } from '@/app/components/ui/FormField';
 import FormSection from '@/app/components/ui/FormSection';
 import PreviewForm from '@/app/components/ui/PreviewForm';
 import Toast from '@/app/components/ui/Toast';
+import { useFeaturedFull } from '@/app/hooks/useFeaturedFull';
 import { MAX_PHOTOS, useCreateClubForm } from '@/app/hooks/useCreateClubForm';
 import { useInterestCatalogue } from '@/app/hooks/useInterestCatalogue';
 import { revalidateClubs } from '@/app/lib/actions/revalidate';
 import { useAuth } from '@/app/lib/auth-context';
 import { useManagedClubs } from '@/app/lib/managed-clubs-context';
 import { isAdmin } from '@/app/lib/user';
-import { ClubCategorySelect, ClubLinksFields } from './ClubFields';
+import { ClubCategorySelect, ClubLinksFields, FeaturedField } from './ClubFields';
 import { ClubFormErrorBoundary } from './ClubFormErrorBoundary';
 import { LogoField, PhotosField } from './ClubPictureFields';
 import ClubPreview from './ClubPreview';
@@ -67,6 +67,8 @@ export default function CreateClubForm() {
       router.push(`/manage/${createdClubId}`);
     },
   );
+
+  const featuredFull = useFeaturedFull(false);
 
   const preview = (
     <ClubPreview
@@ -178,33 +180,12 @@ export default function CreateClubForm() {
                 disabled={isSubmitting}
                 error={errors.photos}
               />
-              <div className="border-t border-night-600 pt-5">
-                <label
-                  htmlFor="featured"
-                  className="flex min-h-6 cursor-pointer items-center gap-3.5 font-semibold"
-                >
-                  <span className="relative h-6 w-6 flex-none">
-                    <input
-                      type="checkbox"
-                      id="featured"
-                      checked={formData.featured}
-                      onChange={(event) => setFeatured(event.target.checked)}
-                      disabled={isSubmitting}
-                      aria-describedby="featured-hint"
-                      className="peer block h-6 w-6 cursor-pointer appearance-none rounded-md border-2 border-neon-lavender bg-night-700 checked:border-neon-yellow checked:bg-neon-yellow disabled:cursor-not-allowed"
-                    />
-                    <Check
-                      aria-hidden="true"
-                      strokeWidth={3}
-                      className="pointer-events-none absolute inset-1 h-4 w-4 text-night-900 opacity-0 peer-checked:opacity-100"
-                    />
-                  </span>
-                  Promoted
-                </label>
-                <p id="featured-hint" className="mt-1 pl-[38px] text-haze-200">
-                  Show this club under Featured clubs on the homepage.
-                </p>
-              </div>
+              <FeaturedField
+                checked={formData.featured}
+                onChange={setFeatured}
+                disabled={isSubmitting}
+                full={featuredFull}
+              />
             </FormSection>
 
             <FormSection

@@ -267,6 +267,7 @@ Sign up  over any page
 | `useCanManageClub` | Whether to show an edit link |
 | `useDeleteEvent` | Deletes an event, wherever the button is |
 | `useFormPhotos` | Photos chosen, kept, removed and made the banner, in a form |
+| `useFeaturedFull` | Whether the homepage has no place left for a club |
 | `useDialog` | Focus, Escape and scroll lock for anything modal |
 | `usePopover` | Closes a small panel on Escape or a press outside |
 

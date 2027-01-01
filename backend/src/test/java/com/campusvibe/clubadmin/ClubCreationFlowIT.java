@@ -1,10 +1,12 @@
 package com.campusvibe.clubadmin;
 
 import com.campusvibe.AbstractIntegrationTest;
+import com.campusvibe.club.Club;
 import com.campusvibe.user.RoleName;
 import com.campusvibe.user.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
 import java.util.Map;
@@ -14,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -452,6 +455,66 @@ class ClubCreationFlowIT extends AbstractIntegrationTest {
                         .content(json(Map.of("id", "chess", "name", "Chess"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.featured", is(false)));
+    }
+
+    private void feature(String... ids) {
+        for (String id : ids) {
+            Club club = createClub(id, id);
+            club.setFeatured(true);
+            clubRepository.save(club);
+        }
+    }
+
+    private ResultActions edit(User user, String clubId, Map<String, Object> body) throws Exception {
+        return mockMvc.perform(put("/api/v1/clubs/" + clubId)
+                .header("Authorization", bearer(user))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json(body)));
+    }
+
+    @Test
+    void aClubAdminCanFeatureTheirClubAndTakeItOffAgain() throws Exception {
+        User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        makeClubAdmin(createClub("robotics", "Robotics"), uma);
+        feature("a", "b", "c");
+
+        edit(uma, "robotics", Map.of("featured", true))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.featured", is(true)));
+        // Left out is untouched, and a full homepage does not stop other edits.
+        edit(uma, "robotics", Map.of("name", "Robots", "featured", true))
+                .andExpect(status().isOk());
+        edit(uma, "robotics", Map.of("name", "Robotics"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.featured", is(true)));
+        edit(uma, "robotics", Map.of("featured", false))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.featured", is(false)));
+    }
+
+    @Test
+    void aFifthFeaturedClubIsRefusedAndNothingIsSaved() throws Exception {
+        User uma = createUser("Uma", "uma@campus.com", RoleName.ROLE_USER);
+        User admin = createUser("Root", "root@campus.com",
+                RoleName.ROLE_USER, RoleName.ROLE_ADMIN);
+        makeClubOwner(createClub("robotics", "Robotics"), uma);
+        feature("a", "b", "c", "d");
+
+        edit(uma, "robotics", Map.of("name", "Robots", "featured", true))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message", is("Maximum reached. Contact the platform admin "
+                        + "if you want to show your club on the homepage.")));
+        Club club = clubRepository.findById("robotics").orElseThrow();
+        assertFalse(club.getFeatured());
+        assertEquals("Robotics", club.getName());
+
+        mockMvc.perform(post("/api/v1/clubs")
+                        .header("Authorization", bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("id", "chess", "name", "Chess", "featured", true))))
+                .andExpect(status().isConflict());
+        assertFalse(clubRepository.existsById("chess"));
+
+        // A platform admin makes room by taking another club off.
+        edit(admin, "a", Map.of("featured", false)).andExpect(status().isOk());
+        edit(uma, "robotics", Map.of("featured", true)).andExpect(status().isOk());
     }
 
     // ----------------------------------------------------------- official email

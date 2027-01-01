@@ -134,6 +134,9 @@ reads.
   Instagram import create the club again, and leaves names in the activity log
   that closing an account can no longer remove. **Reopen ADR-036** before letting
   an owner delete a club. (ADR-036)
+- **At most four clubs are featured, and only `ClubService` may set it.** Its
+  `requireFeaturedPlace` locks, then counts. The number is the homepage's too
+  (`FEATURED_CLUBS` in `clubService.ts`): change both.
 - **The `Persistable` fix is proposed in ADR-002 and not yet decided.** It
   changes the write path for every club, so it is never a rider on another fix.
 
