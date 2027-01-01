@@ -23,6 +23,8 @@ describe("splitLinks", () => {
     "Doors at 7.30, learn Node.js/React, come.Me too, e.g. this",
     "javascript:alert(1) data:text/html,hi ftp://a.b/c",
     "https:// and www. alone",
+    "Go to https://www.mcgill.ca@evil.example/login or www.mcgill.ca:x@evil.example",
+    "Go to https://:x@evil.example",
   ])("leaves plain text alone: %s", (text) => {
     expect(linksIn(text)).toEqual([]);
   });

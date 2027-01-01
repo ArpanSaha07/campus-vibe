@@ -135,7 +135,8 @@ export function splitLinks(text: string): TextPart[] {
   for (const match of text.matchAll(LINK_IN_TEXT)) {
     const link = trimLinkEnd(match[0]);
     const href = normaliseWebLink(link);
-    if (!href) continue;
+    // `https://mcgill.ca@evil.com` reads as McGill and opens evil.com.
+    if (!href || new URL(href).username || new URL(href).password) continue;
     if (match.index > from) parts.push({ text: text.slice(from, match.index), href: null });
     parts.push({ text: link, href });
     from = match.index + link.length;
