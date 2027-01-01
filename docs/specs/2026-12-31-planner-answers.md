@@ -12,7 +12,7 @@ answers questions about their own events.
 
 Arpan asked for the questions first: 108 of them, with what a good answer contains,
 in `backend/src/test/resources/planner-questions.json`. `PlannerQuestionsIT` asks
-the 95 that do not depend on the model. The planner before this work had what it
+the 96 that do not depend on the model. The planner before this work had what it
 needs for 31; it now has it for all 96.
 
 ## Behaviour
