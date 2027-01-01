@@ -30,6 +30,9 @@ public class ClubService {
      */
     private static final int MAX_CLUB_INTERESTS = 8;
 
+    /** As many as the homepage shows: {@code FEATURED_CLUBS} in the frontend. */
+    private static final int MAX_FEATURED_CLUBS = 4;
+
     private final ClubRepository clubRepository;
     private final ClubMapper clubMapper;
     private final SearchIndexService searchIndexService;
@@ -88,6 +91,9 @@ public class ClubService {
                                  User owner, User createdBy) {
         if (clubRepository.existsById(club.getId())) {
             throw new DuplicateResourceException("Club with id [%s] already exists".formatted(club.getId()));
+        }
+        if (Boolean.TRUE.equals(club.getFeatured())) {
+            requireFeaturedPlace();
         }
         // Validated and applied before the insert, so a bad slug refuses the whole
         // creation rather than leaving a club that exists but is misclassified.
@@ -168,6 +174,13 @@ public class ClubService {
             club.getInterestSlugs().clear();
             club.getInterestSlugs().addAll(next);
         }
+        // Only a change is checked, so a club already featured can always be saved.
+        if (request.featured() != null && !request.featured().equals(club.getFeatured())) {
+            if (request.featured()) {
+                requireFeaturedPlace();
+            }
+            club.setFeatured(request.featured());
+        }
         // Re-indexed after the tags change, not before: the embedded text
         // includes them, so indexing first would describe the club as it was.
         searchIndexService.indexClub(club);
@@ -231,6 +244,15 @@ public class ClubService {
         return clubMapper.apply(clubRepository.saveAndFlush(club));
     }
 
+    /** Two statements: the count must see what the transaction it waited for wrote. */
+    private void requireFeaturedPlace() {
+        clubRepository.lockFeatured();
+        if (clubRepository.countByFeaturedTrue() >= MAX_FEATURED_CLUBS) {
+            throw new DuplicateResourceException("Maximum reached. Contact the platform admin "
+                    + "if you want to show your club on the homepage.");
+        }
+    }
+
     private static void requireImageAt(Club club, int index) {
         if (index < 0 || index >= club.getImages().size()) {
             throw new ResourceNotFoundException(
@@ -244,10 +266,11 @@ public class ClubService {
     }
 
     /** What the editor can change, held for a moment to say what did. */
-    private record PageWords(String name, String description, String links, String category, Set<String> interests) {
+    private record PageWords(String name, String description, String links, String category, Set<String> interests,
+                             Boolean featured) {
         static PageWords of(Club club) {
             return new PageWords(club.getName(), club.getDescription(), club.getSocialLinks(),
-                    club.getCategorySlug(), Set.copyOf(club.getInterestSlugs()));
+                    club.getCategorySlug(), Set.copyOf(club.getInterestSlugs()), club.getFeatured());
         }
 
         String changedIn(PageWords after) {
@@ -257,6 +280,7 @@ public class ClubService {
             if (!Objects.equals(category, after.category)) changed.add("category");
             if (!interests.equals(after.interests)) changed.add("interests");
             if (!Objects.equals(links, after.links)) changed.add("links");
+            if (!Objects.equals(featured, after.featured)) changed.add("homepage spot");
             return String.join(",", changed);
         }
     }

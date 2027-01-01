@@ -3,12 +3,11 @@ import ClubTile from "@/app/components/club/ClubTile";
 import SectionTitle from "@/app/components/ui/SectionTitle";
 import { getAllClubs } from "@/app/lib/club";
 import { HUES } from "@/app/lib/hues";
+import { FEATURED_CLUBS } from "@/app/lib/services/clubService";
 import type { Club } from "@/app/types";
 
-const COUNT = 4;
-
 /**
- * Four clubs, desktop only: the ones an admin promoted, then the most followed.
+ * Four clubs, desktop only: the promoted ones, then the most followed.
  * Renders nothing when there are none or they cannot be loaded.
  */
 export default async function HomeClubs() {
@@ -18,7 +17,7 @@ export default async function HomeClubs() {
   try {
     clubs = [...(await getAllClubs())]
       .sort((a, b) => Number(b.featured) - Number(a.featured) || b.followers - a.followers)
-      .slice(0, COUNT);
+      .slice(0, FEATURED_CLUBS);
   } catch (error) {
     console.error("Clubs could not be loaded:", error);
     return null;

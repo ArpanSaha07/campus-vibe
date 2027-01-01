@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
-import { ClubCategorySelect, ClubLinksFields } from "@/app/components/club/ClubFields";
+import { ClubCategorySelect, ClubLinksFields, FeaturedField } from "@/app/components/club/ClubFields";
 import InterestChips from "@/app/components/manage/InterestChips";
 import Button from "@/app/components/ui/Button";
 import EditablePhotos from "@/app/components/ui/EditablePhotos";
@@ -11,6 +11,7 @@ import FormField, { inputClasses, textareaClasses } from "@/app/components/ui/Fo
 import FormSection from "@/app/components/ui/FormSection";
 import InitialsTile from "@/app/components/ui/InitialsTile";
 import Toast from "@/app/components/ui/Toast";
+import { useFeaturedFull } from "@/app/hooks/useFeaturedFull";
 import { useFormPhotos } from "@/app/hooks/useFormPhotos";
 import { revalidateClubs, revalidateEvents } from "@/app/lib/actions/revalidate";
 import { parseSocialLinks, toClub } from "@/app/lib/adapters";
@@ -42,6 +43,7 @@ interface Fields {
   category: string | null;
   interests: string[];
   socialLinks: ClubSocialLinks;
+  featured: boolean;
 }
 
 function fieldsFrom(api: ApiClub): Fields {
@@ -51,6 +53,7 @@ function fieldsFrom(api: ApiClub): Fields {
     description: api.description ?? "",
     category: api.category,
     interests: api.interests,
+    featured: api.featured,
     socialLinks: {
       email: links.email ?? "",
       website: links.website ?? "",
@@ -119,6 +122,7 @@ function Editor({ initial }: { initial: ApiClub }) {
 
   const [club, setClub] = useState(initial);
   const [fields, setFields] = useState(() => fieldsFrom(initial));
+  const featuredFull = useFeaturedFull(club.featured);
   const [logo, setLogo] = useState<{ file: File; src: string } | null>(null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [saving, setSaving] = useState(false);
@@ -184,7 +188,7 @@ function Editor({ initial }: { initial: ApiClub }) {
     // stays on a rename, so another club's name is no conflict. `propose`
     // because the contact email is optional here.
     const found = await validateClubForm(
-      { ...fields, logo: null, photos: [], featured: false, message: "" },
+      { ...fields, logo: null, photos: [], message: "" },
       async () => false,
       "propose",
     );
@@ -200,7 +204,10 @@ function Editor({ initial }: { initial: ApiClub }) {
     const renamed = fields.name.trim() !== club.name;
     let step = "The changes";
     try {
-      await updateClub(clubId, fields);
+      await updateClub(clubId, {
+        ...fields,
+        featured: fields.featured === club.featured ? undefined : fields.featured,
+      });
       if (logo) {
         step = "The text saved, but the logo";
         await uploadClubLogo(clubId, logo.file);
@@ -324,6 +331,12 @@ function Editor({ initial }: { initial: ApiClub }) {
             onPick={photos.pick}
             disabled={saving || photos.busy}
             error={photos.error}
+          />
+          <FeaturedField
+            checked={fields.featured}
+            onChange={(featured) => set({ featured })}
+            disabled={saving}
+            full={featuredFull}
           />
         </FormSection>
 

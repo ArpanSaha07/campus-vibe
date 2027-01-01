@@ -77,11 +77,13 @@ jest.mock("@/app/components/profile/edit/InterestPicker", () => ({
 
 const mockCreateClubWithMedia = jest.fn();
 const mockCheckClubNameExists = jest.fn();
+const mockCountFeaturedClubs = jest.fn();
 jest.mock("@/app/lib/services/clubService", () => ({
   // clubSlug stays real: it decides the URL preview this file asserts on, and
   // a stubbed one would make that assertion prove nothing.
   ...jest.requireActual("@/app/lib/services/clubService"),
   checkClubNameExists: (...args: unknown[]) => mockCheckClubNameExists(...args),
+  countFeaturedClubs: () => mockCountFeaturedClubs(),
   createClubWithMedia: (...args: unknown[]) => mockCreateClubWithMedia(...args),
 }));
 
@@ -132,6 +134,7 @@ beforeEach(() => {
   mockProposeClub.mockResolvedValue({ id: 1 });
   mockUploadProposalPictures.mockResolvedValue(true);
   mockRevalidateClubs.mockResolvedValue(undefined);
+  mockCountFeaturedClubs.mockResolvedValue(0);
 });
 
 describe("CreateClubForm — one page for everyone", () => {
@@ -330,6 +333,15 @@ describe("CreateClubForm — Promoted", () => {
     await waitFor(() =>
       expect(mockProposeClub).toHaveBeenCalledWith(expect.objectContaining({ featured: true })),
     );
+  });
+
+  it("cannot be checked when the homepage is full", async () => {
+    mockCountFeaturedClubs.mockResolvedValue(4);
+    currentUser = user(Role.USER, Role.ADMIN);
+    render(<CreateClubForm />);
+
+    expect(await screen.findByText(/^Maximum reached\. Contact the platform admin/)).toBeVisible();
+    expect(screen.getByRole("checkbox", { name: "Promoted" })).toBeDisabled();
   });
 
   it("is sent when an admin checks it", async () => {

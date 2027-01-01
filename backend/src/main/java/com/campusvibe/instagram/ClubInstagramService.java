@@ -193,7 +193,7 @@ public class ClubInstagramService {
             throw new IllegalStateException("Club [%s] has unreadable contact links".formatted(club.getId()), e);
         }
         links.put("instagram", handle);
-        clubService.update(club.getId(), new ClubUpdateRequest(null, null, links.toString(), null, null), actor);
+        clubService.update(club.getId(), new ClubUpdateRequest(null, null, links.toString(), null, null, null), actor);
     }
 
     /** A handle, lowercased and without @, or null for blank. Refuses anything else with a 400. */

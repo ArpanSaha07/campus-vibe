@@ -210,13 +210,23 @@ export async function getClubForEdit(clubId: string): Promise<ApiClub> {
   return apiFetch<ApiClub>(`/api/v1/clubs/${encodeURIComponent(clubId)}`, { auth: true });
 }
 
-/** What the club editor sends. Every field is set, so nothing is left stale. */
+/** As many as the homepage shows: `MAX_FEATURED_CLUBS` in ClubService.java. */
+export const FEATURED_CLUBS = 4;
+
+/** Uncached, like the editor's own read, so a place just freed is seen. */
+export async function countFeaturedClubs(): Promise<number> {
+  return (await apiFetch<ApiClub[]>("/api/v1/clubs")).filter((club) => club.featured).length;
+}
+
+/** What the club editor sends. Every field but `featured` is set, so nothing is left stale. */
 export interface ClubUpdate {
   name: string;
   description: string;
   category: string | null;
   interests: string[];
   socialLinks: ClubSocialLinks;
+  /** Only when it changed, or an old tab could undo what a platform admin did. */
+  featured?: boolean;
 }
 
 /**
@@ -239,6 +249,7 @@ export async function updateClub(clubId: string, club: ClubUpdate): Promise<Club
       category: club.category,
       interests: club.interests,
       socialLinks: JSON.stringify(club.socialLinks),
+      featured: club.featured,
     }),
     auth: true,
   });
