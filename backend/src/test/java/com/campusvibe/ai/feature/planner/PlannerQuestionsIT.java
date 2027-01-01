@@ -156,6 +156,18 @@ class PlannerQuestionsIT extends PlannerCampus {
         assertThat(soonestFact("what is the last event of all the events?")).isEmpty();
     }
 
+    /** BUG-084: two cultural events were introduced with the total of all three. */
+    @Test
+    void allOfAKindIsNotGivenTheTotal() {
+        campus(0);
+        PlannerRetrievalService.Candidates cultural =
+                retrievalService.retrieve(student.getId(), "show me all the cultural events", List.of(), NOW);
+        assertThat(cultural.events()).isNotEmpty();
+        assertThat(cultural.facts()).anyMatch(fact -> fact.contains("never write that total"))
+                .noneMatch(fact -> fact.contains("Say in the intro that there are"));
+        assertThat(soonestFact("show me all the cultural events")).isEmpty();
+    }
+
     private List<String> soonestFact(String prompt) {
         return retrievalService.retrieve(student.getId(), prompt, List.of(), NOW).facts().stream()
                 .filter(fact -> fact.startsWith("The soonest events are: ")).toList();

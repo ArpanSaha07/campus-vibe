@@ -505,7 +505,9 @@ public class PlannerRetrievalService {
         int all = candidateRepository.count(new PlannerIntent.Window(now, now.plus(PlannerLimits.WINDOW)));
         facts.add("CampusVibe has " + plural(all, "upcoming event") + " and " + plural(clubNames.size(), "club")
                 + " in all. The lists below may hold only some of them."
-                + (intent.everything() && !acts ? " Say in the intro that there are " + plural(all, "upcoming event") + " in all." : ""));
+                + (intent.everything() && !acts && intent.range() == null ? " Say in the intro that there are " + plural(all, "upcoming event") + " in all." : "")
+                + (intent.everyOfKind() ? " The student asked only for a certain kind of event, so never write that total: "
+                        + "it counts events of every kind." : ""));
         if (intent.range() != null) {
             int then = window.isEmpty() ? 0 : candidateRepository.count(window);
             facts.add("The student means " + PlannerPromptBuilder.when(window.from(), window.to())
