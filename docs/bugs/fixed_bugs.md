@@ -6,6 +6,10 @@ Last updated: **2026-12-31**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-083](#bug-083) | Medium | 2026-12-31 | A planner answer could show its first sentence twice: the text written before a tool call was streamed, then the answer after it |
+| [BUG-082](#bug-082) | High | 2026-12-31 | The planner followed clubs, saved and RSVPed without being asked: every message offered the model every tool |
+| [BUG-081](#bug-081) | High | 2026-12-31 | A planner message sent with a refused token failed with *Something went wrong with that reply*: the 403 left as a bodiless 500, and the page never renewed the token |
+| [BUG-080](#bug-080) | High | 2026-12-31 | Asked for all the events, the planner said there were none while two were listed: it looked 30 days ahead, and a new question kept the day of the one before |
 | [BUG-079](#bug-079) | Low | 2026-12-31 | A shared link to the site showed a random event poster: no page named a preview image, so chat apps picked one |
 | [BUG-078](#bug-078) | High | 2026-12-31 | Every event said 0 going and showed all its spots as free: `events.registered` was read everywhere and written nowhere, so a full event kept taking people |
 | [BUG-077](#bug-077) | Low | 2026-12-30 | Club-form submission tests timed out while typing fixture text through the new live preview; user-event paste preserves input behavior without per-character rendering |
@@ -72,6 +76,48 @@ Last updated: **2026-12-31**
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
 
 ---
+
+### BUG-083
+**A planner answer repeats its first sentence** - Medium - FIXED 2026-12-31
+
+The real model writes an intro, calls a tool, then writes the whole answer. Both intros
+were streamed, and the page showed them joined until a reload. `PlannerReplyService` now
+holds the text of a round that may still call a tool. Covered by `PlannerAgentIT`.
+
+### BUG-082
+**The planner acts without being asked** - High - FIXED 2026-12-31
+
+Found by asking the real model the 107 questions. *Tell me about MAIS* followed the club,
+*Swap the first* RSVPed to an event, and 17 plain questions got a calendar link. The prompt
+already said to act only when asked.
+
+`PlannerAsks.tools` reads which actions the words ask for, and only those tools are
+offered; a question that asks for none has no tools at all. A second run showed one more:
+*follow both*, after six clubs, followed all six. `PlannerAsks.unclearBoth` now withholds the
+tools and has the reply ask which two. Covered by `PlannerAsksTest`.
+
+### BUG-081
+**A planner message fails when the sign-in token is refused** - High - FIXED 2026-12-31
+
+The planner asks for `text/event-stream`. `handleInsufficientAuthentication` did not
+preset a content type, so its `ApiError` could not be negotiated and the 403 left as a
+500 with no body, the same trap as BUG-059. Production answered that way on 2026-12-31.
+The page showed *Something went wrong with that reply. Try again.*
+
+The handler now goes through `json(...)`, and `sendPlannerMessage` renews the token
+once on a 401 or 403 and asks again. That is safe because a refused request was never
+read. Covered by `PlannerStreamIT` and `planner-api.test.ts`. **Likely, not proven, to
+be what Arpan saw on the follow-up chips:** there were no production logs to check.
+
+### BUG-080
+**The planner says nothing is happening** - High - FIXED 2026-12-31
+
+Two causes. The window ended 30 days ahead, and one of the two listed events was in
+February. And `PlannerIntent` took a missing day from the previous message for any
+question, so *all the events* after *this weekend* meant this weekend.
+
+The window is a year, only a follow-up inherits, and an inherited day that fits nothing
+is dropped. Covered by `PlannerQuestionsIT`.
 
 ### BUG-079
 **A shared link showed an event poster instead of the logo** - Low - FIXED 2026-12-31

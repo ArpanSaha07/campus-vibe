@@ -82,5 +82,16 @@ class PlannerStreamIT extends PlannerIntegrationTest {
 
         HttpResponse<String> missing = post(user, "00000000-0000-0000-0000-000000000000", "hello");
         assertThat(missing.statusCode()).isEqualTo(404);
+
+        // An expired or missing token, on the same Accept header (BUG-081).
+        HttpResponse<String> refused = HttpClient.newHttpClient().send(HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + "/api/v1/planner/conversations/" + chat + "/messages"))
+                .header("Authorization", "Bearer expired")
+                .header("Content-Type", "application/json")
+                .header("Accept", "text/event-stream")
+                .POST(HttpRequest.BodyPublishers.ofString("{\"content\":\"hello\"}"))
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(refused.statusCode()).isEqualTo(403);
+        assertThat(refused.body()).contains("Full authentication is required");
     }
 }

@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -81,21 +82,39 @@ public class PlannerPromptBuilder {
         Map<String, String> categories = labels(categoryRepository.findAll(),
                 ClubCategory::getSlug, ClubCategory::getLabel);
 
+        PlannerRetrievalService.Student student = candidates.student();
+        Map<String, String> own = student.ownEvents().stream().collect(Collectors.toMap(
+                event -> String.valueOf(event.id()), PlannerPromptBuilder::standing, (a, b) -> a));
+        Set<String> followed = student.followedClubs().stream().map(PlannerClubNames.Named::id)
+                .collect(Collectors.toSet());
+
         String system = templates.render(TEMPLATE, Map.of(
                 "now", NOW.format(now),
                 "maxPicks", String.valueOf(PlannerLimits.MAX_PICKS),
-                "interests", candidates.interests().isEmpty()
-                        ? "none given"
-                        : String.join(", ", labelsOf(candidates.interests(), interests)),
+                "facts", candidates.facts().isEmpty()
+                        ? "(none)"
+                        : candidates.facts().stream().map(fact -> "- " + fact).collect(Collectors.joining("\n")),
+                "student", studentLines(student, interests),
+                "ownEvents", student.ownEvents().isEmpty()
+                        ? "(none saved, and going to none)"
+                        : student.ownEvents().stream().map(PlannerPromptBuilder::ownEventLine)
+                                .collect(Collectors.joining("\n")),
+                "followedClubs", student.followedClubs().isEmpty()
+                        ? "(none)"
+                        : student.followedClubs().stream().map(club -> "id: " + club.id() + " | " + oneLine(club.name()))
+                                .collect(Collectors.joining("\n")),
                 "events", candidates.events().isEmpty()
                         ? "(none)"
                         : candidates.events().stream()
-                                .map(event -> eventLine(event, now, interests, formats))
+                                .map(event -> eventLine(event, now, interests, formats)
+                                        + (own.containsKey(String.valueOf(event.id()))
+                                                ? " | the student is " + own.get(String.valueOf(event.id())) : ""))
                                 .collect(Collectors.joining("\n")),
                 "clubs", candidates.clubs().isEmpty()
                         ? "(none)"
                         : candidates.clubs().stream()
-                                .map(club -> clubLine(club, interests, categories))
+                                .map(club -> clubLine(club, interests, categories)
+                                        + (followed.contains(club.id()) ? " | already followed" : ""))
                                 .collect(Collectors.joining("\n"))));
 
         List<LlmRequest.Message> messages = new ArrayList<>();
@@ -121,6 +140,16 @@ public class PlannerPromptBuilder {
         }
         if (present(event.location())) line.append(" | at ").append(oneLine(event.location()));
         if (present(event.price())) line.append(" | price ").append(oneLine(event.price()));
+        if (present(event.ticketUrl())) {
+            line.append(" | tickets sold on another site");
+        } else if (event.capacity() != null && event.capacity() > 0) {
+            int left = event.capacity() - (event.registered() == null ? 0 : event.registered());
+            line.append(left > 0 ? " | " + left + (left == 1 ? " place left" : " places left") : " | full");
+        }
+        if (event.repeats() != null) {
+            line.append(" | repeats ").append(event.repeats().name().toLowerCase(Locale.ROOT).replace('_', ' '))
+                    .append(", this is the next date");
+        }
         line.append(" | by ").append(oneLine(event.organizerName()));
         if (!event.topics().isEmpty()) {
             line.append(" | about ").append(String.join(", ", labelsOf(event.topics(), interests)));
@@ -132,6 +161,30 @@ public class PlannerPromptBuilder {
             line.append(" | description: ").append(truncate(oneLine(event.description())));
         }
         return line.toString();
+    }
+
+    /** One of the student's own events, short: the full line is among the candidates when it matters. */
+    static String ownEventLine(PlannerCandidateRepository.OwnEvent event) {
+        return "id: " + event.id() + " | " + oneLine(event.title()) + " | " + when(event.start(), event.end())
+                + (present(event.location()) ? " | at " + oneLine(event.location()) : "")
+                + " | by " + oneLine(event.organizer()) + " | " + standing(event) + (event.ended() ? " | ended" : "");
+    }
+
+    private static String standing(PlannerCandidateRepository.OwnEvent event) {
+        return event.going() && event.saved() ? "going and saved" : event.going() ? "going" : "saved";
+    }
+
+    /** The profile, one line each part. The student typed some of it, so it is cut and kept on its line. */
+    private static String studentLines(PlannerRetrievalService.Student student, Map<String, String> interests) {
+        PlannerCandidateRepository.Studies studies = student.studies();
+        List<String> lines = new ArrayList<>();
+        lines.add("Interests: " + (student.interests().isEmpty()
+                ? "none given" : String.join(", ", labelsOf(student.interests(), interests))));
+        lines.add("Faculty: " + (present(studies.faculty()) ? truncate(oneLine(studies.faculty())) : "not given"));
+        lines.add("Studies: " + (studies.subjects().isEmpty()
+                ? "not given" : truncate(oneLine(String.join(", ", studies.subjects())))));
+        if (present(studies.degree())) lines.add("Degree: " + truncate(oneLine(studies.degree())));
+        return String.join("\n", lines);
     }
 
     static String clubLine(ClubDTO club, Map<String, String> interests, Map<String, String> categories) {
@@ -202,7 +255,7 @@ public class PlannerPromptBuilder {
     }
 
     /** Line breaks would let candidate text pass for a new line of the prompt. */
-    private static String oneLine(String value) {
+    static String oneLine(String value) {
         return value == null ? "" : value.replaceAll("\\s+", " ").strip();
     }
 

@@ -33,11 +33,16 @@ public final class PlannerRanker {
     static final double RUNNING_NOW = 0.30;
     /** The most a soonest-starting event gets for being soon, falling to zero down the list. */
     static final double SOONEST = 0.05;
+    /** A club about the topic the prompt names: above anything search alone can give. */
+    static final double TOPIC = 1.0;
     /** A club that runs one of the kept events. */
     static final double ORGANIZER = 0.10;
 
     private static final Pattern ASKS_ABOUT_NOW =
             Pattern.compile("\\b(now|right now|tonight|currently|at the moment)\\b", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern ASKS_FOR_LAST =
+            Pattern.compile("\\b(last|latest|final|furthest) event\\b", Pattern.CASE_INSENSITIVE);
 
     private PlannerRanker() {}
 
@@ -57,6 +62,11 @@ public final class PlannerRanker {
 
     public static boolean asksAboutNow(String prompt) {
         return prompt != null && ASKS_ABOUT_NOW.matcher(prompt).find();
+    }
+
+    /** The end of the calendar, not its start. */
+    public static boolean asksForLast(String prompt) {
+        return prompt != null && ASKS_FOR_LAST.matcher(prompt).find();
     }
 
     /** The best {@code limit} events, best first; ties go to the earlier start. */
@@ -88,17 +98,28 @@ public final class PlannerRanker {
                 .toList();
     }
 
+    /** By start, for a prompt that asks for every event: the first ones, or from the last back. */
+    public static List<EventFacts> byStart(Collection<EventFacts> events, boolean lastFirst, int limit) {
+        Comparator<EventFacts> byStart = Comparator.comparing(EventFacts::start).thenComparingLong(EventFacts::id);
+        return events.stream()
+                .sorted(lastFirst ? byStart.reversed() : byStart)
+                .limit(limit)
+                .toList();
+    }
+
     /**
      * The best {@code limit} clubs, best first; ties go to the slug.
      *
+     * @param topical    the clubs about the topic the prompt names
      * @param organizers the organizers of the kept events, best event first
      */
     public static List<ClubFacts> rankClubs(Collection<ClubFacts> clubs, Map<String, Double> searchScores,
-                                            Set<String> context, List<String> organizers,
+                                            Set<String> topical, Set<String> context, List<String> organizers,
                                             Set<String> followedClubs, Set<String> interests, int limit) {
         Map<String, Double> scores = new HashMap<>();
         for (ClubFacts club : clubs) {
             double score = searchScores.getOrDefault(club.id(), 0.0);
+            if (topical.contains(club.id())) score += TOPIC;
             if (context.contains(club.id())) score += CONTEXT;
             if (organizers.contains(club.id())) score += ORGANIZER;
             if (followedClubs.contains(club.id())) score += FOLLOWED;

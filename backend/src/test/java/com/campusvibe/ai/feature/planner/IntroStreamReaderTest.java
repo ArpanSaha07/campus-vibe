@@ -71,7 +71,7 @@ class IntroStreamReaderTest {
     void anAnswerThatDoesNotStartWithTheIntroStreamsNothing() {
         IntroStreamReader reader = new IntroStreamReader();
 
-        List<String> out = feedAll(reader, "{\"kind\":\"none\",", "\"intro\":\"Nothing fits.\",\"picks\":[]}");
+        List<String> out = feedAll(reader, "{\"picks\":[],", "\"intro\":\"Nothing fits.\",\"kind\":\"none\"}");
 
         assertThat(out).isEmpty();
         assertThat(reader.emitted()).isEmpty();
@@ -84,5 +84,12 @@ class IntroStreamReaderTest {
         assertThat(reader.feed("  {")).isEmpty();
         assertThat(reader.feed(" \"intro\" :")).isEmpty();
         assertThat(reader.feed(" \"Hi")).isEqualTo("Hi");
+    }
+
+    @Test
+    void streamsTheIntroAfterTheKind() {
+        IntroStreamReader reader = new IntroStreamReader();
+        assertThat(String.join("", feedAll(reader, "{\"ki", "nd\":\"no", "ne\",", "\"intro\":\"Nothing ", "fits.\",\"picks\":[]}")))
+                .isEqualTo("Nothing fits.");
     }
 }

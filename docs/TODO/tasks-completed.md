@@ -434,6 +434,16 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### Planner answers — 2026-12-31
+
+108 questions students might ask, written before the fix, then used to test it: 31 of
+the 96 a test can check had what they needed, now all do
+([spec](../specs/2026-12-31-planner-answers.md)). Closes
+[BUG-080](../bugs/fixed_bugs.md#bug-080) and [BUG-081](../bugs/fixed_bugs.md#bug-081).
+Widens the phrases queued on 2026-11-26. The whole list went to the real model in several
+runs of `scripts/planner-answers.mjs`, with every answer read. That found
+[BUG-082](../bugs/fixed_bugs.md#bug-082) and [BUG-083](../bugs/fixed_bugs.md#bug-083).
+
 ### Drafts and repeating events — 2026-12-31
 
 A club saves an event half finished and publishes it later, and enters a weekly

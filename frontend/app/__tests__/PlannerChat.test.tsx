@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import PlannerChat from "@/app/components/planner/PlannerChat";
-import { PlannerProvider } from "@/app/components/planner/PlannerProvider";
+import { plannerErrorMessage, PlannerProvider } from "@/app/components/planner/PlannerProvider";
 import { ApiError } from "@/app/lib/api";
 import { toEventInstance } from "@/app/lib/adapters";
 import { PLANNER_PROMPT_KEY } from "@/app/lib/planner";
@@ -136,6 +136,11 @@ describe("PlannerChat", () => {
     expect(screen.getByText("Plan my weekend")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "AI Hack Night" })).toHaveAttribute("href", "/events/event-abc123");
     expect(api.getConversation).not.toHaveBeenCalled();
+  });
+
+  it("says why a reply failed instead of only that it did", () => {
+    expect(plannerErrorMessage(new ApiError(403, ""))).toMatch(/signed out/);
+    expect(plannerErrorMessage(new TypeError("network error"))).toMatch(/couldn't be reached/);
   });
 
   it("marks the reply failed with a reason when the daily limit refuses it", async () => {

@@ -26,7 +26,14 @@ public final class PlannerLimits {
 
     /** Candidates offered to the model per message. */
     public static final int MAX_CANDIDATE_EVENTS = 15;
-    public static final int MAX_CANDIDATE_CLUBS = 6;
+    public static final int MAX_CANDIDATE_CLUBS = 12;
+
+    /** The student's own events told to the model: still to come, and already over. */
+    public static final int MAX_OWN_EVENTS = 30;
+    public static final int MAX_PAST_EVENTS = 10;
+
+    /** Followed clubs named to the model. */
+    public static final int MAX_FOLLOWED_CLUBS = 40;
 
     /** Picks kept in one answer: one card row. */
     public static final int MAX_PICKS = 6;
@@ -40,8 +47,12 @@ public final class PlannerLimits {
     /** Ids one tool call may act on; the same bound as one card row. */
     public static final int MAX_IDS_PER_TOOL_CALL = 6;
 
-    /** How far ahead retrieval looks. Running events are always in. */
-    public static final Duration WINDOW = Duration.ofDays(30);
+    /**
+     * How far ahead retrieval looks. A year, because clubs announce galas and
+     * hackathons months ahead and a student asking for every event means those
+     * too (BUG-080). It was 30 days. Running events are always in.
+     */
+    public static final Duration WINDOW = Duration.ofDays(365);
 
     /** A chat's title is its first message cut to this many characters. */
     public static final int TITLE_LENGTH = 60;

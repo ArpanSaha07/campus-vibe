@@ -91,8 +91,9 @@ class PlannerAnswersTest {
     void anEmptyIntroIsReplacedWithAFixedLine() {
         PlannerAnswers.ModelAnswer blank = new PlannerAnswers.ModelAnswer("  ", "none", List.of());
 
-        assertThat(PlannerAnswers.intro(blank, List.of())).isEqualTo(PlannerAnswers.EMPTY_INTRO_WITHOUT_PICKS);
-        assertThat(PlannerAnswers.intro(blank, List.of(new PlannerPickDTO("event", "1", "fits."))))
+        assertThat(PlannerAnswers.intro(blank, List.of(), false, false)).isEqualTo(PlannerAnswers.EMPTY_INTRO_WITHOUT_PICKS);
+        assertThat(PlannerAnswers.intro(blank, List.of(), true, false)).isEqualTo(PlannerAnswers.EMPTY_INTRO_WITH_ACTIONS);
+        assertThat(PlannerAnswers.intro(blank, List.of(new PlannerPickDTO("event", "1", "fits.")), false, false))
                 .isEqualTo(PlannerAnswers.EMPTY_INTRO_WITH_PICKS);
     }
 
@@ -117,8 +118,30 @@ class PlannerAnswersTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> properties = (Map<String, Object>) schema.get("properties");
 
-        assertThat(properties.keySet()).containsExactly("intro", "kind", "picks");
+        assertThat(properties.keySet()).containsExactly("kind", "intro", "picks");
         assertThat(schema.get("additionalProperties")).isEqualTo(false);
-        assertThat(schema.get("required")).isEqualTo(List.of("intro", "kind", "picks"));
+        assertThat(schema.get("required")).isEqualTo(List.of("kind", "intro", "picks"));
+    }
+
+    @Test
+    void anIntroThatLeadsIntoPicksWithNoneIsCorrected() {
+        PlannerAnswers.ModelAnswer more = new PlannerAnswers.ModelAnswer("Here are more tech events.", "event", List.of());
+        PlannerAnswers.ModelAnswer how = new PlannerAnswers.ModelAnswer("Here's how to start a club.", "none", List.of());
+
+        assertThat(PlannerAnswers.intro(more, List.of(), false, false)).isEqualTo(PlannerAnswers.EMPTY_INTRO_WITHOUT_PICKS);
+        assertThat(PlannerAnswers.intro(more, List.of(), false, true))
+                .isEqualTo("Here are more tech events. I couldn't find any that fit, though.");
+        assertThat(PlannerAnswers.intro(more, List.of(new PlannerPickDTO("event", "1", "fits.")), false, true))
+                .isEqualTo("Here are more tech events.");
+        assertThat(PlannerAnswers.intro(how, List.of(), false, true)).isEqualTo("Here's how to start a club.");
+    }
+
+    @Test
+    void onlyAnIntroThatMayLeadIntoPicksIsHeld() {
+        assertThat(PlannerAnswers.mayLeadIntoPicks("")).isTrue();
+        assertThat(PlannerAnswers.mayLeadIntoPicks("Here a")).isTrue();
+        assertThat(PlannerAnswers.mayLeadIntoPicks("Here are more tech")).isTrue();
+        assertThat(PlannerAnswers.mayLeadIntoPicks("Here's how you")).isFalse();
+        assertThat(PlannerAnswers.mayLeadIntoPicks("Nothing")).isFalse();
     }
 }

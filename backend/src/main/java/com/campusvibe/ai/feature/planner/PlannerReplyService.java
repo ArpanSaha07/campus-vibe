@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -166,32 +167,38 @@ public class PlannerReplyService {
             Instant now = Instant.now();
             List<PlannerMessageRepository.Row> history =
                     messageRepository.findRecent(conversationId, PlannerLimits.HISTORY_MESSAGES);
-            String previousPrompt = history.stream()
-                    .filter(row -> PlannerMessageRepository.USER.equals(row.role()))
-                    .reduce((first, second) -> second).map(PlannerMessageRepository.Row::content).orElse(null);
-            List<PlannerPickDTO> previousPicks = history.stream()
-                    .filter(row -> PlannerMessageRepository.ASSISTANT.equals(row.role()))
-                    .reduce((first, second) -> second).map(PlannerMessageRepository.Row::picks).orElse(List.of());
-
             PlannerRetrievalService.Candidates candidates =
-                    retrievalService.retrieve(userId, prompt, previousPrompt, previousPicks, now);
+                    retrievalService.retrieve(userId, prompt, history, now);
             Map<String, String> names = retrievalService.namesFor(
                     history.stream().flatMap(row -> row.picks().stream()).toList());
             LlmRequest request = promptBuilder.build(prompt, history, names, candidates, now);
 
+            List<LlmRequest.Tool> tools = PlannerTools.named(
+                    PlannerAsks.unclearBoth(prompt, PlannerRetrievalService.lastPicks(history).size()) ? Set.of()
+                            : PlannerAsks.tools(prompt, PlannerRetrievalService.earlierPrompts(history)));
             List<LlmRequest.Message> messages = new ArrayList<>(request.messages());
-            IntroStreamReader introReader;
             LlmClient.Turn turn;
+            // What the page has been sent of the intro. Only the last round sends any.
+            StringBuilder sent = new StringBuilder();
+            boolean nothingToOffer = candidates.events().isEmpty();
             for (int round = 0; ; round++) {
-                boolean toolsAllowed = round < PlannerLimits.MAX_TOOL_ROUNDS;
+                boolean toolsAllowed = !tools.isEmpty() && round < PlannerLimits.MAX_TOOL_ROUNDS;
                 IntroStreamReader reader = new IntroStreamReader();
-                introReader = reader;
                 turn = llmClient.streamTurn(
-                        request.withMessages(messages).withTools(PlannerTools.all(), toolsAllowed),
+                        request.withMessages(messages).withTools(tools, toolsAllowed),
                         fragment -> {
-                            String intro = reader.feed(fragment);
-                            if (!intro.isEmpty()) {
-                                sink.delta(intro);
+                            reader.feed(fragment);
+                            String intro = reader.emitted();
+                            // A round that may still call a tool can write an intro first,
+                            // and the next round writes another (BUG-083). With nothing to
+                            // offer, here are more may turn out to be untrue.
+                            if (toolsAllowed || nothingToOffer && PlannerAnswers.mayLeadIntoPicks(intro)) {
+                                return;
+                            }
+                            if (intro.length() > sent.length()) {
+                                String rest = intro.substring(sent.length());
+                                sent.append(rest);
+                                sink.delta(rest);
                             }
                         });
                 if (!turn.calledTools() || !toolsAllowed) {
@@ -208,7 +215,8 @@ public class PlannerReplyService {
 
             PlannerAnswers.ModelAnswer answer = PlannerAnswers.parse(turn.text(), objectMapper);
             List<PlannerPickDTO> picks = PlannerAnswers.keep(answer, candidates);
-            String intro = PlannerAnswers.intro(answer, picks);
+            String intro = PlannerAnswers.intro(answer, picks, !actions.isEmpty(),
+                    !sent.toString().isBlank());
             // Counts only, never ids or text. A steady stream of dropped picks
             // means the model is naming things it was not offered.
             log.info("planner.answer kind={} picked={} kept={} candidates={}/{} actions={} changed={}",
@@ -218,7 +226,7 @@ public class PlannerReplyService {
 
             // The page shows the deltas; make sure they add up to the stored
             // intro when the reader could not stream all of it.
-            String streamed = introReader.emitted().stripLeading();
+            String streamed = sent.toString().stripLeading();
             if (intro.startsWith(streamed) && intro.length() > streamed.length()) {
                 sink.delta(intro.substring(streamed.length()));
             }

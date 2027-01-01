@@ -11,7 +11,10 @@ import {
   sendPlannerMessage,
   type SseFrame,
 } from "@/app/lib/planner-api";
+import { renewAccess } from "@/app/lib/session";
 import type { ApiClub, ApiEvent, ApiPlannerReplyDone } from "@/app/types";
+
+jest.mock("@/app/lib/session", () => ({ renewAccess: jest.fn() }));
 
 const apiEvent = (id: number, title: string): ApiEvent => ({
   id,
@@ -152,6 +155,36 @@ describe("sendPlannerMessage", () => {
     const failure = sendPlannerMessage("c-1", "hi", { onDelta: () => {} });
     await expect(failure).rejects.toBeInstanceOf(PlannerReplyError);
     await expect(failure).rejects.toMatchObject({ code: "AI_TIMEOUT" });
+  });
+
+  describe("when the token is refused (BUG-081)", () => {
+    const send = () => sendPlannerMessage("c-1", "Clubs like these", { onDelta: jest.fn() });
+    const refused = () => new Response("", { status: 403 });
+    const answered = () => new Response(`event: done\ndata: ${JSON.stringify(done)}\n\n`, { status: 200 });
+
+    it("renews it and asks once more", async () => {
+      jest.mocked(renewAccess).mockResolvedValue(true);
+      global.fetch = jest.fn().mockResolvedValueOnce(refused()).mockResolvedValueOnce(answered());
+      await expect(send()).resolves.toMatchObject({ messageId: done.messageId });
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("gives up when there is no new token, or that one is refused too", async () => {
+      jest.mocked(renewAccess).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      global.fetch = jest.fn().mockImplementation(async () => refused());
+      await expect(send()).rejects.toMatchObject({ status: 403 });
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      await expect(send()).rejects.toMatchObject({ status: 403 });
+      expect(global.fetch).toHaveBeenCalledTimes(3);
+    });
+
+    it("does not ask twice after any other failure, which may have been counted", async () => {
+      jest.mocked(renewAccess).mockClear();
+      global.fetch = jest.fn().mockResolvedValue(new Response("", { status: 500 }));
+      await expect(send()).rejects.toMatchObject({ status: 500 });
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(renewAccess).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects when the stream ends without a done frame", async () => {
