@@ -92,7 +92,9 @@ Found by asking the real model the 107 questions. *Tell me about MAIS* followed 
 already said to act only when asked.
 
 `PlannerAsks.tools` reads which actions the words ask for, and only those tools are
-offered; a question that asks for none has no tools at all. Covered by `PlannerAsksTest`.
+offered; a question that asks for none has no tools at all. A second run showed one more:
+*follow both*, after six clubs, followed all six. `PlannerAsks.unclearBoth` now withholds the
+tools and has the reply ask which two. Covered by `PlannerAsksTest`.
 
 ### BUG-081
 **A planner message fails when the sign-in token is refused** - High - FIXED 2026-12-31

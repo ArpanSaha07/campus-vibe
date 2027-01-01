@@ -21,7 +21,7 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 2. **P0: finish cleaning up the Instagram import** (†), already on `main`: four review findings that lose or wrongly merge events or accept any https link, events on placeholder clubs, no review screen for held candidates, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
 3. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
    - the homepage redesign: six cards at phone and desktop width, *Personalised for you* signed in and out
-   - planner answers with the real model: the 12 questions marked `model` in `planner-questions.json`
+   - planner answers on `/planner`: asked of the real model by script only
    - the Instagram admin section, and the planner agent's manual checks on the live site ([spec](specs/2026-11-16-planner-agent.md))
 4. **Sign-in follow-ups** (P1): code-delivery alerting and asking McGill IT to allow the domain (Arpan); queued under *Security*.
 5. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
@@ -60,7 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
-| 2026-12-31 | The planner answers *all the events*, offers four or more clubs, and knows your profile and events; pending merge, real model untried ([spec](specs/2026-12-31-planner-answers.md)) |
+| 2026-12-31 | The planner answers *all the events*, offers four or more clubs, and knows your profile and events; pending merge, all 108 asked of the real model ([spec](specs/2026-12-31-planner-answers.md)) |
 | 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62); pending merge, backend first, no suggestions until the Google key is set ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
 | 2026-12-31 | Drafts and repeating events (V60, V61); pending merge, backend first ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
 | 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails; pending merge, backend first ([spec](specs/2026-12-31-club-event-management.md)) |

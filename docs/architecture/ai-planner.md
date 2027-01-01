@@ -1,10 +1,9 @@
 # AI planner — Implementation & Design Decisions
 
-**Status:** 2026-12-31, the answers unit ([spec](../specs/2026-12-31-planner-answers.md)): built and tested without the real model. Before it, 2026-11-26 · **the planner agent unit is committed as `927f5f5`**
+**Status:** 2026-12-31, the answers unit ([spec](../specs/2026-12-31-planner-answers.md)): tested, and its 108 questions asked of the real model with `scripts/planner-answers.mjs`. Before it, 2026-11-26 · **the planner agent unit is committed as `927f5f5`**
 (2026-11-17), with one behaviour-neutral refactor since (`8c41f59`). Tested
 only against `ScriptedLlmClient`: `verify.mjs --full` green, 8 new
-`PlannerAgentIT` cases. **Never run against the real model**, so whether it
-picks the right tool from a student's wording is unproven. Arpan reported the
+`PlannerAgentIT` cases. Arpan reported the
 backend carrying the agent deployed to Elastic Beanstalk on 2026-11-23
 (`STATUS.md`), not checked here; the planner itself was first seen working on
 the local stack on 2026-09-16.
@@ -263,6 +262,9 @@ real model followed, saved and RSVPed unasked
 ([BUG-082](../bugs/fixed_bugs.md#bug-082)). A short yes, or *and the boxing club too*,
 leans on the message before it. A request it does not recognise does nothing, and the
 model asks the student to say it plainly.
+
+*Follow both* after an answer that showed more than two gets no tools either, and the
+reply asks which two (`unclearBoth`): the real model followed all six.
 
 It also reads which of their own events a question means (going, saved, next, past); then
 only those are offered, and a fact line gives the complete answer. *Swap the first*, a
@@ -643,7 +645,7 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
 
 ## Known deviations, gaps and blockers
 
-- **The agent is deployed but has never been checked against the real model.**
+- **The deployed agent has never been checked on the live site.**
   Arpan reported the backend deployed on 2026-11-23, replacing
   `campusvibe-backend-20261001-035703-63d657f`, with V37 applied on start
   (`STATUS.md`); the live manual checks are not run and the Vercel build
@@ -672,8 +674,8 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
   a label or a synonym (*LLMs*, *startups*) is missed and the prompt falls back
   to search; a date phrase not in the list (*Friday*, *this week*, *in two
   days*) narrows nothing.
-- **Not seen with the real model or on `/planner`** since the retrieval change;
-  the evaluation set asserts candidates only.
+- **The real model's wording varies from run to run.** The script's answers were read by
+  a person once per change; nothing asserts them.
 - **Retrieval costs about a dozen queries per message**, plus the element
   collections `EventMapper` loads per candidate event and three uncached
   taxonomy `findAll()` calls in the prompt builder.
@@ -690,8 +692,7 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
 ## Possible improvements
 
 1. **Run the browser checks above against production**, including
-   the agent spec's manual checks — the only way to see the proxy behaviour and
-   whether the real model chooses the right tool.
+   the agent spec's manual checks — the only way to see the proxy behaviour.
 2. **Fix BUG-065** — either fix shape in the bug.
 3. **Grow the evaluation set** to assert order, and the model's picks against
    the real key, before touching the ranker weights.

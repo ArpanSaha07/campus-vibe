@@ -5,7 +5,7 @@
  * backend/target/planner-answers.txt.
  *
  *   node scripts/planner-answers.mjs              # all 108, a few minutes
- *   node scripts/planner-answers.mjs "my events"  # only those with this text
+ *   node scripts/planner-answers.mjs "my events"  # only those with this text; separate several with ;
  *
  * The key comes from Infisical dev /backend, in memory, as dev.mjs reads it, or
  * from OPENAI_API_KEY when PLANNER_KEY_FROM_ENV=true. The database is a throwaway container:

@@ -101,14 +101,15 @@ class PlannerRealAnswersIT extends PlannerCampus {
         setNow();
         llm.passTo(openAi);
 
-        String only = System.getenv().getOrDefault("PLANNER_ONLY", "").toLowerCase();
+        List<String> only = List.of(System.getenv().getOrDefault("PLANNER_ONLY", "").toLowerCase().split(";"));
         List<String> report = new ArrayList<>();
         List<String> unanswered = new ArrayList<>();
         int number = 0;
         for (JsonNode question : objectMapper.readTree(new ClassPathResource("planner-questions.json").getInputStream())) {
             number++;
             String text = MOVED.getOrDefault(question.path("ask").asString(), question.path("ask").asString());
-            if (!(question.path("group").asString() + " " + text).toLowerCase().contains(only)) continue;
+            String label = (question.path("group").asString() + " " + text).toLowerCase();
+            if (only.stream().noneMatch(label::contains)) continue;
             followsGoingAndSaved();
             jdbcTemplate.update("DELETE FROM planner_daily_usage WHERE user_id = ?", student.getId());
             report.add("");

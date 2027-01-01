@@ -333,7 +333,7 @@ public class PlannerRetrievalService {
         return List.of("The events about the topic they named are: " + offered.stream()
                 .sorted(Comparator.comparing(Event::getDateTime))
                 .map(event -> PlannerPromptBuilder.oneLine(event.getTitle())).collect(Collectors.joining("; "))
-                + ". Set kind to event, and pick every one that also fits the rest of what they asked, such as the price.");
+                + ". Set kind to event and pick all of them, those months away too, except any that miss a price, place or day they named.");
     }
 
     /** What else the words ask for that the model gets wrong when left to notice it. */
@@ -342,8 +342,9 @@ public class PlannerRetrievalService {
                                          boolean nothingToSwapIn) {
         List<String> facts = new ArrayList<>();
         if (acts && PlannerAsks.unclearBoth(prompt, lastPicks)) {
-            facts.add("The student says both, but your last answer showed " + lastPicks + ", so you have done nothing yet. "
-                    + "Ask which two they mean, and set kind to none.");
+            facts.add("You have done nothing yet, because your last answer showed " + lastPicks + " and the student said both. "
+                    + "Set kind to none, and write this intro, in their language: I suggested " + lastPicks
+                    + ", so which two do you mean? Tell me their names.");
         } else if (!acts) {
             facts.add("The student did not ask you to follow, RSVP, save or add anything to a calendar, and you have not. "
                     + "Never say that you did.");
@@ -357,7 +358,8 @@ public class PlannerRetrievalService {
             facts.add("The student wants " + swapped.stream()
                     .map(pick -> PlannerPromptBuilder.oneLine(names.getOrDefault(pick.kind() + ":" + pick.id(), "that one")))
                     .collect(Collectors.joining(", ")) + " replaced. Pick your other earlier recommendations again" + (nothingToSwapIn
-                            ? ". There is nothing else to put in its place: say so in the intro."
+                            ? ". Nothing else fits in its place, so write this intro, in their language: "
+                            + "There is nothing else to swap in, so here are the others."
                             : ", and one new one from the candidates in its place."));
         }
         if (PlannerAsks.whoIsGoing(prompt)) {
