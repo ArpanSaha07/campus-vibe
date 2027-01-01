@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -172,8 +173,9 @@ public class PlannerReplyService {
                     history.stream().flatMap(row -> row.picks().stream()).toList());
             LlmRequest request = promptBuilder.build(prompt, history, names, candidates, now);
 
-            List<LlmRequest.Tool> tools = PlannerTools.named(PlannerAsks.tools(prompt,
-                    PlannerRetrievalService.earlierPrompts(history)));
+            List<LlmRequest.Tool> tools = PlannerTools.named(
+                    PlannerAsks.unclearBoth(prompt, PlannerRetrievalService.lastPicks(history).size()) ? Set.of()
+                            : PlannerAsks.tools(prompt, PlannerRetrievalService.earlierPrompts(history)));
             List<LlmRequest.Message> messages = new ArrayList<>(request.messages());
             IntroStreamReader introReader;
             LlmClient.Turn turn;

@@ -101,4 +101,14 @@ class PlannerAsksTest {
         assertThat(PlannerAsks.swapped("replace the last one", 3)).hasValue(2);
         assertThat(PlannerAsks.swapped("swap the fourth", 3)).isEmpty();
     }
+
+    /** BUG-082: the model followed all six clubs it had shown. */
+    @Test
+    void bothIsUnclearAfterMoreThanTwo() {
+        assertThat(PlannerAsks.unclearBoth("follow both", 6)).isTrue();
+        assertThat(PlannerAsks.unclearBoth("Follow both of them please!", 3)).isTrue();
+        assertThat(PlannerAsks.unclearBoth("follow both", 2)).isFalse();
+        assertThat(PlannerAsks.unclearBoth("follow both McHacks and MAIS", 6)).isFalse();
+        assertThat(PlannerAsks.unclearBoth("follow them all", 6)).isFalse();
+    }
 }

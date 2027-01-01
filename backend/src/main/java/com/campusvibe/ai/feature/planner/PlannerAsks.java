@@ -90,6 +90,11 @@ final class PlannerAsks {
     private static final Pattern SWAP = Pattern.compile(
             "\\b(?:swap|replace|change|switch)\\b.*\\b(first|second|third|fourth|fifth|sixth|last)\\b");
 
+    /** Both of them, with nothing named after it: <em>follow both McHacks and GDG</em> is clear. */
+    private static final Pattern BOTH = Pattern.compile(
+            "\\bboth(?: (?:of|them|these|those|clubs|events|please|pls|too|thanks))* $");
+    private static final Pattern CLUBS = Pattern.compile("\\b(?:clubs?|society|societies|groups?|join)\\b");
+
     private PlannerAsks() {}
 
     /**
@@ -134,6 +139,18 @@ final class PlannerAsks {
         if (SAVED.matcher(text).find()) return Own.SAVED;
         if (GOING.matcher(text).find()) return Own.GOING;
         return ALL.matcher(text).find() && !SEARCHES.matcher(text).find() ? Own.ALL : Own.NONE;
+    }
+
+    /**
+     * An action on both, when the last answer showed more than two. The real
+     * model followed all six, so the reply asks which two and carries no tools (BUG-082).
+     */
+    static boolean unclearBoth(String prompt, int lastPicks) {
+        return lastPicks > 2 && BOTH.matcher(PlannerIntent.normalise(prompt)).find();
+    }
+
+    static boolean aboutClubs(String prompt) {
+        return CLUBS.matcher(PlannerIntent.normalise(prompt)).find();
     }
 
     static boolean whoIsGoing(String prompt) {

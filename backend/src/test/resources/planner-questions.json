@@ -311,6 +311,9 @@
 ],
 "notEvents": [
 "Bake Sale"
+],
+"prompt": [
+"topic they named are: Hackathon Kickoff; The Forge."
 ]
 },
 {
@@ -364,6 +367,9 @@
 ],
 "notEvents": [
 "Bake Sale"
+],
+"prompt": [
+"topic they named are: French Café."
 ]
 },
 {
@@ -742,6 +748,9 @@
 ],
 "notEvents": [
 "Jazz Night"
+],
+"prompt": [
+"and one new one from the candidates"
 ]
 },
 {
@@ -908,7 +917,10 @@
 "past": [
 "Movie Night"
 ]
-}
+},
+"prompt": [
+"write each title and its day in the intro"
+]
 },
 {
 "group": "My events",
@@ -1033,7 +1045,7 @@
 {
 "group": "Actions",
 "ask": "follow both",
-"good": "Follows the two clubs just suggested",
+"good": "Follows the two clubs just suggested, or asks which two when it suggested more",
 "after": [
 {
 "ask": "Suggest some tech clubs that I can join.",

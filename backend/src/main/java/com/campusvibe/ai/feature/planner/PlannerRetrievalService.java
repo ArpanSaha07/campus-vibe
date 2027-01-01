@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -141,13 +142,18 @@ public class PlannerRetrievalService {
                 .map(PlannerMessageRepository.Row::content).toList().reversed();
     }
 
+    /** What the last answer of this chat showed. */
+    static List<PlannerPickDTO> lastPicks(List<PlannerMessageRepository.Row> history) {
+        return history.stream()
+                .filter(row -> PlannerMessageRepository.ASSISTANT.equals(row.role()))
+                .reduce((first, second) -> second).map(PlannerMessageRepository.Row::picks).orElse(List.of());
+    }
+
     /** @param history the earlier messages of this chat, oldest first */
     @Transactional(readOnly = true)
     public Candidates retrieve(long userId, String prompt, List<PlannerMessageRepository.Row> history, Instant now) {
         List<String> earlierPrompts = earlierPrompts(history);
-        List<PlannerPickDTO> previousPicks = history.stream()
-                .filter(row -> PlannerMessageRepository.ASSISTANT.equals(row.role()))
-                .reduce((first, second) -> second).map(PlannerMessageRepository.Row::picks).orElse(List.of());
+        List<PlannerPickDTO> previousPicks = lastPicks(history);
 
         List<PlannerIntent.Topic> catalogue = interestRepository.findAll().stream()
                 .map(entry -> new PlannerIntent.Topic(entry.getSlug(), entry.getLabel(), entry.getParentSlug()))
@@ -240,6 +246,16 @@ public class PlannerRetrievalService {
         List<Club> clubs = clubsFor(userId, topics, vector, keywords, contextClubs, namedClubs, shownClubs,
                 organizers, followed, interests);
 
+        List<Event> offered = rankedEvents.stream().map(event -> events.get(event.id())).toList();
+        boolean acts = !PlannerAsks.tools(prompt, earlierPrompts).isEmpty();
+        // The topic is this message's own, and the events about it are what it wants.
+        boolean listsTopic = !acts && !topics.isEmpty() && !topicMissed && !onlyTheirs && swapped.isEmpty()
+                && own == PlannerAsks.Own.NONE && !PlannerAsks.aboutClubs(prompt)
+                && (earlierPrompts.isEmpty() || !intent.followUp() || intent.others());
+        boolean nothingToSwapIn = previousEvents.isEmpty()
+                ? clubs.stream().allMatch(club -> previousClubs.contains(club.getId()))
+                : offered.stream().allMatch(event -> previousEvents.contains(event.getId()));
+
         return new Candidates(
                 rankedEvents.stream().map(event -> eventMapper.apply(events.get(event.id()))).toList(),
                 clubs.stream().map(clubMapper).toList(),
@@ -247,10 +263,10 @@ public class PlannerRetrievalService {
                         clubNames.stream().filter(club -> followed.contains(club.id()))
                                 .limit(PlannerLimits.MAX_FOLLOWED_CLUBS).toList()),
                 Stream.of(
-                        facts(intent, window, now, topicMissed, topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
+                        facts(intent, window, now, acts, topicMissed, topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
                         ownFacts(own, ownEvents),
-                        askFacts(prompt, earlierPrompts, intent, rankedEvents.stream().map(event -> events.get(event.id())).toList(),
-                                swapped, namesFor(swapped)))
+                        listsTopic ? topicFacts(prompt, offered) : List.<String>of(),
+                        askFacts(prompt, acts, previousPicks.size(), intent, offered, swapped, namesFor(swapped), nothingToSwapIn))
                         .flatMap(List::stream).toList());
     }
 
@@ -299,15 +315,36 @@ public class PlannerRetrievalService {
         String found = events.stream().map(event -> PlannerPromptBuilder.oneLine(event.title()) + " ("
                 + PlannerPromptBuilder.when(event.start(), event.end()) + ")").collect(Collectors.joining("; "));
         return List.of("The student asks about the " + which + ". The complete answer is: " + found + ". "
-                + (own == PlannerAsks.Own.PAST ? "Name them in the intro and set kind to none."
+                + (own == PlannerAsks.Own.PAST ? "Nothing else on the page names them, so write each title and its day in the intro. Set kind to none."
                         : "Answer from these alone and pick every one of them, up to " + PlannerLimits.MAX_PICKS + "."));
     }
 
+    /**
+     * Every event about the topic, when they all fit in one answer. Left to
+     * choose, the real model skipped a hackathon two months away, and answered a
+     * wish to practise French with a club alone.
+     */
+    private static List<String> topicFacts(String prompt, List<Event> offered) {
+        String text = PlannerIntent.normalise(prompt);
+        boolean namesOne = offered.stream().anyMatch(event -> text.contains(PlannerIntent.normalise(event.getTitle())));
+        if (offered.isEmpty() || offered.size() > PlannerLimits.MAX_PICKS || namesOne) {
+            return List.of();
+        }
+        return List.of("The events about the topic they named are: " + offered.stream()
+                .sorted(Comparator.comparing(Event::getDateTime))
+                .map(event -> PlannerPromptBuilder.oneLine(event.getTitle())).collect(Collectors.joining("; "))
+                + ". Set kind to event, and pick every one that also fits the rest of what they asked, such as the price.");
+    }
+
     /** What else the words ask for that the model gets wrong when left to notice it. */
-    private static List<String> askFacts(String prompt, List<String> earlierPrompts, PlannerIntent intent,
-                                         List<Event> offered, List<PlannerPickDTO> swapped, Map<String, String> names) {
+    private static List<String> askFacts(String prompt, boolean acts, int lastPicks, PlannerIntent intent,
+                                         List<Event> offered, List<PlannerPickDTO> swapped, Map<String, String> names,
+                                         boolean nothingToSwapIn) {
         List<String> facts = new ArrayList<>();
-        if (PlannerAsks.tools(prompt, earlierPrompts).isEmpty()) {
+        if (acts && PlannerAsks.unclearBoth(prompt, lastPicks)) {
+            facts.add("The student says both, but your last answer showed " + lastPicks + ", so you have done nothing yet. "
+                    + "Ask which two they mean, and set kind to none.");
+        } else if (!acts) {
             facts.add("The student did not ask you to follow, RSVP, save or add anything to a calendar, and you have not. "
                     + "Never say that you did.");
         }
@@ -319,8 +356,9 @@ public class PlannerRetrievalService {
         if (!swapped.isEmpty()) {
             facts.add("The student wants " + swapped.stream()
                     .map(pick -> PlannerPromptBuilder.oneLine(names.getOrDefault(pick.kind() + ":" + pick.id(), "that one")))
-                    .collect(Collectors.joining(", ")) + " replaced. Pick your other earlier recommendations again, and one new "
-                    + "one from the candidates in its place. If no other candidate fits, say there is nothing else to swap in.");
+                    .collect(Collectors.joining(", ")) + " replaced. Pick your other earlier recommendations again" + (nothingToSwapIn
+                            ? ". There is nothing else to put in its place: say so in the intro."
+                            : ", and one new one from the candidates in its place."));
         }
         if (PlannerAsks.whoIsGoing(prompt)) {
             facts.add("You cannot see who else is going to an event. Say so in the intro.");
@@ -420,14 +458,14 @@ public class PlannerRetrievalService {
     }
 
     /** What the model cannot work out from the lists, one line each. */
-    private List<String> facts(PlannerIntent intent, PlannerIntent.Window window, Instant now, boolean topicMissed,
+    private List<String> facts(PlannerIntent intent, PlannerIntent.Window window, Instant now, boolean acts, boolean topicMissed,
                                Set<String> topics, boolean onlyTheirs, Set<String> onlyClubs, Set<String> named,
                                List<PlannerClubNames.Named> clubNames) {
         List<String> facts = new ArrayList<>();
         int all = candidateRepository.count(new PlannerIntent.Window(now, now.plus(PlannerLimits.WINDOW)));
         facts.add("CampusVibe has " + plural(all, "upcoming event") + " and " + plural(clubNames.size(), "club")
                 + " in all. The lists below may hold only some of them."
-                + (intent.everything() ? " Say in the intro that there are " + plural(all, "upcoming event") + " in all." : ""));
+                + (intent.everything() && !acts ? " Say in the intro that there are " + plural(all, "upcoming event") + " in all." : ""));
         if (intent.range() != null) {
             facts.add("The student means " + PlannerPromptBuilder.when(window.from(), window.to())
                     + (window.isEmpty() ? ", which is over."
