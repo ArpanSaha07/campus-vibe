@@ -4,7 +4,7 @@ import com.campusvibe.clubadmin.AuditEntityType;
 import com.campusvibe.clubadmin.ClubAuditAction;
 import com.campusvibe.clubadmin.ClubAuditService;
 import com.campusvibe.exception.ResourceNotFoundException;
-import com.campusvibe.instagram.InstagramPublishService;
+import com.campusvibe.instagram.InstagramClubMatcher;
 import com.campusvibe.s3.MediaKeys;
 import com.campusvibe.user.User;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -143,6 +143,6 @@ public class ClubDeletionService {
                           AND position('instagram.com/' || s.handle || '"' IN lower(c.social_links)) > 0
                     ) THEN NULL ELSE now() END
                 WHERE s.club_id = ? OR (s.club_id IS NULL AND s.handle = ?)
-                """, clubId, clubId, InstagramPublishService.instagramHandleOf(socialLinks));
+                """, clubId, clubId, InstagramClubMatcher.instagramHandleOf(socialLinks));
     }
 }

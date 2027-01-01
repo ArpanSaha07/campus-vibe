@@ -83,7 +83,7 @@ class ClaudeStoryEventExtractorTest {
                         Map.entry("title", "Natural Dye Workshop"),
                         Map.entry("summary", "Dye fabric with plants at SSMU."),
                         Map.entry("description", "A second natural dye workshop with MOC."),
-                        Map.entry("highlights", List.of("Materials provided")),
+                        Map.entry("goodToKnow", List.of(Map.of("title", "Bring", "text", "Nothing, materials are provided"))),
                         Map.entry("audience", "All welcome"),
                         Map.entry("collaborators", List.of("@mcgilloutdoorsclub")),
                         Map.entry("startDate", "2026-10-28"),
@@ -113,7 +113,8 @@ class ClaudeStoryEventExtractorTest {
         var e = x.events().get(0);
         assertThat(e.title()).isEqualTo("Natural Dye Workshop");
         assertThat(e.summary()).isEqualTo("Dye fabric with plants at SSMU.");
-        assertThat(e.highlights()).containsExactly("Materials provided");
+        assertThat(e.goodToKnow()).containsExactly(
+                new StoryExtraction.Note("Bring", "Nothing, materials are provided"));
         assertThat(e.startTime()).isEqualTo("19:30");
 
         String sent = requestBody.get();

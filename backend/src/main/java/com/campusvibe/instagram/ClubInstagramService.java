@@ -77,7 +77,7 @@ public class ClubInstagramService {
     @Transactional(readOnly = true)
     public ClubInstagramDTO get(String clubId) {
         Club club = findClub(clubId);
-        String handle = InstagramPublishService.instagramHandleOf(club.getSocialLinks());
+        String handle = InstagramClubMatcher.instagramHandleOf(club.getSocialLinks());
         return toDto(handle, connectedSource(clubId, handle).orElse(null));
     }
 
@@ -135,7 +135,7 @@ public class ClubInstagramService {
      */
     public ClubInstagramDTO importNow(String clubId) {
         Club club = findClub(clubId);
-        String handle = InstagramPublishService.instagramHandleOf(club.getSocialLinks());
+        String handle = InstagramClubMatcher.instagramHandleOf(club.getSocialLinks());
         InstagramSource source = connectedSource(clubId, handle).orElseThrow(() ->
                 new RequestValidationException("Save your club's Instagram account before importing."));
         if (!importService.isConfigured()) {
@@ -206,7 +206,7 @@ public class ClubInstagramService {
     private ClubInstagramDTO toDto(String handle, InstagramSource source) {
         if (source == null) {
             return new ClubInstagramDTO(handle, false, importService.isConfigured(), false,
-                    null, null, 0, null, null);
+                    null, null, 0, null, null, null);
         }
         InstagramImportRun last = importService.lastSourceRun(source.getId()).orElse(null);
         boolean running = importService.isSourceRunning(source.getId());
@@ -219,7 +219,8 @@ public class ClubInstagramService {
                 nextAllowed(source),
                 source.getEventsFound(),
                 last == null ? null : last.getStatus().name(),
-                last == null || running ? null : last.getAutoPublished());
+                last == null || running ? null : last.getAutoPublished(),
+                last == null || running ? null : last.getDrafted());
     }
 
     /** Whether scheduled runs check this account: opted in, or inside the admin's N and not opted out. */

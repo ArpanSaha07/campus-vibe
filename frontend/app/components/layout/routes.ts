@@ -2,6 +2,7 @@
 const isFormPage = (pathname: string) =>
   pathname === "/create-club" ||
   pathname === "/create-event" ||
+  /^\/admin\/drafts\/[^/]+$/.test(pathname) ||
   /^\/manage\/[^/]+\/events\/(drafts\/)?[^/]+\/edit$/.test(pathname);
 
 /**

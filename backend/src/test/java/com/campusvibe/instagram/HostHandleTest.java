@@ -66,11 +66,4 @@ class HostHandleTest {
                 "witmcgill", List.of(), "UAEM", null))
                 .isNull();
     }
-
-    @Test
-    void theHostsClubIsNamedWithoutItsHandle() {
-        assertThat(InstagramPublishService.hostNameFrom("The Factory (@thefactory_mcgill)")).isEqualTo("The Factory");
-        assertThat(InstagramPublishService.hostNameFrom("@clemcgill")).isNull();
-        assertThat(InstagramPublishService.hostNameFrom(null)).isNull();
-    }
 }

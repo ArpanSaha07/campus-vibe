@@ -164,7 +164,10 @@ public class ClaudeStoryEventExtractor implements StoryEventExtractor {
                 shared card), or a story that credits '@otherclub' as host, is a repost: set \
                 repost to true, name the host in hostedBy, and copy the host's handle into \
                 hostHandle exactly as written. Mentioned accounts listed below are often the \
-                host. A collaboration the posting account co-hosts is not a repost.
+                host. A collaboration the posting account co-hosts is not a repost: list the \
+                other hosts in collaborators, with their @handles when shown.
+                - Pick the topics and formats a student would look for this event under, one to \
+                three of each, only from the lists below and only when they clearly fit.
                 - Recaps, thank-yous and photo dumps of finished events are PAST_EVENT with no events.
                 - An event is something students can show up to at a stated date: workshops, \
                 socials, parties, talks, panels, games and sports matches, performances, \

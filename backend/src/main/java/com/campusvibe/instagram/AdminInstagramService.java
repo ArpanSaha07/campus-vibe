@@ -80,6 +80,7 @@ public class AdminInstagramService {
                 r.getPostsFetched(),
                 r.getCandidatesCreated(),
                 r.getAutoPublished(),
+                r.getDrafted(),
                 r.getFailures(),
                 r.getSourceId() == null ? null : handleOf.apply(r.getSourceId()),
                 r.getError());

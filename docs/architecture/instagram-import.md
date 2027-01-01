@@ -1,6 +1,6 @@
 # Instagram auto-import
 
-**Code as of:** `0e06fea` - event creation and card links reviewed 2026-12-30; the remaining import pipeline retains its prior e81df9e review scope.
+**Code as of:** `e22d879` plus matching to existing clubs and drafts, 2026-12-31: every section up to *Who decides what is checked* re-read.
 
 How events get from McGill club Instagram accounts onto CampusVibe without anyone
 typing them in. Spec: [2026-11-25-instagram-auto-import](../specs/2026-11-25-instagram-auto-import.md)
@@ -18,8 +18,10 @@ accounts (instagram_sources: the first N by priority, plus club opt-ins)
   -> ClaudeStoryEventExtractor   image + carousel slides or video frames + caption
                                  -> StoryExtraction (structured output)
   -> instagram_event_candidates  one row per event Claude found
+  -> InstagramClubMatcher        one existing club, or why it is not certain
   -> CandidateRules.publishBlockers + duplicate checks
-  -> InstagramPublishService     EventService.create, banner, club, source link
+  -> InstagramPublishService     publish: EventService.create, banner, source link
+                                 draft: event_drafts, poster, what to check
 ```
 
 `InstagramImportService` runs it. `InstagramImportScheduler` triggers it at 9:00 and
@@ -38,19 +40,43 @@ Claude, and only Claude. The system prompt in `ClaudeStoryEventExtractor` lists
 what counts (something students can show up to at a stated date) and what does
 not (membership or merch sales, recruitment, spotlights, recaps, menus). The
 schema in `StoryExtraction` asks for the title as it should be printed, a
-card-length summary, a detailed description, highlight bullets, the audience,
+card-length summary, a detailed description, up to four Good to know facts, the audience,
 collaborators, local Montreal date and time strings, venue, price, capacity,
 registration link, tags from the live taxonomy, and a confidence.
 
 The backend turns local times into instants itself (`CandidateRules.resolveTimes`)
-so the model never does time-zone arithmetic. A date with no time publishes as an
-all-day event and says so; a missing end time becomes start plus two hours and
-says so.
+so the model never does time-zone arithmetic. What the post does not say stays
+empty: price, type, interests, spots and facts never hold an event back. The one
+value filled in is a missing end, because an event must have one: the start plus
+two hours, and the description says it is an estimate.
 
-`CandidateRules.publishBlockers` holds back anything that is not an upcoming event
-or reminder, below `auto-publish.min-confidence` (0.7), already over, more than six
-months away (a misread year), unsure about its date, or possibly cancelled. Held
-candidates stay in the table, unpublished.
+## What goes up, and what waits for a person
+
+An event goes up by itself when the club is certain and
+`CandidateRules.publishBlockers` is empty. Otherwise it is a draft in
+`event_drafts` ([ADR-042](../decisions/ADR-042-the-import-drafts-what-it-is-not-sure-of.md)),
+with the poster, what was read, and a sentence for each thing to check:
+
+- no title, date, start time or place. A post that says the place is still to be
+  announced is not missing one: `cleanPlace` stores TBD and it goes up
+- a date, time, place or price that Claude was not sure it read correctly
+- maybe not an event, maybe cancelled, more than six months away (a misread year),
+  or below `auto-publish.min-confidence` (0.7)
+- publishing failed. Before, that event was lost
+
+A draft leaves out a guessed end, and keeps a day without a time in
+`EventDraftFields.startDay`.
+
+**Who sees it.** The club's team, among its drafts. A platform admin, under *Events
+to check* on the admin page, when no club was matched or nobody but a platform admin
+runs the club (`EventDraftRepository.findForPlatformAdmins`). The admin picks the club
+in the form (`PUT /api/v1/event-drafts/{id}/club`), which is refused for a draft a
+person started.
+
+**What becomes of it.** Publishing keeps the Instagram link. Deleting marks the
+candidate `REJECTED`, which still counts as a duplicate, so the next story does not
+bring it back. Each run first removes drafts nobody touched whose event is over, or
+that had no date for 30 days (`removeStaleDrafts`).
 
 Without `ANTHROPIC_API_KEY` a run stops before fetching anything (it would only
 spend fetcher credit) and records why in `instagram_import_runs.error`. A rules-based OCR fallback was tried and removed: it published things
@@ -67,19 +93,27 @@ resharing one poster. `markDuplicate` treats two as one when:
   Two games against the same team at 6 and 8 pm are two events;
 - one has a date but no time and the titles are similar on the same day, so a
   TONIGHT reminder matches the 8 pm show it is about;
-- they share a time slot (30 minutes) and a venue (`sameSlot`);
+- they share a time slot (30 minutes) and a venue (`sameSlot`), and either the club
+  or a word of the title;
+- they are one account's posts, one of them has no date, and the titles are near
+  identical;
 - they come from two reshares of one post and also agree on the time and roughly
   the name. A reshared post can list a whole week of events, so the shared post
   alone is never enough.
 
 One story or post yields at most 12 events, enough for a schedule.
 
+**Two clubs are compared more strictly** (`sameJointEvent`): the same time, a near
+identical name, and no places that disagree. Two that are both online, or both TBD,
+share no venue.
+
 These rules came from a preview run on 2026-11-25 (20 accounts, 105 stories and
 posts, 42 events published), which showed a reshared week calendar collapsing
-into one event and a six-game schedule losing its last game. A duplicate of a published event is
-not wasted: `InstagramPublishService.enrich` fills what the event lacked (venue,
-price, capacity, banner) and appends highlights it did not have. It never
-overwrites.
+into one event and a six-game schedule losing its last game. A duplicate of a
+published event is not wasted: `InstagramPublishService.enrich` fills what the event
+lacked (place, price, spots, banner, facts), from the same club's posts only. It never
+overwrites. A clear post about an event that waits as a draft takes its place, unless
+somebody has started on the draft (`publishInsteadOfDraft`).
 
 ## Clubs, links and images
 
@@ -89,42 +123,42 @@ Published events receive their stored slug through `EventService.create`
 share the same URL rule. Enrichment preserves that slug; see
 [ADR-037](../decisions/ADR-037-event-pages-use-stored-title-and-random-slugs.md).
 
-An event needs a club. `InstagramPublishService.clubFor` links the account to a
-club whose contact links already name it, else creates one named after the
-account and owned by the oldest platform admin (ADR-004: never ownerless).
+**The import never makes a club** (Arpan, 2026-12-31; until then it made one for
+every account). `InstagramClubMatcher` asks, in order:
 
-**A deleted club is not made again** ([ADR-036](../decisions/ADR-036-a-platform-admin-deletes-a-club-for-good.md)). Deleting it
-sets `instagram_sources.club_deleted_at` (V52): no run checks the account, and
-`clubFor` refuses it, reposts included. A club connecting the account from its
-dashboard clears it.
+1. Does the story show another account as the host? Then that account's club, and
+   no other.
+2. Is it shared from somebody the story does not name by handle? Not certain.
+3. Does a club use the posting account? That club.
+4. Does the story show exactly one club running it together with an account that has
+   no page, such as a faculty? That club.
 
-**A reposted event goes to its host's club, not the club that shared it**
-(Arpan, 2026-11-26). Clubs share each other's posters in their stories all the
-time; the 2026-11-26 local runs had 27 reposts among 68 candidates, every one
-filed under the sharing club. Claude returns the host's handle
-(`StoryExtraction.hostHandle`) as written on the reshared card, a mention sticker,
-the poster or the caption, and is given the story's mentions (stored since V43, so
-a retried story keeps them). `CandidateRules.verifiedHostHandle` accepts it only if
-the story itself shows it, as a mention or a whole token in the image text or
-caption, and never the posting account; otherwise the event stays with the poster.
-That check is what stops a guessed handle, or one planted in a caption, from moving
-an event to any club. A verified handle is kept on the candidate (`host_handle`,
-V44) and `publish` uses `hostClub`, which finds or creates the host's club the same
-way, adding the host to the end of the ranked list when it is new. The fetcher does
-not say who posted a reshared post (only its `media_code`), which is why the handle
-comes from what Claude reads. `InstagramHostBackfill` ran the same check once over
-candidates from before V44 and moved their published events (Arpan: move existing
-too); locally it moved 11 and created 10 host clubs.
+A club uses an account when `instagram_sources` links the two, or when its contact
+links name the handle; two clubs naming one handle is not certain. A club that is only
+mentioned is suggested in the draft, never chosen.
 
-**A description does not name the account it came from** (Arpan, 2026-12-29). Until
-then each ended with a line such as From @handle's Instagram story. The import no
-longer writes it (`InstagramPublishService.composeDescription`), and
-`InstagramCreditLineBackfill` takes it off events already published, at startup, then
-finds nothing to do. It is not a migration because descriptions are content, and
-because the search embedding must be rebuilt with the text.
+**A handle counts only when the story shows it** (`CandidateRules.verifiedHostHandle`):
+as a mention, or a whole token in the image text or caption. That is what stops a
+guessed handle, or one planted in a caption, from moving an event to any club. The
+fetcher does not say who posted a reshared post (only its `media_code`), so the handle
+comes from what Claude reads. On the 2026-11-26 local runs 27 of 68 candidates were
+reposts.
+
+**A deleted club stays deleted** ([ADR-036](../decisions/ADR-036-a-platform-admin-deletes-a-club-for-good.md)):
+`instagram_sources.club_deleted_at` (V52) keeps runs from checking its account. A club
+connecting the account from its dashboard clears it.
+
+`InstagramHostBackfill` moved events from before V44 to their hosts' clubs, once; it
+now leaves one whose host has no page where it is.
+
+**A description does not name the account it came from** (Arpan, 2026-12-29).
+`InstagramCreditLineBackfill` took the old line off events already published, at
+startup. It is not a migration because the search embedding must be rebuilt with
+the text.
 
 `events.source_url` (V39) is the permanent link: the post, or for a story the post
-it reshared or the account profile. A story also keeps its own link and expiry;
+it reshared or the account profile. Only instagram.com links are kept (`sourceOf`),
+whatever the fetcher answers. A story also keeps its own link and expiry;
 `Event.currentSourceUrl` returns the story while it is up. `EventDTO.sourceUrl`
 carries it. **The card opens the event page, like every other card**, and no page
 links to Instagram: Arpan had the View on Instagram button removed on 2026-12-29.
@@ -167,14 +201,15 @@ the same value the Edit Club page edits. Saving it on the Instagram page goes th
 `ClubService.update`, so `ClubSocialLinks.normalise` checks it, and links the
 `instagram_sources` row for that handle to the club, creating one at the end of the
 list if the handle is new. A handle already linked to another club is refused (409).
-That includes the placeholder clubs `clubFor` creates, which is the open owner
-question in the cleanup todo. **Saving never imports.**
+That includes the placeholder clubs made before 2026-12-31, which is the open
+owner question in the cleanup todo. **Saving never imports.**
 
 ## Import now
 
 `/admin` shows the runs as a table (`admin/ImportRuns.tsx`), and as a list on a
 phone. An imported event is in the club's activity as *added from Instagram*,
-with no person beside it.
+with no person beside it, and one from a draft as *created* by whoever published it. A run also
+counts the drafts it left (`drafted`, V63).
 
 Two buttons, deliberately different.
 

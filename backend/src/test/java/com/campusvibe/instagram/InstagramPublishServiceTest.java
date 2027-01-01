@@ -23,7 +23,7 @@ class InstagramPublishServiceTest {
         post.setPermalink("https://www.instagram.com/p/Dew6xwqAR_K/");
         Event e = new Event();
 
-        InstagramPublishService.applySourceLinks(e, source(), post);
+        InstagramPublishService.sourceOf(source(), post).applyTo(e);
 
         assertThat(e.currentSourceUrl()).isEqualTo("https://www.instagram.com/p/Dew6xwqAR_K/");
     }
@@ -37,9 +37,9 @@ class InstagramPublishServiceTest {
         Event expired = new Event();
 
         story.setExpiresAt(Instant.now().plusSeconds(3600));
-        InstagramPublishService.applySourceLinks(live, source(), story);
+        InstagramPublishService.sourceOf(source(), story).applyTo(live);
         story.setExpiresAt(Instant.now().minusSeconds(60));
-        InstagramPublishService.applySourceLinks(expired, source(), story);
+        InstagramPublishService.sourceOf(source(), story).applyTo(expired);
 
         assertThat(live.currentSourceUrl()).isEqualTo("https://www.instagram.com/stories/dsignlabmcgill/1/");
         assertThat(expired.currentSourceUrl()).isEqualTo("https://www.instagram.com/dsignlabmcgill/");
@@ -54,21 +54,41 @@ class InstagramPublishServiceTest {
         story.setExpiresAt(Instant.now().minusSeconds(60));
         Event e = new Event();
 
-        InstagramPublishService.applySourceLinks(e, source(), story);
+        InstagramPublishService.sourceOf(source(), story).applyTo(e);
 
         assertThat(e.currentSourceUrl()).isEqualTo("https://www.instagram.com/p/DfdvbFZt33X/");
     }
 
     @Test
-    void theDescriptionSaysWhenTheTimeIsUnknown() {
+    void aLinkThatIsNotInstagramsIsNeverKept() {
+        InstagramStory post = new InstagramStory();
+        post.setKind(InstagramStory.Kind.POST);
+        post.setPermalink("https://instagram.com.example.org/p/x/");
+
+        assertThat(InstagramPublishService.sourceOf(source(), post).url())
+                .isEqualTo("https://www.instagram.com/dsignlabmcgill/");
+    }
+
+    @Test
+    void aDraftKeepsTheDayAndLeavesOutWhatWasGuessed() {
         InstagramEventCandidate c = new InstagramEventCandidate();
-        c.setDescription("Make natural dyes with MOC.");
-        c.setStartTimeKnown(false);
+        c.setTitle("Jazz Night");
+        c.setDateTime(Instant.parse("2027-01-16T05:00:00Z"));
+        c.setEndTime(Instant.parse("2027-01-17T04:59:00Z"));
 
-        String text = InstagramPublishService.composeDescription(c);
+        var dayOnly = InstagramPublishService.draftFields(c);
+        assertThat(dayOnly.startDay()).hasToString("2027-01-16");
+        assertThat(dayOnly.dateTime()).isNull();
+        assertThat(dayOnly.endTime()).isNull();
+        assertThat(dayOnly.price()).isNull();
 
-        assertThat(text).startsWith("Make natural dyes with MOC.")
-                .endsWith("• Time not announced yet: check Instagram for updates");
+        c.setStartTimeKnown(true);
+        c.setEndTimeEstimated(true);
+        var timed = InstagramPublishService.draftFields(c);
+        assertThat(timed.startDay()).isNull();
+        assertThat(timed.dateTime()).isEqualTo(c.getDateTime());
+        assertThat(timed.endTime()).isNull();
+        assertThat(timed.description()).isNull();
     }
 
     @Test
@@ -77,11 +97,10 @@ class InstagramPublishServiceTest {
         c.setSummary("Dye your own tote with plants.");
         c.setDescription("Second natural dye workshop with the Outdoors Club.");
         c.setAudience("All McGill students");
-        c.setHighlights(new java.util.ArrayList<>(java.util.List.of("Materials provided", "Free")));
         c.setCollaborators(new java.util.ArrayList<>(java.util.List.of("@mcgilloutdoorsclub")));
         c.setStartTimeKnown(true);
 
-        String text = InstagramPublishService.composeDescription(c);
+        String text = InstagramPublishService.composeDescription(c, true);
 
         assertThat(text).isEqualTo("""
                 Dye your own tote with plants.
@@ -89,8 +108,6 @@ class InstagramPublishServiceTest {
                 Second natural dye workshop with the Outdoors Club.
 
                 • For: All McGill students
-                • Materials provided
-                • Free
                 • With @mcgilloutdoorsclub""");
     }
 
@@ -106,8 +123,9 @@ class InstagramPublishServiceTest {
 
     @Test
     void clubsAreMatchedByTheirInstagramLink() {
-        assertThat(InstagramPublishService.instagramHandleOf(
+        assertThat(InstagramClubMatcher.instagramHandleOf(
                 "{\"instagram\":\"https://instagram.com/DsignLabMcGill\",\"email\":\"\"}")).isEqualTo("dsignlabmcgill");
-        assertThat(InstagramPublishService.instagramHandleOf("{\"instagram\":\"\"}")).isNull();
+        assertThat(InstagramClubMatcher.instagramHandleOf("{\"instagram\": \"@CampusPhoto\"}")).isEqualTo("campusphoto");
+        assertThat(InstagramClubMatcher.instagramHandleOf("{\"instagram\":\"\"}")).isNull();
     }
 }

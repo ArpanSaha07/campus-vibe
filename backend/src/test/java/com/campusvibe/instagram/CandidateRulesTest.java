@@ -105,6 +105,7 @@ class CandidateRulesTest {
         c.setDateTime(Instant.parse("2026-11-27T22:30:00Z"));
         c.setStartTimeKnown(true);
         c.setEndTime(Instant.parse("2026-11-28T00:00:00Z"));
+        c.setLocation("Gerts");
         return c;
     }
 
@@ -114,11 +115,10 @@ class CandidateRulesTest {
     }
 
     @Test
-    void remindersAndRepostsAndDateOnlyEventsPublishToo() {
+    void remindersAndRepostsPublishToo() {
         InstagramEventCandidate c = confident();
         c.setClassification("EVENT_REMINDER");
         c.setRepost(true);
-        c.setStartTimeKnown(false);
 
         assertThat(CandidateRules.publishBlockers(c, true, 0.6, NOW)).isEmpty();
     }
@@ -132,8 +132,47 @@ class CandidateRulesTest {
 
         List<String> reasons = CandidateRules.publishBlockers(c, true, 0.6, NOW);
 
-        assertThat(reasons).hasSize(3);
-        assertThat(String.join(" ", reasons)).contains("40%", "PAST_EVENT", "date");
+        assertThat(reasons).containsExactly("This may not be an upcoming event", "The date may be wrong");
+
+        InstagramEventCandidate blurry = confident();
+        blurry.setConfidence(0.4);
+        assertThat(CandidateRules.publishBlockers(blurry, true, 0.6, NOW))
+                .containsExactly("The post was hard to read, so check every field");
+    }
+
+    @Test
+    void aMissingTimeOrPlaceWaitsForAPersonAndAPlaceToBeAnnouncedDoesNot() {
+        InstagramEventCandidate c = confident();
+        c.setStartTimeKnown(false);
+        c.setLocation(null);
+        assertThat(CandidateRules.publishBlockers(c, true, 0.6, NOW))
+                .containsExactly("The start time is missing", "The place is missing");
+
+        InstagramEventCandidate tbd = confident();
+        tbd.setLocation(CandidateRules.cleanPlace("Location: TBA"));
+        assertThat(tbd.getLocation()).isEqualTo("TBD");
+        assertThat(CandidateRules.publishBlockers(tbd, true, 0.6, NOW)).isEmpty();
+        assertThat(CandidateRules.cleanPlace("Tbar, 2nd floor")).isEqualTo("Tbar, 2nd floor");
+    }
+
+    @Test
+    void factsAreCutToWhatTheEventPageHolds() {
+        var notes = CandidateRules.cleanNotes(List.of(
+                new StoryExtraction.Note("Bring", "Your student card"),
+                new StoryExtraction.Note("bring", "Twice"),
+                new StoryExtraction.Note("Age", " "),
+                new StoryExtraction.Note("Food", "word ".repeat(40))));
+
+        assertThat(notes).extracting(StoryExtraction.Note::title).containsExactly("Bring", "Food");
+        assertThat(notes.getLast().text()).hasSizeLessThanOrEqualTo(120).endsWith("word…");
+    }
+
+    @Test
+    void twoClubsShareAnEventOnlyWhenNothingDisagrees() {
+        Instant t = Instant.parse("2026-11-26T23:00:00Z");
+        assertThat(CandidateRules.sameJointEvent("Winter Gala", t, "Shatner", "Winter Gala", t, null)).isTrue();
+        assertThat(CandidateRules.sameJointEvent("Trivia Night", t, "Gerts", "Trivia Night", t, "Trottier")).isFalse();
+        assertThat(CandidateRules.sameSlot(t, "Online", t, "Online")).isFalse();
     }
 
     @Test
@@ -141,7 +180,7 @@ class CandidateRulesTest {
         InstagramEventCandidate over = confident();
         over.setEndTime(NOW.minusSeconds(60));
 
-        assertThat(CandidateRules.publishBlockers(over, true, 0.6, NOW)).contains("Already over");
+        assertThat(CandidateRules.publishBlockers(over, true, 0.6, NOW)).contains("It may be over already");
     }
 
     @Test
@@ -159,13 +198,13 @@ class CandidateRulesTest {
         InstagramEventCandidate c = confident();
         c.setWarnings(new java.util.ArrayList<>(List.of("Event cancelled due to weather")));
 
-        assertThat(CandidateRules.publishBlockers(c, true, 0.6, NOW)).contains("May be cancelled");
+        assertThat(CandidateRules.publishBlockers(c, true, 0.6, NOW)).contains("It may be cancelled");
     }
 
     @Test
     void autoPublishOffMeansNothingPublishes() {
         assertThat(CandidateRules.publishBlockers(confident(), false, 0.6, NOW))
-                .contains("Auto-publish is turned off");
+                .contains("Publishing by itself is turned off");
     }
 
     @Test

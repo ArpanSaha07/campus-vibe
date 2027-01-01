@@ -18,7 +18,7 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 ## Now (in order)
 
 1. **Release the event URL change after PR review:** apply backend V54 before the frontend, and allow public caches to refresh. The old backend needs slug insert compatibility before rollback ([rollout](architecture/api-and-caching.md#event-url-slugs---adr-037)).
-2. **P0: finish cleaning up the Instagram import** (†), already on `main`: four review findings that lose or wrongly merge events or accept any https link, events on placeholder clubs, no review screen for held candidates, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
+2. **P0: finish cleaning up the Instagram import** (†), already on `main`: one review finding (overlapping runs publish an event twice), the placeholder clubs made before 2026-12-31, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
 3. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
    - the homepage redesign: six cards at phone and desktop width, *Personalised for you* signed in with and without interests, and signed out
    - planner retrieval: *suggest tech events happening today* offers the GDG workshop and no bake sale
@@ -29,7 +29,7 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 7. **What clubs need next** ([review](reviews/2026-09-10-club-and-event-management.md)): duplicating (CEM-20) and archiving (CEM-11) an event.
 8. **Smaller** (†): forged `X-Forwarded-For` through CloudFront (P2), first-deploy follow-ups, and whether the deploy role gets `ec2:DeleteLaunchTemplateVersions` (P3; [runbook](architecture/connecting-github-oidc.md) step 3).
 
-**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed, and so are ADR-038 and ADR-039; ADR-040 is Proposed too, and place suggestions need `GOOGLE_PLACES_API_KEY` in Infisical, locally and in production. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) is also still Proposed, though it is what runs.
+**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed, and so are ADR-038, ADR-039 and ADR-042; ADR-040 is Proposed too, and place suggestions need `GOOGLE_PLACES_API_KEY` in Infisical, locally and in production. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) is also still Proposed, though it is what runs.
 
 ## Open bugs that block
 
@@ -49,7 +49,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 - **Production:** Infisical → SSM → EB ARN refs; Infisical → Vercel. Redeploy after sync; map new EB keys ([ADR-034](decisions/ADR-034-local-secrets-through-native-infisical-cli.md)). Wrong Turnstile secret: email sign-in 503.
 - **Namecheap Mail Settings is on Custom MX**, so mailbox records are kept by hand ([list](architecture/connecting-ses.md)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
-- **The Instagram import needs a platform admin before its first run**, and never retries a failed publish ([checklist](TODO/todo-instagram-ingestion-cleanup.md)).
+- **The Instagram import makes no clubs.** An account with no club page fills *Events to check* on the admin page; a lower account count there limits it ([ADR-042](decisions/ADR-042-the-import-drafts-what-it-is-not-sure-of.md)).
 - **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-079.
 - **ADR-004 has had two in-place amendments, the ceiling.** The next change supersedes it.
 - **The body of `aws-deployment.md` is the old 2026-08-18 plan**; only its dated sections at the top are current.
@@ -60,6 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2026-12-31 | Instagram events go only to existing clubs, and wait as drafts when the club, time or place is unclear (V63); pending merge, backend first ([spec](specs/2026-12-31-instagram-review-drafts.md)) |
 | 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62); pending merge, backend first, no suggestions until the Google key is set ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
 | 2026-12-31 | Drafts and repeating events (V60, V61); pending merge, backend first ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
 | 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails; pending merge, backend first ([spec](specs/2026-12-31-club-event-management.md)) |
@@ -67,5 +68,3 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-30 | Readable, stable event URLs; V54 backfill, numeric 308 redirects and slug links including email; full local verification green, pending merge/deployment ([spec](specs/2026-12-30-event-url-slugs.md)) |
 | 2026-12-29 | Notification emails: reminders, new club events, weekly digest; **off until Arpan sets the properties** ([how](architecture/email-notifications.md#turning-it-on)) |
 | 2026-12-29 | Infisical local runtime injection and safe DB credential checks; both health URLs and Watch reloads verified on the feature branch ([spec](specs/2026-12-29-infisical-local-development.md)) |
-| 2026-12-28 | SES connected, and clearer sign-in messages for admins and for Junk folders ([runbook](architecture/connecting-ses.md)) |
-| 2026-12-28 | Passwordless sign-in and revocable cookie sessions, PR #111 ([spec](specs/2026-12-27-passwordless-sign-in.md)), deployed |

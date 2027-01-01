@@ -43,11 +43,13 @@
         "backend/src/main/resources/db/migrations/V42__create_instagram_import_settings.sql",
         "backend/src/main/resources/db/migrations/V43__add_instagram_story_mentions.sql",
         "backend/src/main/resources/db/migrations/V44__add_instagram_candidate_host_handle.sql",
+        "backend/src/main/resources/db/migrations/V63__send_unsure_instagram_events_to_drafts.sql",
         "backend/src/main/resources/instagram/",
         "frontend/app/components/event/EventPoster.tsx",
         "frontend/app/components/event/EventPhotoCard.tsx",
         "frontend/app/components/manage/ClubInstagramPanel.tsx",
         "frontend/app/components/admin/AdminInstagramImport.tsx",
+        "frontend/app/components/admin/AdminImportedDrafts.tsx",
         "frontend/app/lib/club-instagram.ts",
         "frontend/app/lib/admin-instagram.ts"
       ]

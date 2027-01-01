@@ -106,6 +106,7 @@ alone. A reversal of any one of them gets its own numbered ADR.
 | [ADR-038](ADR-038-event-drafts-live-in-their-own-table.md) | 2026-12-31 | 📝 Proposed 2026-12-31 — awaiting Arpan | Event drafts are rows in `event_drafts`, the form kept as JSON; publishing creates the event · rejected a status column on `events` | `V60`, `EventDraftService.java`; [spec](../specs/2026-12-31-drafts-and-repeating-events.md) |
 | [ADR-039](ADR-039-a-repeating-event-is-one-event-per-date.md) | 2026-12-31 | 📝 Proposed 2026-12-31 — awaiting Arpan | A repeating event is one event per date, tied by `series_id`, for up to a year · rejected one event with a rule | `V61`, `Repeat.java`; [spec](../specs/2026-12-31-drafts-and-repeating-events.md) |
 | [ADR-040](ADR-040-place-suggestions-through-our-backend.md) | 2026-12-31 | 📝 Proposed 2026-12-31 — awaiting Arpan | Place suggestions come from Google through our backend; the place id is stored, and Maps is linked only from an id or an address · rejected Google's browser script and a paid details call | `V62`, `PlaceSuggestionService.java`; [spec](../specs/2026-09-17-event-location-autocomplete.md) |
+| [ADR-042](ADR-042-the-import-drafts-what-it-is-not-sure-of.md) | 2026-12-31 | 📝 Proposed 2026-12-31 — awaiting Arpan | The Instagram import never makes a club; an event with no certain club, or no time or place, is an event draft, which may have no club · rejected a review queue of its own | `V63`, `InstagramClubMatcher.java`; [spec](../specs/2026-12-31-instagram-review-drafts.md) |
 
 ## Waiting to be written
 

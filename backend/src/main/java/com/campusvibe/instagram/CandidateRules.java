@@ -80,6 +80,12 @@ final class CandidateRules {
 
     private CandidateRules() {}
 
+    /** The place of an event whose post says that it is still to be announced. */
+    static final String PLACE_TBD = "TBD";
+    private static final java.util.regex.Pattern TBD = java.util.regex.Pattern.compile(
+            "(?:(?:location|venue|place|room)\\s*:?\\s*)?(?:is\\s+)?(?:tbd|tba|tbc|to be (?:announced|determined|confirmed|decided))\\W*",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
     /** Events further out than this are held for review: usually a misread year. */
     static final Duration MAX_LEAD_TIME = Duration.ofDays(180);
 
@@ -170,6 +176,41 @@ final class CandidateRules {
         return t.length() > max ? t.substring(0, max) : t;
     }
 
+    /** The place, with every way of writing that it is not known yet made one. */
+    static String cleanPlace(String s) {
+        String place = clean(s, 300);
+        return place != null && TBD.matcher(place).matches() ? PLACE_TBD : place;
+    }
+
+    /** Facts that fit the event page: both halves, at most four, one per heading. */
+    static List<StoryExtraction.Note> cleanNotes(List<StoryExtraction.Note> notes) {
+        List<StoryExtraction.Note> kept = new ArrayList<>();
+        for (StoryExtraction.Note n : notes == null ? List.<StoryExtraction.Note>of() : notes) {
+            String title = n == null ? null : shorten(n.title(), 40);
+            String text = n == null ? null : shorten(n.text(), 120);
+            if (title == null || text == null || kept.size() == 4
+                    || kept.stream().anyMatch(had -> had.title().equalsIgnoreCase(title))) continue;
+            kept.add(new StoryExtraction.Note(title, text));
+        }
+        return kept;
+    }
+
+    /** Cut after a whole word, with an ellipsis, when it is too long. */
+    private static String shorten(String s, int max) {
+        String t = clean(s, Integer.MAX_VALUE);
+        if (t == null || t.length() <= max) return t;
+        int space = t.lastIndexOf(' ', max - 1);
+        return t.substring(0, space > 0 ? space : max - 1).stripTrailing() + "…";
+    }
+
+    /** The accounts named as running it together, as far as the story itself shows their handles. */
+    static List<String> verifiedHandles(List<String> names, String postingHandle,
+                                        Collection<String> mentions, String ocrText, String caption) {
+        return names.stream().map(name -> verifiedHostHandle(name.startsWith("@") ? name : null, name, postingHandle,
+                        mentions, ocrText, caption))
+                .filter(Objects::nonNull).distinct().toList();
+    }
+
     /** Only http(s) URLs, so a stored link can never be javascript: or data:. */
     static String cleanUrl(String s) {
         String t = clean(s, 500);
@@ -226,7 +267,24 @@ final class CandidateRules {
     static boolean sameSlot(Instant startA, String locationA, Instant startB, String locationB) {
         if (startA == null || startB == null || locationA == null || locationB == null) return false;
         if (Math.abs(Duration.between(startA, startB).toMinutes()) > 30) return false;
+        // Two events that are both online, or both somewhere to be announced, share nothing.
+        if (NO_PLACE.contains(locationA.toLowerCase(Locale.ROOT))) return false;
         return titleSimilarity(locationA, locationB) >= 0.5;
+    }
+
+    private static final Set<String> NO_PLACE = Set.of("tbd", "online", "mcgill", "mcgill university");
+
+    /**
+     * Whether two clubs that are known to differ posted one event they run
+     * together. Strict, because two clubs often have something on at once: the
+     * same time, nearly the same name, and no two places that disagree.
+     */
+    static boolean sameJointEvent(String titleA, Instant startA, String locationA,
+                                  String titleB, Instant startB, String locationB) {
+        if (startA == null || startB == null) return false;
+        return Math.abs(Duration.between(startA, startB).toMinutes()) <= 30
+                && titleSimilarity(titleA, titleB) >= 0.8
+                && (locationA == null || locationB == null || titleSimilarity(locationA, locationB) >= 0.5);
     }
 
     private static Set<String> tokens(String s) {
@@ -244,38 +302,50 @@ final class CandidateRules {
     // ----------------------------------------------------------- auto-publish
 
     /**
-     * Why this candidate is not shown on CampusVibe. Empty means it publishes.
-     * Only things that would put a wrong or useless event in front of students
-     * block it: no club link is needed (the account gets one automatically), and
-     * a date without a time publishes as an all-day event.
+     * What a person has to check before this candidate goes up, in words they
+     * read on the draft. Empty means it publishes by itself.
+     *
+     * <p>A post that does not say when it starts or where it is waits for
+     * somebody who knows (Arpan, 2026-12-31). One that says the place is still to
+     * be announced does not: {@link #PLACE_TBD}. A missing price, end, type or
+     * fact never holds an event back; it stays empty.
      */
     static List<String> publishBlockers(InstagramEventCandidate c, boolean autoPublishEnabled,
                                         double minConfidence, Instant now) {
         List<String> reasons = new ArrayList<>();
-        if (!autoPublishEnabled) reasons.add("Auto-publish is turned off");
+        if (!autoPublishEnabled) reasons.add("Publishing by itself is turned off");
         String cls = c.getClassification();
         if (!"UPCOMING_EVENT".equals(cls) && !"EVENT_REMINDER".equals(cls)) {
-            reasons.add("Classified as " + cls + ", not an upcoming event");
+            reasons.add("This may not be an upcoming event");
         }
-        if (c.getConfidence() == null || c.getConfidence() < minConfidence) {
-            reasons.add("Confidence %d%% is below %d%%".formatted(
-                    Math.round((c.getConfidence() == null ? 0 : c.getConfidence()) * 100),
-                    Math.round(minConfidence * 100)));
-        }
-        if (c.getTitle() == null) reasons.add("No title");
+        if (c.getTitle() == null) reasons.add("The title is missing");
         if (c.getDateTime() == null) {
-            reasons.add("No date");
+            reasons.add("The date is missing");
         } else {
-            if (c.getEndTime() != null && !c.getEndTime().isAfter(now)) reasons.add("Already over");
-            if (c.getDateTime().isAfter(now.plus(MAX_LEAD_TIME))) reasons.add("More than 6 months away (year misread?)");
+            if (c.getEndTime() != null && !c.getEndTime().isAfter(now)) reasons.add("It may be over already");
+            if (c.getDateTime().isAfter(now.plus(MAX_LEAD_TIME))) {
+                reasons.add("It is more than 6 months away, so the year may be wrong");
+            }
             if (c.getEndTime() == null || !c.getEndTime().isAfter(c.getDateTime())
                     || c.getEndTime().isAfter(c.getDateTime().plus(MAX_EVENT_LENGTH))) {
-                reasons.add("End time is invalid");
+                reasons.add("The end time may be wrong");
             }
         }
-        if (c.getUncertainFields().contains("startDate")) reasons.add("Unsure about the date");
+        if (!Boolean.TRUE.equals(c.getStartTimeKnown())) reasons.add("The start time is missing");
+        if (c.getLocation() == null) reasons.add("The place is missing");
+        List<String> unsure = c.getUncertainFields();
+        if (c.getDateTime() != null && unsure.contains("startDate")) reasons.add("The date may be wrong");
+        if (Boolean.TRUE.equals(c.getStartTimeKnown()) && unsure.contains("startTime")) {
+            reasons.add("The start time may be wrong");
+        }
+        if (c.getLocation() != null && unsure.contains("location")) reasons.add("The place may be wrong");
+        if (c.getPrice() != null && unsure.contains("price")) reasons.add("The price may be wrong");
         if (c.getWarnings().stream().anyMatch(w -> w.toLowerCase(Locale.ROOT).contains("cancel"))) {
-            reasons.add("May be cancelled");
+            reasons.add("It may be cancelled");
+        }
+        // Last, and only on its own: what is above already says what was unclear.
+        if (reasons.isEmpty() && (c.getConfidence() == null || c.getConfidence() < minConfidence)) {
+            reasons.add("The post was hard to read, so check every field");
         }
         return reasons;
     }

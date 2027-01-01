@@ -62,6 +62,22 @@ public class EventDraftController {
         return draftService.create(clubId, fields);
     }
 
+    /** Events from Instagram that only a platform admin can finish. */
+    @GetMapping("/admin/event-drafts")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<EventDraftDTO> listForPlatformAdmins() {
+        return draftService.listForPlatformAdmins();
+    }
+
+    public record DraftClubRequest(String clubId) {}
+
+    /** Says which club an imported event belongs to. */
+    @PutMapping("/event-drafts/{id}/club")
+    @PreAuthorize("hasRole('ADMIN')")
+    public EventDraftDTO chooseClub(@PathVariable Long id, @RequestBody DraftClubRequest request) {
+        return draftService.chooseClub(id, request.clubId());
+    }
+
     @GetMapping("/event-drafts/{id}")
     @PreAuthorize("@clubPermissionService.canManageEventDraft(authentication, #id)")
     public EventDraftDTO get(@PathVariable Long id) {
@@ -76,8 +92,8 @@ public class EventDraftController {
 
     @DeleteMapping("/event-drafts/{id}")
     @PreAuthorize("@clubPermissionService.canManageEventDraft(authentication, #id)")
-    public void delete(@PathVariable Long id) {
-        draftService.delete(id).forEach(key -> deleteObject(id, key));
+    public void delete(@PathVariable Long id, Authentication authentication) {
+        draftService.delete(id, (User) authentication.getPrincipal()).forEach(key -> deleteObject(id, key));
     }
 
     /** Puts the event up. Answers with the event, the first one when it repeats. */

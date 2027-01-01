@@ -155,7 +155,7 @@ export default function ClubInstagramPanel({ clubId }: { clubId: string }) {
     <div className="flex flex-col gap-2.5">
       <p className="mb-2 max-w-[720px] text-haze-200 lg:text-lg">
         Post an event on Instagram and it shows up here too. We read your posts and stories and turn
-        them into events.
+        them into events. One without a time or a place waits in your drafts for you to finish.
       </p>
 
       <Panel title="Your account" Icon={Instagram} hue="pink">
@@ -280,9 +280,12 @@ function Panel({
 
 /** How the club's latest import went, in one line. */
 function LastImport({ state }: { state: ClubInstagram }) {
-  const { running, lastRunStatus, lastRunPublished, lastImportedAt, eventsFound } = state;
+  const { running, lastRunStatus, lastRunPublished, lastRunDrafted, lastImportedAt, eventsFound } = state;
   const failed = !running && lastRunStatus === "FAILED";
   const count = (n: number) => `${n === 0 ? "No" : n} new ${n === 1 ? "event" : "events"} added.`;
+  const waiting = lastRunDrafted
+    ? ` ${lastRunDrafted} ${lastRunDrafted === 1 ? "waits" : "wait"} in your drafts.`
+    : "";
   const line = running
     ? `Importing @${state.handle} now. This page updates when it finishes.`
     : failed
@@ -292,7 +295,7 @@ function LastImport({ state }: { state: ClubInstagram }) {
         : `${whenOf(lastImportedAt)}. ${
             lastRunPublished === null
               ? `${eventsFound} ${eventsFound === 1 ? "event" : "events"} found so far.`
-              : count(lastRunPublished)
+              : count(lastRunPublished) + waiting
           }`;
   const Icon = failed ? TriangleAlert : running || lastImportedAt === null ? Clock : Check;
   return (

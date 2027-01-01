@@ -625,6 +625,10 @@ list must not make the app believe the user manages nothing.
 
 ## Change log
 
+- 2026-12-31 — **a draft may have no club.** One from Instagram whose club is not
+  certain is for platform admins only: `GET /api/v1/admin/event-drafts`, and
+  `PUT /api/v1/event-drafts/{id}/club` to say whose it is
+  ([ADR-042](../decisions/ADR-042-the-import-drafts-what-it-is-not-sure-of.md)).
 - 2026-12-31 — **drafts and repeating events.** `/api/v1/clubs/{clubId}/event-drafts` and
   `/api/v1/event-drafts/{id}` (reads too are guarded, by `canManageEventDraft`), and
   `?following=true` on an event's `PUT`, `DELETE` and photo upload, which reaches the

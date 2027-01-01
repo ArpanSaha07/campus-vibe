@@ -71,16 +71,22 @@ export function priceText(pricing: EventFormValues["pricing"], amount: string): 
  * From the raw `ApiEvent`, never the adapted `EventInstance`: that one's display
  * values, such as `Location TBA`, would be saved back as real ones.
  */
-export function eventFormValues(event: ApiEvent | EventDraftFields | undefined, clubId: string): EventFormValues {
+export function eventFormValues(
+  event: ApiEvent | EventDraftFields | undefined,
+  clubId: string,
+  /** For a draft from Instagram, whose post may not say what it costs. */
+  importedDraft = false,
+): EventFormValues {
   const dayAndTime = (at: string | null | undefined) =>
     at ? toEventInputValue(new Date(at)).split("T") : ["", ""];
-  const [startDay, startTime] = dayAndTime(event?.dateTime);
-  const [endDay, endTime] = dayAndTime(event?.endTime);
+    const [endDay, endTime] = dayAndTime(event?.endTime);
   const price = event?.price?.trim() ?? "";
   // A draft may have the ticket link before the price.
   const paid = price !== "" ? !isFree({ price }) : Boolean(event?.ticketUrl);
-  const imported = event !== undefined && "sourceUrl" in event && Boolean(event.sourceUrl);
+  const imported = importedDraft || (event !== undefined && "sourceUrl" in event && Boolean(event.sourceUrl));
   const draft = event !== undefined && "repeatUntil" in event ? event : null;
+  const [startDay, startTime] =
+    !event?.dateTime && draft?.startDay ? [draft.startDay, ""] : dayAndTime(event?.dateTime);
   return {
     clubId: event !== undefined && "organizerId" in event ? event.organizerId : clubId,
     title: event?.title ?? "",
@@ -156,8 +162,8 @@ export function validateDraft(values: EventFormValues): EventFormErrors {
   const errors: EventFormErrors = {};
   if (clubId) errors.clubId = clubId;
   if (spots) errors.spots = spots;
-  if (Boolean(values.startDay) !== Boolean(values.startTime)) {
-    errors.startDay = "Pick both a day and a time, so the draft can keep them.";
+  if (values.startTime && !values.startDay) {
+    errors.startDay = "Pick a day as well, so the draft can keep the time.";
   }
   if (Boolean(values.endDay) !== Boolean(values.endTime)) {
     errors.endDay = "Pick both a day and a time, so the draft can keep them.";
@@ -189,6 +195,7 @@ export function toDraftFields(values: EventFormValues): EventDraftFields {
     formats: values.formats,
     repeats: values.repeats || null,
     repeatUntil: values.repeatUntil || null,
+    startDay: (!values.startTime && values.startDay) || null,
   };
 }
 

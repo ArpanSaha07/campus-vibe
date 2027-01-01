@@ -32,6 +32,7 @@ links resolve unchanged — this file sits in the same directory.
 
 ### Club governance
 
+- [x] **Instagram events go only to clubs that exist, and the unsure ones are drafts** — **built 2026-12-31.** Matched by handle; no time or place means a draft for the club, no certain club means one for the platform admins ([ADR-042](../decisions/ADR-042-the-import-drafts-what-it-is-not-sure-of.md)).
 - [x] **Google suggests places on the event form, and the event page links to Google Maps** — **built 2026-12-31.** Montreal first, the backend holds the key, and without one Place is a plain field ([ADR-040](../decisions/ADR-040-place-suggestions-through-our-backend.md)).
 - [x] **The club page and the Start a club page in design C** — **built 2026-12-30.** One form for everyone, with logo, photos and Promoted; platform admins are emailed and see it in the bell ([spec](../specs/2026-12-30-club-page-and-start-a-club-page.md)).
 - [x] **A platform admin can delete a club** (CEM-04) — **built 2026-12-30.** From `/admin` or the club's Overview. The club, its events and pictures go, the activity log stays, and its Instagram account is no longer imported ([ADR-036](../decisions/ADR-036-a-platform-admin-deletes-a-club-for-good.md)).

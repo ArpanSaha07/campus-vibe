@@ -105,8 +105,11 @@ and publishes it later. An event can repeat every week, every two weeks or every
 month for up to a year; each date is an event of its own, and an edit reaches one
 date or that and the later ones (2026-12-31).
 
-**Planned.** **Events imported from a club's Instagram page** — the next big
-feature: a club's posts become events on that club's page. A form for claiming
+Events from Instagram: the posts and stories of a club's account become events on that
+club's page. One that leaves out the time or the place waits in the club's drafts, and
+one whose club is not certain waits for a platform admin (2026-12-31).
+
+**Planned.** A form for claiming
 an existing club: the backend endpoint and the `/admin` approval exist, but no
 page lets a person send a claim. Archiving an event, whose trap is that *every*
 public read path must leave it out; archiving a club. Items 6 and

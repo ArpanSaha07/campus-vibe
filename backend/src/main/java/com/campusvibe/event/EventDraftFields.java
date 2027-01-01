@@ -26,7 +26,9 @@ public record EventDraftFields(
         String ticketUrl,
         Repeat repeats,
         LocalDate repeatUntil,
-        String placeId
+        String placeId,
+        // The day, for a draft that has no start time yet. Null once dateTime is set.
+        LocalDate startDay
 ) {
     EventCreateRequest toRequest(String clubId) {
         return new EventCreateRequest(title, description, dateTime, endTime, location, price, clubId, capacity,

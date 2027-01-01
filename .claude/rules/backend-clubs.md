@@ -1,7 +1,7 @@
 ---
 description: Club, club-governance, event-media, seed and taxonomy code — the assigned-id merge trap, the taxonomy contract, event photo order, and the ADR triggers that fire here
 paths:
-  - "backend/src/main/java/com/campusvibe/{club,clubadmin,event,seed,taxonomy}/**"
+  - "backend/src/main/java/com/campusvibe/{club,clubadmin,event,instagram,seed,taxonomy}/**"
   - "backend/src/test/java/com/campusvibe/{club,clubadmin,event,taxonomy}/**"
 ---
 
@@ -174,3 +174,7 @@ decision is a new ADR, and only Arpan flips a status.
   [`todo.md`](../../docs/TODO/todo.md). The answer is emailed by
   `ClubRequestMailer`, called from the controllers so it goes out after the commit
   ([ADR-004](../../docs/decisions/ADR-004-two-paths-create-a-club.md)).
+- **Nothing in the Instagram import may create a club, and a club only mentioned in
+  a story is never chosen.** `InstagramClubMatcher` answers with one club or a
+  reason in words; the reason becomes a draft. `event_drafts.club_id` is null for
+  those, so check it before asking who runs the club. (ADR-042)

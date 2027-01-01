@@ -43,6 +43,7 @@ import {
 } from "@/app/lib/event";
 import {
   changeDraftPhoto,
+  chooseDraftClub,
   createEventDraft,
   publishEventDraft,
   updateEventDraft,
@@ -96,6 +97,8 @@ export default function EventForm({
   event,
   draft,
   draftPhotos = [],
+  picksClub = false,
+  backTo,
 }: {
   /** The clubs to choose from. For an edit, the event's own. */
   clubs: Pick<ManagedClub, "clubId" | "clubName" | "logo">[];
@@ -105,9 +108,15 @@ export default function EventForm({
   draft?: EventDraft;
   /** The draft's photos, as something an image can show. */
   draftPhotos?: string[];
+  /** For a platform admin finishing a draft from Instagram, who says whose it is. */
+  picksClub?: boolean;
+  /** Where leaving and saving a draft go, instead of the club's events. */
+  backTo?: string;
 }) {
   const router = useRouter();
-  const [values, setValues] = useState(() => eventFormValues(event ?? draft?.fields, draft?.clubId ?? initialClub));
+  const [values, setValues] = useState(() =>
+    eventFormValues(event ?? draft?.fields, draft?.clubId ?? initialClub, Boolean(draft?.importedFrom)),
+  );
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [opened, setOpened] = useState<Detail[]>([]);
   /** Shows the address a picked place filled in, without moving there. */
@@ -117,6 +126,8 @@ export default function EventForm({
   const [saving, setSaving] = useState<"event" | "draft" | null>(null);
   /** Set once a draft is stored, so a second try changes it rather than adding another. */
   const [draftId, setDraftId] = useState(draft?.id ?? null);
+  /** The club the stored draft is under. */
+  const [draftClub, setDraftClub] = useState(draft?.clubId ?? "");
   /** For an event that repeats: whether the change reaches its later dates. */
   const [following, setFollowing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
@@ -201,6 +212,10 @@ export default function EventForm({
       ({ id } = await createEventDraft(values.clubId, fields));
       setDraftId(id);
     } else {
+      if (picksClub && values.clubId && values.clubId !== draftClub) {
+        await chooseDraftClub(id, values.clubId);
+        setDraftClub(values.clubId);
+      }
       await updateEventDraft(id, fields);
     }
     if (files.length > 0) {
@@ -212,7 +227,10 @@ export default function EventForm({
 
   async function saveDraft() {
     if (disabled || busy) return;
-    if (!passes(validateDraft(values))) return;
+    const found = validateDraft(values);
+    // Whose it is can wait too, while nobody has said.
+    if (picksClub && !draftClub) delete found.clubId;
+    if (!passes(found)) return;
 
     setSaving("draft");
     setFailure(null);
@@ -223,7 +241,7 @@ export default function EventForm({
       setSaving(null);
       return;
     }
-    router.push(`${manageEvents}?tab=drafts`);
+    router.push(backTo ?? `${manageEvents}?tab=drafts`);
   }
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -353,7 +371,7 @@ export default function EventForm({
     <>
       <PreviewForm
         title={event ? "Edit event" : draft ? "Finish your draft" : "Create an event"}
-        backTo={values.clubId ? (draft ? `${manageEvents}?tab=drafts` : manageEvents) : "/manage"}
+        backTo={backTo ?? (values.clubId ? (draft ? `${manageEvents}?tab=drafts` : manageEvents) : "/manage")}
         onSubmit={submit}
         formRef={formRef}
         preview={
@@ -385,8 +403,37 @@ export default function EventForm({
             </div>
           </FormSection>
         )}
+        {draft?.importedFrom && (
+          <FormSection
+            title="Check before you publish"
+            description={
+              <>
+                We read this from{" "}
+                {draft.sourceUrl ? (
+                  <a
+                    href={draft.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-neon-lavender underline underline-offset-4 hover:text-white"
+                  >
+                    @{draft.importedFrom} on Instagram
+                  </a>
+                ) : (
+                  `@${draft.importedFrom} on Instagram`
+                )}
+                . What the post did not say is empty.
+              </>
+            }
+          >
+            <ul className="list-disc pl-5 [overflow-wrap:anywhere]">
+              {draft.reviewReasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          </FormSection>
+        )}
         <FormSection title="The basics">
-          {event || draft ? (
+          {event || (draft && !picksClub) ? (
             <div className="flex items-center gap-3 text-[17px] font-bold">
               <InitialsTile name={clubName} image={club?.logo} className="h-12 w-12 text-base" />
               {clubName}
@@ -404,7 +451,7 @@ export default function EventForm({
                   value={values.clubId}
                   onChange={(e) => set({ clubId: e.target.value })}
                   // A stored draft belongs to its club.
-                  disabled={disabled || draftId !== null}
+                  disabled={disabled || (draftId !== null && !picksClub)}
                   aria-required="true"
                   aria-invalid={Boolean(errors.clubId)}
                   className={`${selectClasses} ${club ? "pl-14" : ""} font-semibold`}

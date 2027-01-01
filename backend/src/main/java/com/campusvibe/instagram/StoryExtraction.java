@@ -31,6 +31,15 @@ public record StoryExtraction(
 
     public enum Classification { UPCOMING_EVENT, EVENT_REMINDER, PAST_EVENT, NOT_EVENT, UNCERTAIN }
 
+    /** One Good to know fact, as the event page shows it. */
+    public record Note(
+            @JsonPropertyDescription("A heading of one to three words, under 40 characters, e.g. 'Bring', 'Age', 'Food'.")
+            String title,
+
+            @JsonPropertyDescription("The fact in a few words, under 120 characters, e.g. 'Your student card' or '18 and over'.")
+            String text
+    ) {}
+
     public record ExtractedEvent(
             @JsonPropertyDescription("The event's name, ready to print on a card: as the organizers wrote it, properly capitalised (not ALL CAPS), no emoji, no dates, no 'join us'. If the poster has no name, write a short factual one, e.g. 'Natural Dye Workshop'.")
             String title,
@@ -41,8 +50,8 @@ public record StoryExtraction(
             @JsonPropertyDescription("Everything useful a student would want before going, in 2-6 plain sentences, taken only from the image text and caption: what happens, who it is for, perks (food, prizes, free drinks), price tiers, dress code, collaborators, how to register or get tickets, deadlines. Keep the organizers' facts, drop hashtags and emoji. Never invent. Empty if there is nothing beyond the title.")
             String description,
 
-            @JsonPropertyDescription("Short facts worth a bullet point, each under 80 characters: free food or drinks, prizes, price tiers, what to bring, dress code, language, accessibility, sign-up deadline, limited spots. Only what the post says. Empty list if none.")
-            List<String> highlights,
+            @JsonPropertyDescription("Up to four facts people ask about before going, most useful first: what to bring, age limit, dress code, language, accessibility, food, sign-up deadline, refunds. Only what the post says, and never the date, time, place or price, which have their own fields. Empty list if none.")
+            List<Note> goodToKnow,
 
             @JsonPropertyDescription("Who it is for, as stated or clearly implied, e.g. 'All McGill students', 'Engineering students', 'Beginners welcome', '18+'. Empty if not said.")
             String audience,
@@ -62,7 +71,7 @@ public record StoryExtraction(
             @JsonPropertyDescription("End time as HH:mm, 24-hour, only if shown (e.g. '5:30 - 7 PM' gives 19:00). Otherwise empty.")
             String endTime,
 
-            @JsonPropertyDescription("Venue and/or address exactly as shown, e.g. 'Gerts, Shatner Building' or 'Takumi Sushi, 405A Sherbrooke E'. Empty if not shown.")
+            @JsonPropertyDescription("Venue and/or address exactly as shown, e.g. 'Gerts, Shatner Building' or 'Takumi Sushi, 405A Sherbrooke E'. 'Online' if it is online. 'TBD' ONLY if the post says the place is to be announced, or is sent after signing up. Empty if the post does not mention a place.")
             String location,
 
             @JsonPropertyDescription("Price as shown, e.g. '$15', '$10 members / $15 non-members'. 'Free' ONLY if the story says free. Empty if not mentioned.")
@@ -92,7 +101,7 @@ public record StoryExtraction(
             @JsonPropertyDescription("0 to 1: how sure you are that this is a real upcoming event AND that title, date and time are read correctly.")
             double confidence,
 
-            @JsonPropertyDescription("Names of fields you are unsure about, from: title, startDate, startTime, endTime, location, price.")
+            @JsonPropertyDescription("Names of fields you are unsure about, from: title, startDate, startTime, endTime, location, price. Only when what you read may be wrong, not when it is missing.")
             List<String> uncertainFields,
 
             @JsonPropertyDescription("Short notes a reviewer should know, e.g. 'year inferred', 'date partly hidden by sticker', 'cancelled'.")
