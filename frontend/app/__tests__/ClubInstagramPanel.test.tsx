@@ -26,6 +26,7 @@ function state(overrides: Partial<ClubInstagram> = {}): ClubInstagram {
     eventsFound: 0,
     lastRunStatus: null,
     lastRunPublished: null,
+    lastRunDrafted: null,
     ...overrides,
   };
 }

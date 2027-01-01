@@ -1,5 +1,6 @@
 package com.campusvibe.event;
 
+import com.campusvibe.club.ClubRepository;
 import com.campusvibe.exception.RequestValidationException;
 import com.campusvibe.exception.ResourceNotFoundException;
 import com.campusvibe.s3.MediaBucket;
@@ -27,9 +28,11 @@ public class EventDraftService {
     private final NewEvents newEvents;
     private final S3Service s3Service;
     private final MediaBucket mediaBucket;
+    private final ClubRepository clubs;
 
     public EventDraftService(EventDraftRepository drafts, EventService eventService, NewEvents newEvents,
-                             S3Service s3Service, MediaBucket mediaBucket) {
+                             S3Service s3Service, MediaBucket mediaBucket, ClubRepository clubs) {
+        this.clubs = clubs;
         this.drafts = drafts;
         this.eventService = eventService;
         this.newEvents = newEvents;
@@ -65,10 +68,58 @@ public class EventDraftService {
         return get(id);
     }
 
-    /** @return the keys of its photos, for the caller to delete once this commits */
+    /** Imports waiting for a platform admin: see {@link EventDraftRepository#findForPlatformAdmins}. */
+    @Transactional(readOnly = true)
+    public List<EventDraftDTO> listForPlatformAdmins() {
+        return drafts.findForPlatformAdmins();
+    }
+
+    /**
+     * Keeps an event the Instagram import could not publish by itself. Not
+     * counted against {@link #MAX_DRAFTS}: nobody asked for it, so a full list
+     * must not lose it.
+     *
+     * @param clubId null when it is not certain whose event it is
+     */
     @Transactional
-    public List<String> delete(long id) {
+    public long createImported(String clubId, EventDraftFields fields, EventSource source, List<String> reasons) {
+        return drafts.insertImported(clubId, fields, source, reasons);
+    }
+
+    /** See {@link EventDraftRepository#isUntouchedImport}. */
+    @Transactional(readOnly = true)
+    public boolean isUntouchedImport(long id) {
+        return drafts.isUntouchedImport(id);
+    }
+
+    /** See {@link EventDraftRepository#findStaleImports}. */
+    @Transactional(readOnly = true)
+    public List<Long> staleImports() {
+        return drafts.findStaleImports();
+    }
+
+    /** Says whose event an import is. Only an import: a draft a club wrote is that club's (D-10). */
+    @Transactional
+    public EventDraftDTO chooseClub(long id, String clubId) {
         lock(id);
+        if (drafts.findSource(id).isEmpty()) {
+            throw new RequestValidationException("Only an event from Instagram can be given to a club");
+        }
+        if (clubId == null || !clubs.existsById(clubId)) {
+            throw new ResourceNotFoundException("Club with id [%s] not found".formatted(clubId));
+        }
+        drafts.setClub(id, clubId);
+        return get(id);
+    }
+
+    /**
+     * @param actor who deletes it, or null for the import itself
+     * @return the keys of its photos, for the caller to delete once this commits
+     */
+    @Transactional
+    public List<String> delete(long id, User actor) {
+        lock(id);
+        drafts.settleImport(id, null, actor == null ? null : actor.getId());
         List<String> keys = drafts.images(id);
         drafts.delete(id);
         return keys;
@@ -84,8 +135,13 @@ public class EventDraftService {
     public Published publish(long id, User actor) {
         lock(id);
         EventDraftDTO draft = get(id);
+        if (draft.clubId() == null) {
+            throw new RequestValidationException("Pick the club that runs it");
+        }
         EventCreateRequest request = draft.fields().toRequest(draft.clubId());
-        EventDTO event = eventService.createRepeating(newEvents.from(request), draft.clubId(), actor,
+        Event created = newEvents.from(request);
+        drafts.findSource(id).ifPresent(source -> source.applyTo(created));
+        EventDTO event = eventService.createRepeating(created, draft.clubId(), actor,
                 request.repeats(), request.repeatUntil());
 
         List<String> draftKeys = drafts.images(id);
@@ -97,6 +153,7 @@ public class EventDraftService {
             eventKeys.add(copy);
         }
         if (!eventKeys.isEmpty()) eventService.addImages(event.id(), eventKeys, true);
+        drafts.settleImport(id, event.id(), actor.getId());
         drafts.delete(id);
         return new Published(eventService.get(event.id()), draftKeys);
     }

@@ -115,6 +115,9 @@ const eventDraftFields: Record<keyof EventDraft, true> = {
   fields: true,
   imageCount: true,
   updatedAt: true,
+  importedFrom: true,
+  sourceUrl: true,
+  reviewReasons: true,
 };
 
 const eventDraftFormFields: Record<keyof EventDraftFields, true> = {
@@ -134,6 +137,7 @@ const eventDraftFormFields: Record<keyof EventDraftFields, true> = {
   ticketUrl: true,
   repeats: true,
   repeatUntil: true,
+  startDay: true,
   placeId: true,
 };
 
@@ -323,6 +327,7 @@ const clubInstagramFields: Record<keyof ClubInstagram, true> = {
   eventsFound: true,
   lastRunStatus: true,
   lastRunPublished: true,
+  lastRunDrafted: true,
 };
 
 const adminInstagramFields: Record<keyof AdminInstagram, true> = {
@@ -345,6 +350,7 @@ const instagramImportRunFields: Record<keyof InstagramImportRun, true> = {
   postsFetched: true,
   eventsFound: true,
   eventsPublished: true,
+  eventsDrafted: true,
   failures: true,
   handle: true,
   error: true,

@@ -124,8 +124,16 @@ describe("drafts", () => {
     expect(eventFormValues(fields, "chess")).toEqual(values);
   });
 
+  it("keeps a day without a time, and a price nobody gave, as an import leaves them", () => {
+    const fields = { ...toDraftFields(eventFormValues(undefined, "chess")), price: null, startDay: "2032-01-13" };
+    const values = eventFormValues(fields, "chess", true);
+    expect(values).toMatchObject({ startDay: "2032-01-13", startTime: "", pricing: null });
+    expect(validateDraft(values)).toEqual({});
+    expect(toDraftFields(values)).toMatchObject({ startDay: "2032-01-13", dateTime: null, price: null });
+  });
+
   it("refuses only what would be lost", () => {
-    const values = { ...eventFormValues(undefined, "chess"), startDay: "2032-01-13", spots: "many" };
+    const values = { ...eventFormValues(undefined, "chess"), startTime: "18:00", spots: "many" };
     expect(Object.keys(validateDraft(values)).sort()).toEqual(["spots", "startDay"]);
   });
 });

@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import EventForm from "@/app/components/event-form/EventForm";
 import { ApiError } from "@/app/lib/api";
 import { createEvent, updateEvent } from "@/app/lib/event";
-import { createEventDraft, publishEventDraft, updateEventDraft } from "@/app/lib/event-drafts";
+import { chooseDraftClub, createEventDraft, publishEventDraft, updateEventDraft } from "@/app/lib/event-drafts";
 import { suggestPlaces } from "@/app/lib/places";
 import { makeEvent } from "@/app/test-utils/fixtures";
-import type { ApiEvent, EventDraft } from "@/app/types";
+import type { ApiEvent, EventDraft, EventDraftFields } from "@/app/types";
 
 const mockPush = jest.fn();
 jest.mock("next/navigation", () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -32,6 +32,9 @@ const draft = {
   clubId: "chess",
   imageCount: 0,
   updatedAt: "2026-12-30T00:00:00Z",
+  importedFrom: null,
+  sourceUrl: null,
+  reviewReasons: [],
   fields: {
     title: "Blitz night",
     description: "Fast games.",
@@ -40,8 +43,8 @@ const draft = {
     location: "Library",
     repeats: "WEEKLY",
     repeatUntil: "2032-01-27",
-  },
-} as EventDraft;
+  } as EventDraftFields,
+} satisfies EventDraft;
 
 // Drawn twice, for a phone and for desktop.
 const press = (name: string | RegExp) => fireEvent.click(screen.getAllByRole("button", { name })[0]);
@@ -69,6 +72,28 @@ it("saves a half filled form as a draft, and tries the same draft again when it 
     expect.objectContaining({ title: "Blitz", dateTime: null }),
   );
   expect(createEvent).not.toHaveBeenCalled();
+});
+
+it("asks a platform admin whose event one from Instagram is, before it goes up", async () => {
+  const imported = {
+    ...draft,
+    clubId: null,
+    importedFrom: "somefaculty",
+    sourceUrl: "https://www.instagram.com/p/x/",
+    reviewReasons: ["@somefaculty has no club page here"],
+  };
+  render(<EventForm clubs={CLUBS} draft={imported} picksClub backTo="/admin" />);
+  expect(screen.getByText("@somefaculty has no club page here")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "@somefaculty on Instagram" })).toHaveAttribute("href", imported.sourceUrl);
+
+  press("Publish");
+  expect(await screen.findByText("Pick the club that runs it.")).toBeInTheDocument();
+  expect(publishEventDraft).not.toHaveBeenCalled();
+
+  type(/^Club/, "chess");
+  press("Publish");
+  await waitFor(() => expect(publishEventDraft).toHaveBeenCalledWith(5));
+  expect(chooseDraftClub).toHaveBeenCalledWith(5, "chess");
 });
 
 it("publishes a draft with its last changes, once nothing is missing", async () => {

@@ -515,6 +515,8 @@ export interface EventDraftFields {
   /** `2027-01-15` */
   repeatUntil: string | null;
   placeId: string | null;
+  /** The day of a draft that has no start time yet, `2027-01-15`. */
+  startDay: string | null;
 }
 
 /** A place Google suggests. Mirrors the backend PlaceSuggestionDTO. */
@@ -528,10 +530,16 @@ export interface PlaceSuggestion {
 /** An event a club has not published. */
 export interface EventDraft {
   id: number;
-  clubId: string;
+  /** Null for one from Instagram that nobody has matched to a club. Only platform admins see those. */
+  clubId: string | null;
   fields: EventDraftFields;
   imageCount: number;
   updatedAt: string;
+  /** The Instagram account it was read from, without @. Null for one a person started. */
+  importedFrom: string | null;
+  sourceUrl: string | null;
+  /** What to check before it goes up, one sentence each. */
+  reviewReasons: string[];
 }
 
 export interface ApiMyEvent {
@@ -592,6 +600,8 @@ export interface ClubInstagram {
   lastRunStatus: "RUNNING" | "SUCCEEDED" | "PARTIAL" | "FAILED" | null;
   /** Events that run published; null while it runs or if there was none. */
   lastRunPublished: number | null;
+  /** Events it left in the club's drafts; null likewise. */
+  lastRunDrafted: number | null;
 }
 
 /** One import run on the admin dashboard. Mirrors InstagramImportRunDTO. */
@@ -607,6 +617,8 @@ export interface InstagramImportRun {
   postsFetched: number;
   eventsFound: number;
   eventsPublished: number;
+  /** Left as drafts for somebody to finish. */
+  eventsDrafted: number;
   failures: number;
   /** The one account a club's Import now covered; null for a run over the list. */
   handle: string | null;

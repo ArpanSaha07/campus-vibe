@@ -15,9 +15,8 @@ import java.util.List;
  * (Arpan, 2026-11-26: move existing events too).
  *
  * <p>Runs at every startup and does nothing once every candidate is checked:
- * a new candidate is checked when it is created. A candidate that cannot be
- * checked yet, because its host needs a new club and no platform admin exists
- * to own it, stays unchecked and is tried at the next startup.
+ * a new candidate is checked when it is created. An event whose
+ * host has no club page stays where it is.
  */
 @Component
 public class InstagramHostBackfill implements ApplicationRunner {

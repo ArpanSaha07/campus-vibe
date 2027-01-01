@@ -21,7 +21,8 @@ function wordRun(run: InstagramImportRun) {
     checked: plural(run.accountsRequested, "account"),
     read: `${plural(run.postsFetched, "post")}, ${plural(run.storiesFetched, "story", "stories")}`,
     added: running ? "…" : `${plural(run.eventsPublished, "new event")}`,
-    // The rest were on the site already, or had something missing.
+    drafted: !running && run.eventsDrafted > 0 ? `${plural(run.eventsDrafted, "draft")} to check` : null,
+    // The rest were on the site already.
     found:
       !running && run.eventsFound > run.eventsPublished ? `of ${run.eventsFound} found` : null,
     result: RESULTS[run.status],
@@ -35,7 +36,7 @@ export default function ImportRuns({ runs }: { runs: InstagramImportRun[] }) {
     <div className="rounded-card bg-night-800 px-4 py-1.5 lg:px-7 lg:py-2.5">
       <ul aria-label="Recent imports" className="divide-y divide-night-500 lg:hidden">
         {runs.map((run) => {
-          const { when, who, checked, read, added, result, bad } = wordRun(run);
+          const { when, who, checked, read, added, drafted, result, bad } = wordRun(run);
           return (
             <li key={run.id} className="py-3.5">
               <p className="flex justify-between gap-4 font-semibold">
@@ -47,6 +48,7 @@ export default function ImportRuns({ runs }: { runs: InstagramImportRun[] }) {
               <p className="mt-0.5 text-[15px] text-haze-200">
                 {who}, {checked}, {read}
                 {bad && `, ${added}`}
+                {drafted && `, ${drafted}`}
               </p>
               {run.error && <p className="mt-0.5 text-[15px] text-haze-200 [overflow-wrap:anywhere]">{run.error}</p>}
             </li>
@@ -67,7 +69,7 @@ export default function ImportRuns({ runs }: { runs: InstagramImportRun[] }) {
         </thead>
         <tbody className="divide-y divide-night-500 align-top text-[17px]">
           {runs.map((run) => {
-            const { when, who, checked, read, added, found, result, bad } = wordRun(run);
+            const { when, who, checked, read, added, drafted, found, result, bad } = wordRun(run);
             return (
               <tr key={run.id}>
                 <th scope="row" className="py-3.5 pr-4 font-semibold">
@@ -80,6 +82,7 @@ export default function ImportRuns({ runs }: { runs: InstagramImportRun[] }) {
                 </td>
                 <td className="py-3.5 pr-4">
                   {added}
+                  {drafted && <span className="block text-[15px]">{drafted}</span>}
                   {found && <span className="block text-[15px] text-haze-200">{found}</span>}
                 </td>
                 <td className={`max-w-[320px] py-3.5 ${bad ? "text-neon-red" : ""}`}>

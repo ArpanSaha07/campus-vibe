@@ -2,6 +2,7 @@ package com.campusvibe.instagram;
 
 import com.campusvibe.common.Logs;
 import com.campusvibe.event.Event;
+import com.campusvibe.event.EventDraftService;
 import com.campusvibe.event.EventRepository;
 import com.campusvibe.s3.MediaBucket;
 import com.campusvibe.s3.MediaKeys;
@@ -28,7 +29,8 @@ import java.util.stream.Collectors;
 /**
  * The import pipeline: fetch stories for the top enabled accounts, store each
  * new frame, read it with Claude, turn the events in it into candidates,
- * de-duplicate them, and publish the ones that pass {@link CandidateRules#publishBlockers}.
+ * match each to a club, de-duplicate them, and publish the ones that pass
+ * {@link CandidateRules#publishBlockers}. The rest become drafts for a person.
  *
  * <p>One run at a time across every instance, through a lease row in
  * {@code instagram_import_lock}. A failure is contained to its batch of
@@ -51,6 +53,8 @@ public class InstagramImportService {
     private final StoryMediaDownloader downloader;
     private final StoryEventExtractor extractor;
     private final InstagramPublishService publishService;
+    private final InstagramClubMatcher clubMatcher;
+    private final EventDraftService draftService;
     private final EventRepository eventRepository;
     private final TaxonomyService taxonomyService;
     private final S3Service s3Service;
@@ -87,6 +91,8 @@ public class InstagramImportService {
                                   StoryMediaDownloader downloader,
                                   StoryEventExtractor extractor,
                                   InstagramPublishService publishService,
+                                  InstagramClubMatcher clubMatcher,
+                                  EventDraftService draftService,
                                   EventRepository eventRepository,
                                   TaxonomyService taxonomyService,
                                   S3Service s3Service,
@@ -103,6 +109,8 @@ public class InstagramImportService {
         this.downloader = downloader;
         this.extractor = extractor;
         this.publishService = publishService;
+        this.clubMatcher = clubMatcher;
+        this.draftService = draftService;
         this.eventRepository = eventRepository;
         this.taxonomyService = taxonomyService;
         this.s3Service = s3Service;
@@ -266,6 +274,7 @@ public class InstagramImportService {
         if (!extractor.isConfigured()) {
             throw new IllegalStateException("ANTHROPIC_API_KEY is not set: nothing fetched, nothing published");
         }
+        removeStaleDrafts();
         boolean single = onlySourceId != null;
         List<InstagramSource> watched = single
                 ? sources.findWithClubById(onlySourceId).map(List::of).orElse(List.of())
@@ -303,6 +312,7 @@ public class InstagramImportService {
 
         int candidatesCreated = 0;
         int published = 0;
+        int drafted = 0;
         if (!work.isEmpty()) {
             ExecutorService pool = Executors.newFixedThreadPool(props.extraction().concurrency());
             try {
@@ -313,6 +323,7 @@ public class InstagramImportService {
                         Outcome o = f.get(10, TimeUnit.MINUTES);
                         candidatesCreated += o.candidates();
                         published += o.published();
+                        drafted += o.drafted();
                         if (o.failed()) failures++;
                     } catch (Exception e) {
                         failures++;
@@ -326,15 +337,16 @@ public class InstagramImportService {
 
         run.setCandidatesCreated(candidatesCreated);
         run.setAutoPublished(published);
+        run.setDrafted(drafted);
         run.setFailures(failures);
         Double usedAfter = fetcher.health().map(StoryFetcherClient.Health::usedUsd).orElse(null);
         if (usedBefore != null && usedAfter != null) {
             run.setFetchCostUsd(Math.max(0, usedAfter - usedBefore));
         }
         run.setStatus(failures > 0 ? InstagramImportRun.Status.PARTIAL : InstagramImportRun.Status.SUCCEEDED);
-        log.info("Instagram import run {}: {} accounts, {} stories + {} posts ({} new), {} events found, {} published, {} failures",
+        log.info("Instagram import run {}: {} accounts, {} stories + {} posts ({} new), {} events found, {} published, {} drafted, {} failures",
                 run.getId(), run.getAccountsRequested(), run.getStoriesFetched(), run.getPostsFetched(),
-                run.getStoriesNew(), candidatesCreated, published, failures);
+                run.getStoriesNew(), candidatesCreated, published, drafted, failures);
     }
 
     /**
@@ -451,7 +463,7 @@ public class InstagramImportService {
 
     record Work(Long storyId, Long sourceId, StoryFetcherClient.FetchedStory fetched) {}
 
-    record Outcome(int candidates, int published, boolean failed) {}
+    record Outcome(int candidates, int published, int drafted, boolean failed) {}
 
     Outcome process(Work w) {
         InstagramStory story = stories.findById(w.storyId()).orElseThrow();
@@ -466,7 +478,7 @@ public class InstagramImportService {
                 story.setAttemptCount(story.getAttemptCount() - 1);
                 story.setLastError("Not read yet: no ANTHROPIC_API_KEY configured");
                 stories.save(story);
-                return new Outcome(0, 0, false);
+                return new Outcome(0, 0, 0, false);
             }
             List<byte[]> frames = extraImages(w.fetched());
 
@@ -486,7 +498,7 @@ public class InstagramImportService {
             story.setStatus(InstagramStory.Status.FAILED);
             story.setLastError(truncate(e.getClass().getSimpleName() + ": " + e.getMessage(), 500));
             stories.save(story);
-            return new Outcome(0, 0, true);
+            return new Outcome(0, 0, 0, true);
         }
     }
 
@@ -546,13 +558,14 @@ public class InstagramImportService {
         if (cls == null || cls == StoryExtraction.Classification.PAST_EVENT
                 || cls == StoryExtraction.Classification.NOT_EVENT
                 || extraction.events() == null || extraction.events().isEmpty()) {
-            return new Outcome(0, 0, false);
+            return new Outcome(0, 0, 0, false);
         }
         Set<String> knownTopics = taxonomyService.listInterests().stream().map(InterestDTO::slug).collect(Collectors.toSet());
         Set<String> knownFormats = taxonomyService.listEventFormats().stream().map(EventFormatDTO::slug).collect(Collectors.toSet());
         Instant now = Instant.now();
         int created = 0;
         int published = 0;
+        int draftsMade = 0;
 
         for (StoryExtraction.ExtractedEvent e : extraction.events().stream().limit(MAX_EVENTS_PER_STORY).toList()) {
             InstagramEventCandidate c = new InstagramEventCandidate();
@@ -561,7 +574,7 @@ public class InstagramImportService {
             c.setTitle(CandidateRules.clean(e.title(), 200));
             c.setDescription(CandidateRules.clean(e.description(), 2000));
             c.setSummary(CandidateRules.clean(e.summary(), 300));
-            c.setHighlights(capped(e.highlights()));
+            c.setGoodToKnow(CandidateRules.cleanNotes(e.goodToKnow()));
             c.setAudience(CandidateRules.clean(e.audience(), 200));
             c.setCollaborators(capped(e.collaborators()));
             CandidateRules.Times t = CandidateRules.resolveTimes(e.startDate(), e.startTime(), e.endDate(), e.endTime(),
@@ -573,15 +586,13 @@ public class InstagramImportService {
             c.setStartTimeKnown(t.startTimeKnown());
             c.setEndTime(t.end());
             c.setEndTimeEstimated(t.endEstimated());
-            c.setLocation(CandidateRules.clean(e.location(), 300));
+            c.setLocation(CandidateRules.cleanPlace(e.location()));
             c.setPrice(CandidateRules.clean(e.price(), 100));
             c.setCapacity(CandidateRules.parseCapacity(e.capacity()));
             String url = CandidateRules.cleanUrl(e.registrationUrl());
             c.setRegistrationUrl(url != null ? url : story.getLinkUrl());
             c.setHostedBy(CandidateRules.clean(e.hostedBy(), 200));
             c.setRepost(e.repost());
-            // Published to the host's club, not the reposting one, when the
-            // story itself shows the host's handle.
             c.setHostHandle(CandidateRules.verifiedHostHandle(e.hostHandle(), e.hostedBy(), source.getHandle(),
                     story.getMentions(), extraction.ocrText(), story.getCaption()));
             c.setHostChecked(true);
@@ -592,10 +603,22 @@ public class InstagramImportService {
             c.setUncertainFields(capped(e.uncertainFields()));
             c.setWarnings(capped(e.warnings()));
             c.setMissingFields(CandidateRules.missingFields(c));
-            markDuplicate(c);
-            if (c.getStatus() == InstagramEventCandidate.Status.PENDING_REVIEW) {
-                c.setReviewReasons(CandidateRules.publishBlockers(c,
-                        props.autoPublish().enabled(), props.autoPublish().minConfidence(), now));
+            InstagramClubMatcher.Match match = clubMatcher.match(source.getId(), new InstagramClubMatcher.Evidence(
+                    c.getHostHandle(), c.getHostedBy(), e.repost(),
+                    CandidateRules.verifiedHandles(c.getCollaborators(), source.getHandle(), story.getMentions(),
+                            extraction.ocrText(), story.getCaption()),
+                    story.getMentions()));
+            c.setClubId(match.clubId());
+            List<String> reasons = CandidateRules.publishBlockers(c,
+                    props.autoPublish().enabled(), props.autoPublish().minConfidence(), now);
+            if (match.doubt() != null) reasons.addFirst(match.doubt());
+
+            InstagramEventCandidate drafted = markDuplicate(c);
+            // A clear post about an event that is waiting as a draft takes its place.
+            boolean replaces = drafted != null && reasons.isEmpty() && draftService.isUntouchedImport(drafted.getDraftId());
+            if (replaces) {
+                c.setStatus(InstagramEventCandidate.Status.PENDING_REVIEW);
+                c.setDuplicateOfCandidateId(null);
             }
             c = candidates.save(c);
             created++;
@@ -609,34 +632,67 @@ public class InstagramImportService {
                 }
             }
 
-            if (c.getStatus() == InstagramEventCandidate.Status.PENDING_REVIEW && c.getReviewReasons().isEmpty()) {
+            if (c.getStatus() != InstagramEventCandidate.Status.PENDING_REVIEW) continue;
+            if (reasons.isEmpty()) {
                 try {
-                    publishService.publish(c.getId());
+                    if (replaces) deleteObjects(publishService.publishInsteadOfDraft(c.getId(), drafted.getId()));
+                    else publishService.publish(c.getId());
                     published++;
+                    continue;
                 } catch (RuntimeException ex) {
-                    InstagramEventCandidate fresh = candidates.findById(c.getId()).orElse(c);
-                    List<String> reasons = new ArrayList<>(fresh.getReviewReasons());
-                    reasons.add("Could not publish: " + truncate(ex.getMessage(), 200));
                     log.warn("Could not publish candidate {}: {}", c.getId(), Logs.safe(ex.getMessage()));
-                    fresh.setReviewReasons(reasons);
-                    candidates.save(fresh);
+                    if (replaces) continue; // The draft is still there.
+                    reasons = List.of("It could not be published by itself. Check every field");
                 }
             }
+            try {
+                publishService.draft(c.getId(), reasons);
+                draftsMade++;
+            } catch (RuntimeException ex) {
+                log.warn("Could not draft candidate {}: {}", c.getId(), Logs.safe(ex.getMessage()));
+            }
         }
-        return new Outcome(created, published, false);
+        return new Outcome(created, published, draftsMade, false);
     }
 
-    private void markDuplicate(InstagramEventCandidate c) {
-        if (c.getDateTime() == null) return;
+    /** Imported drafts that nobody finished in time go by themselves, so the list stays worth reading. */
+    private void removeStaleDrafts() {
+        for (Long id : draftService.staleImports()) {
+            try {
+                deleteObjects(draftService.delete(id, null));
+            } catch (RuntimeException e) {
+                log.warn("Could not remove the old imported draft {}: {}", id, Logs.safe(e.getMessage()));
+            }
+        }
+    }
+
+    private void deleteObjects(List<String> keys) {
+        for (String key : keys) {
+            try {
+                s3Service.deleteObject(mediaBucket.name(), key);
+            } catch (RuntimeException e) {
+                log.warn("Could not delete photo {}; the object is orphaned", Logs.safe(key));
+            }
+        }
+    }
+
+    /**
+     * Marks a candidate whose event is here already.
+     *
+     * @return the earlier candidate when that event is still a draft, otherwise null
+     */
+    private InstagramEventCandidate markDuplicate(InstagramEventCandidate c) {
+        InstagramEventCandidate undated = sameWithoutADate(c);
+        if (undated != null) return markDuplicateOf(c, undated);
+        if (c.getDateTime() == null) return null;
         boolean dayOnly = !Boolean.TRUE.equals(c.getStartTimeKnown());
         Instant from = c.getDateTime().minus(Duration.ofHours(24));
         Instant to = c.getDateTime().plus(Duration.ofHours(24));
         for (Event ev : eventRepository.findByDateTimeBetween(from, to)) {
-            if (CandidateRules.sameEvent(c.getTitle(), c.getDateTime(), ev.getTitle(), ev.getDateTime(), dayOnly)
-                    || CandidateRules.sameSlot(c.getDateTime(), c.getLocation(), ev.getDateTime(), ev.getLocation())) {
+            if (sameEvent(c, ev.getOrganizer().getId(), ev.getTitle(), ev.getDateTime(), ev.getLocation(), dayOnly)) {
                 c.setStatus(InstagramEventCandidate.Status.DUPLICATE);
                 c.setDuplicateOfEventId(ev.getId());
-                return;
+                return null;
             }
         }
         String reshared = c.getStory().getFeedPostUrl();
@@ -649,16 +705,42 @@ public class InstagramImportService {
                     && !other.getStory().getId().equals(c.getStory().getId())
                     && Math.abs(Duration.between(c.getDateTime(), other.getDateTime()).toMinutes()) <= 30
                     && CandidateRules.titleSimilarity(c.getTitle(), other.getTitle()) >= 0.34;
-            if (samePost
-                    || CandidateRules.sameEvent(c.getTitle(), c.getDateTime(), other.getTitle(), other.getDateTime(),
-                            dayOnly || !Boolean.TRUE.equals(other.getStartTimeKnown()))
-                    || CandidateRules.sameSlot(c.getDateTime(), c.getLocation(), other.getDateTime(), other.getLocation())) {
-                c.setStatus(InstagramEventCandidate.Status.DUPLICATE);
-                c.setDuplicateOfCandidateId(other.getId());
-                if (other.getEventId() != null) c.setDuplicateOfEventId(other.getEventId());
-                return;
+            if (samePost || sameEvent(c, other.getClubId(), other.getTitle(), other.getDateTime(), other.getLocation(),
+                    dayOnly || !Boolean.TRUE.equals(other.getStartTimeKnown()))) {
+                return markDuplicateOf(c, other);
             }
         }
+        return null;
+    }
+
+    private static boolean sameEvent(InstagramEventCandidate c, String clubId, String title, Instant start,
+                                     String location, boolean dayOnly) {
+        if (c.getClubId() != null && clubId != null && !clubId.equals(c.getClubId())) {
+            return !dayOnly && CandidateRules.sameJointEvent(
+                    c.getTitle(), c.getDateTime(), c.getLocation(), title, start, location);
+        }
+        return CandidateRules.sameEvent(c.getTitle(), c.getDateTime(), title, start, dayOnly)
+                || (CandidateRules.sameSlot(c.getDateTime(), c.getLocation(), start, location)
+                // Whose it is being unknown, two different things can be on in one building.
+                && (clubId != null && clubId.equals(c.getClubId())
+                        || CandidateRules.titleSimilarity(c.getTitle(), title) > 0));
+    }
+
+    /** The same account's post about the same event, when either of the two gives no date. */
+    private InstagramEventCandidate sameWithoutADate(InstagramEventCandidate c) {
+        Instant now = Instant.now();
+        return candidates.findLiveOfSource(c.getSource().getId(), now, now.minus(Duration.ofDays(30))).stream()
+                .filter(other -> c.getDateTime() == null || other.getDateTime() == null)
+                .filter(other -> !other.getStory().getId().equals(c.getStory().getId()))
+                .filter(other -> CandidateRules.titleSimilarity(c.getTitle(), other.getTitle()) >= 0.8)
+                .findFirst().orElse(null);
+    }
+
+    private static InstagramEventCandidate markDuplicateOf(InstagramEventCandidate c, InstagramEventCandidate other) {
+        c.setStatus(InstagramEventCandidate.Status.DUPLICATE);
+        c.setDuplicateOfCandidateId(other.getId());
+        c.setDuplicateOfEventId(other.getEventId());
+        return other.getStatus() == InstagramEventCandidate.Status.DRAFTED && other.getDraftId() != null ? other : null;
     }
 
     private static List<String> filter(List<String> slugs, Set<String> known) {

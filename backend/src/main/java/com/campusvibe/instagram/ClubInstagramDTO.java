@@ -17,6 +17,7 @@ import java.time.Instant;
  * @param lastRunStatus       the club's latest Import now run: RUNNING, SUCCEEDED,
  *                            PARTIAL or FAILED; null if it never pressed it
  * @param lastRunPublished    events that run published; null while running or never run
+ * @param lastRunDrafted      events it left in the club's drafts; null likewise
  */
 public record ClubInstagramDTO(
         String handle,
@@ -27,5 +28,6 @@ public record ClubInstagramDTO(
         Instant nextImportAllowedAt,
         int eventsFound,
         String lastRunStatus,
-        Integer lastRunPublished) {
+        Integer lastRunPublished,
+        Integer lastRunDrafted) {
 }

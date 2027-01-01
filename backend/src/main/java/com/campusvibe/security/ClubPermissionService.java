@@ -100,7 +100,7 @@ public class ClubPermissionService {
                 .orElse(false);
     }
 
-    /** The team of the draft's club. A draft that does not exist is nobody's. */
+    /** The team of the draft's club. One that does not exist, or has no club, is nobody's. */
     public boolean canManageEventDraft(Authentication authentication, Long draftId) {
         User user = principalOf(authentication);
         if (user == null) {
@@ -110,6 +110,8 @@ public class ClubPermissionService {
             return true;
         }
         return eventDraftRepository.find(draftId)
+                // No club yet: a platform admin's, who was let through above.
+                .filter(draft -> draft.clubId() != null)
                 .map(draft -> canManageClub(authentication, draft.clubId()))
                 .orElse(false);
     }

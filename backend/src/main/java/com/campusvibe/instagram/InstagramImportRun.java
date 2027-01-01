@@ -52,6 +52,10 @@ public class InstagramImportRun {
     @Column(name = "auto_published", nullable = false)
     private Integer autoPublished = 0;
 
+    /** Left for a person to finish (V63). */
+    @Column(nullable = false)
+    private Integer drafted = 0;
+
     @Column(nullable = false)
     private Integer failures = 0;
 

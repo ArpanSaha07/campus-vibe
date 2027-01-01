@@ -23,7 +23,16 @@ import java.util.List;
 @NoArgsConstructor
 public class InstagramEventCandidate {
 
-    public enum Status { PENDING_REVIEW, PUBLISHED, REJECTED, DUPLICATE }
+    public enum Status {
+        /** Just read, not settled yet. */
+        PENDING_REVIEW,
+        /** A draft somebody has to finish: {@code draftId}. */
+        DRAFTED,
+        PUBLISHED,
+        /** Its draft was deleted, by a person or because the event passed. */
+        REJECTED,
+        DUPLICATE
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -47,8 +56,8 @@ public class InstagramEventCandidate {
     private String summary;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(columnDefinition = "jsonb", nullable = false)
-    private List<String> highlights = new ArrayList<>();
+    @Column(name = "good_to_know", columnDefinition = "jsonb", nullable = false)
+    private List<StoryExtraction.Note> goodToKnow = new ArrayList<>();
 
     private String audience;
 
@@ -128,6 +137,13 @@ public class InstagramEventCandidate {
 
     @Column(name = "auto_published", nullable = false)
     private Boolean autoPublished = false;
+
+    /** The club it was matched to; null when that was not certain. */
+    @Column(name = "club_id")
+    private String clubId;
+
+    @Column(name = "draft_id")
+    private Long draftId;
 
     @Column(name = "event_id")
     private Long eventId;

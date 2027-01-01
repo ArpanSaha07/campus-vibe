@@ -27,7 +27,7 @@ const POLL_MS = 5000;
  * switched on itself are checked on top of it, and ones a club switched off are
  * skipped even inside it.
  */
-export default function AdminInstagramImport() {
+export default function AdminInstagramImport({ onFinished }: { onFinished?: () => void }) {
   const [state, setState] = useState<AdminInstagram | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [draft, setDraft] = useState("");
@@ -57,8 +57,11 @@ export default function AdminInstagramImport() {
   useEffect(() => {
     if (!running) return;
     const id = window.setInterval(() => void load(), POLL_MS);
-    return () => window.clearInterval(id);
-  }, [running, load]);
+    return () => {
+      window.clearInterval(id);
+      onFinished?.();
+    };
+  }, [running, load, onFinished]);
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -86,7 +89,7 @@ export default function AdminInstagramImport() {
     setError("");
     try {
       setState(await startAdminInstagramImport());
-      setNotice("Import started. New events and their pages appear as it publishes them.");
+      setNotice("Import started. Complete events go up by themselves. The rest wait as drafts.");
     } catch (err) {
       setError(parseApiError(err, "We couldn't start an import. Try again."));
       void load();

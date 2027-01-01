@@ -20,6 +20,7 @@ public record InstagramImportRunDTO(
         int postsFetched,
         int eventsFound,
         int eventsPublished,
+        int eventsDrafted,
         int failures,
         String handle,
         String error) {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import AdminClubs from "@/app/components/admin/AdminClubs";
+import AdminImportedDrafts from "@/app/components/admin/AdminImportedDrafts";
 import AdminInstagramImport from "@/app/components/admin/AdminInstagramImport";
 import AdminRequests from "@/app/components/admin/AdminRequests";
 import type { PendingRequest } from "@/app/components/admin/RequestCard";
@@ -79,6 +80,8 @@ function Admin() {
   const [requests, setRequests] = useState<PendingRequest[] | null>(null);
   const [requestsFailed, setRequestsFailed] = useState(false);
   const [notice, setNotice] = useState("");
+  const [imports, setImports] = useState(0);
+  const countImport = useCallback(() => setImports((n) => n + 1), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -148,7 +151,8 @@ function Admin() {
 
       <div className="mt-9 flex flex-col gap-9 lg:mt-14 lg:gap-14">
         <AdminRequests requests={requests} failed={requestsFailed} onReview={review} />
-        <AdminInstagramImport />
+        <AdminImportedDrafts clubs={clubs} imports={imports} />
+        <AdminInstagramImport onFinished={countImport} />
         <AdminClubs
           clubs={clubs}
           failed={clubsFailed}

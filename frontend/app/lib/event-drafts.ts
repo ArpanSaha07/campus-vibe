@@ -11,6 +11,20 @@ export function listEventDrafts(clubId: string): Promise<EventDraft[]> {
   });
 }
 
+/** Events from Instagram that only a platform admin can finish. */
+export function listImportedDrafts(): Promise<EventDraft[]> {
+  return apiFetch<EventDraft[]>("/api/v1/admin/event-drafts", { auth: true });
+}
+
+/** Says whose event one from Instagram is. Platform admins only. */
+export function chooseDraftClub(id: number, clubId: string): Promise<EventDraft> {
+  return apiFetch<EventDraft>(`/api/v1/event-drafts/${id}/club`, {
+    method: "PUT",
+    body: JSON.stringify({ clubId }),
+    auth: true,
+  });
+}
+
 /** `null` means no such draft, or not one of yours. */
 export async function getEventDraft(id: string): Promise<EventDraft | null> {
   if (!/^\d+$/.test(id)) return null;

@@ -31,7 +31,7 @@ their poster as banner and an Instagram link, and 6 clubs were created for the a
   broken screen after the demo, before fixing. Two fixed 2026-11-26: the card now opens
   the event page instead of Instagram, and a poster fills 80% of the card's width
   instead of a third ([`instagram-import.md`](../architecture/instagram-import.md)).
-- [ ] **P0** **Events are created for clubs that do not exist as real club pages, while an
+- [ ] 2026-12-31: the import makes no clubs any more ([ADR-042](../decisions/ADR-042-the-import-drafts-what-it-is-not-sure-of.md)). The ones it made stay, and still block a real club from connecting its account. **P0** **Events are created for clubs that do not exist as real club pages, while an
   event page can only exist for an existing club.** The workflows disagree:
   `InstagramPublishService.clubFor` makes a placeholder club owned by the platform admin
   (`InstagramPublishService.java:222-240`), which the rest of the product does not treat as a
@@ -43,7 +43,7 @@ their poster as banner and an Instagram link, and 6 clubs were created for the a
   except reviewing held candidates. Admin: N, Import now, the last ten runs. Club: connect
   the handle, auto-import, Import now for that account alone. See
   [`tasks-completed.md`](tasks-completed.md).
-- [ ] **P2** **No way to review held candidates** (`PENDING_REVIEW`) from the UI. They stay
+- [x] Done 2026-12-31: they are event drafts. **P2** **No way to review held candidates** (`PENDING_REVIEW`) from the UI. They stay
   in the table, unpublished; the last two local runs held four.
 
 **Needed to run it at all (a fresh machine or environment):**
@@ -68,7 +68,7 @@ their poster as banner and an Instagram link, and 6 clubs were created for the a
 
 ## P0 — Correctness and security (from the review)
 
-- [ ] **A held-back candidate swallows the clear post about the same event.**
+- [x] Done 2026-12-31: a clear post replaces an untouched draft. **A held-back candidate swallows the clear post about the same event.**
   `markDuplicate` compares against `findLiveBetween`, which also returns `PENDING_REVIEW`
   candidates held by `CandidateRules.publishBlockers` (low confidence, uncertain date,
   auto-publish off) — `InstagramImportService.java:501`. There is no review screen, so the
@@ -78,7 +78,7 @@ their poster as banner and an Instagram link, and 6 clubs were created for the a
   **Fix:** compare only against `PUBLISHED` candidates and events, or publish the
   unblocked one and mark the held one as the duplicate.
 
-- [ ] **Duplicate detection merges events from different clubs.** The rules never look at
+- [x] Done 2026-12-31: `sameJointEvent`, and `enrich` stays within one club. **Duplicate detection merges events from different clubs.** The rules never look at
   the source or club — `CandidateRules.java:160`. `sameSlot` treats a short location as a
   match for a longer one (`titleSimilarity` returns 1 on token containment), the 30-minute
   rule needs only 0.5 title similarity, and `markDuplicate` (`InstagramImportService.java:492-497`)
@@ -99,7 +99,7 @@ their poster as banner and an Instagram link, and 6 clubs were created for the a
   **Fix:** renew the lease between batches, or take a database lock around candidate
   creation; await termination before releasing the lease; retry stale `PROCESSING` stories.
 
-- [ ] **Event links accept any https URL the fetcher returns.** `StoryMediaDownloader`
+- [x] Done 2026-12-31: `InstagramPublishService.sourceOf`. **Event links accept any https URL the fetcher returns.** `StoryMediaDownloader`
   allows only Instagram CDN hosts for images, but `applySourceLinks` checks only the
   `https://` prefix — `InstagramPublishService.java:185`, fed from
   `StoryFetcherClient.java:192` and `:237`. That link is every imported card's click target
@@ -110,7 +110,7 @@ their poster as banner and an Instagram link, and 6 clubs were created for the a
 
 ## P1 — Gaps found running it locally
 
-- [ ] **A failed publish is never retried.** A candidate whose publish throws stays
+- [x] Done 2026-12-31: it becomes a draft. **A failed publish is never retried.** A candidate whose publish throws stays
   `PENDING_REVIEW` with `Could not publish: …` in `review_reasons`
   (`InstagramImportService.java:477`). The only retry path, `findRetryable`
   (`InstagramImportService.java:179`), re-reads stories Claude could not read, not
