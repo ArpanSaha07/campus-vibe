@@ -258,6 +258,8 @@ public class PlannerRetrievalService {
         boolean listsTopic = !acts && !topics.isEmpty() && !topicMissed && !onlyTheirs && swapped.isEmpty()
                 && own == PlannerAsks.Own.NONE && !PlannerAsks.aboutClubs(prompt)
                 && (earlierPrompts.isEmpty() || !intent.followUp() || intent.others());
+        boolean listsAll = intent.everything() && !acts && !onlyTheirs && own == PlannerAsks.Own.NONE
+                && !PlannerAsks.aboutClubs(prompt) && !PlannerRanker.asksForLast(prompt);
         boolean nothingToSwapIn = previousEvents.isEmpty()
                 ? clubs.stream().allMatch(club -> previousClubs.contains(club.getId()))
                 : offered.stream().allMatch(event -> previousEvents.contains(event.getId()));
@@ -272,6 +274,7 @@ public class PlannerRetrievalService {
                         facts(intent, window, now, acts, topicMissed, allShown, !offered.isEmpty(), topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
                         ownFacts(own, ownEvents, PlannerAsks.clashes(prompt)),
                         listsTopic || onlyTheirs && !acts ? topicFacts(prompt, offered, onlyTheirs) : List.<String>of(),
+                        listsAll ? soonestFacts(offered) : List.<String>of(),
                         askFacts(prompt, acts, previousPicks.size(), intent, offered, swapped, namesFor(swapped), nothingToSwapIn))
                         .flatMap(List::stream).toList());
     }
@@ -355,6 +358,20 @@ public class PlannerRetrievalService {
                 .sorted(Comparator.comparing(Event::getDateTime))
                 .map(event -> PlannerPromptBuilder.oneLine(event.getTitle())).collect(Collectors.joining("; "))
                 + ". Set kind to event and pick all of them, those months away too, except any that miss a price, place or day they named.");
+    }
+
+    /**
+     * The soonest events by name, when every event is asked for. Left to choose,
+     * the real model answered the one word happening with a single event.
+     */
+    private static List<String> soonestFacts(List<Event> offered) {
+        if (offered.isEmpty()) {
+            return List.of();
+        }
+        return List.of("The soonest events are: " + offered.stream().limit(PlannerLimits.MAX_PICKS)
+                .map(event -> PlannerPromptBuilder.oneLine(event.getTitle())).collect(Collectors.joining("; "))
+                + ". Set kind to event and pick all of them. If one misses a price, place or day they named, "
+                + "pick the next candidate that fits instead.");
     }
 
     /** What else the words ask for that the model gets wrong when left to notice it. */

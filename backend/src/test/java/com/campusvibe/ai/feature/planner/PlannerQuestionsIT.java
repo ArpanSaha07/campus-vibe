@@ -145,4 +145,19 @@ class PlannerQuestionsIT extends PlannerCampus {
         assertThat(candidates.events()).isEmpty();
         assertThat(candidates.facts()).anyMatch(fact -> fact.contains("That was every one I could find"));
     }
+
+    /** Asked just happening, the model answered with one event of sixteen. */
+    @Test
+    void askingForEverythingNamesTheSoonestSix() {
+        campus(0);
+        assertThat(soonestFact("happening")).hasSize(1).allSatisfy(fact ->
+                assertThat(fact.split("\\. Set kind")[0].split("; ")).hasSize(PlannerLimits.MAX_PICKS));
+        assertThat(soonestFact("all my events")).isEmpty();
+        assertThat(soonestFact("what is the last event of all the events?")).isEmpty();
+    }
+
+    private List<String> soonestFact(String prompt) {
+        return retrievalService.retrieve(student.getId(), prompt, List.of(), NOW).facts().stream()
+                .filter(fact -> fact.startsWith("The soonest events are: ")).toList();
+    }
 }

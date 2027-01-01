@@ -272,7 +272,8 @@ an intro is held until the answer is whole.
 
 It also reads which of their own events a question means (going, saved, next, past); then
 only those are offered, and a fact line gives the complete answer. *Swap the first*, a
-message in French and *who is going?* each get a fact line too.
+message in French and *who is going?* each get a fact line too. So does asking for
+everything: it names the soonest six, because the real model answered *happening* with one.
 
 ### The search leg
 
