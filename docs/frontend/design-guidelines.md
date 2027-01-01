@@ -99,7 +99,7 @@ title with `titleSize`**, which steps down as it gets longer:
 *Neon Frost* prints at 68px; *Building AI voice agents: a hands-on workshop*
 prints at 36px and still fits three lines.
 
-Smallest text is `text-sm`, which is 15px here, apart from tab labels and counts. No capitals for effect,
+Smallest text is `text-sm`, which is 15px here, apart from tab labels, counts and the events in a phone's month grid. No capitals for effect,
 and no letter spacing.
 
 ## Shape and space

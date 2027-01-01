@@ -23,6 +23,7 @@ it("gives a student their own pages and nothing about running clubs", () => {
   expect(hrefs()).toEqual([
     "/profile",
     "/my-events",
+    "/my-calendar",
     "/my-clubs",
     "/profile/settings",
     "/about",

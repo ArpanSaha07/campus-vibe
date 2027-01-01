@@ -106,6 +106,11 @@ Settings  (protected)/profile/edit/    a phone starts at profile/settings/, the 
 ├── SettingsNav                    ui/SideNav, desktop only. A phone has settings/ instead
 └── SettingsPanel                  one section: title, form, SaveChangesBar
 
+My calendar  (protected)/my-calendar/page.tsx
+├── ui/ScreenTitle                 the month, Today and the arrows beside it
+├── EventMonth                     the grid. lib/month-events.ts places the events
+└── DaySheet                       ui/Sheet with one day's events
+
 My clubs  (protected)/my-clubs/page.tsx
 ├── club/ClubGrid
 └── event/EventRows                coming up from the clubs you follow
@@ -251,6 +256,7 @@ Sign up  over any page
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
 | `my-events/` | `MyEventsList` · `NextEventCard` · `EventDateFilter` · `EmptyFloor` |
+| `my-calendar/` | `EventMonth` · `DaySheet` |
 | `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
 | `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
 | `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `DraftRow` · `DeletePrompt` · `EventPeople` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
@@ -287,5 +293,6 @@ Sign up  over any page
 | `places.ts` | Place suggestions, and the link to Google Maps |
 | `event-path.ts` | The address of an event page |
 | `event-text.ts`, `event-zone.ts` | How dates, places and titles are printed |
+| `month-events.ts` | Which day, week and line of the month grid an event goes on |
 | `hues.ts` | The four tile colours and club initials |
 | `planner.ts` | Starters, follow-ups and limits |

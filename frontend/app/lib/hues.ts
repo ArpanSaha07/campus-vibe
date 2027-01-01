@@ -36,3 +36,11 @@ export function initialsOf(name: string): string {
     used.length === 1 ? used[0].slice(0, 2) : used[0].charAt(0) + used[1].charAt(0);
   return letters.toUpperCase();
 }
+
+/** The same colours without the glow, for shapes too small to hold one. */
+export const FLAT: Record<Hue, string> = {
+  yellow: "bg-neon-yellow",
+  pink: "bg-neon-pink",
+  cyan: "bg-neon-cyan",
+  lavender: "bg-neon-lavender",
+};

@@ -435,6 +435,13 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### My calendar — 2027-01-01
+
+A month grid at `/my-calendar`, in the account menu and on the You page, with the
+events someone is going to and never the ones they only saved
+([spec](../specs/2027-01-01-my-calendar.md)). `lib/month-events.ts` decides the day,
+week and line of each event; a party that ends by 6 AM stays on its own night.
+
 ### Clickable links in event and club text — 2027-01-01
 
 Links typed into an event's details, its Good to know notes or a club's description
