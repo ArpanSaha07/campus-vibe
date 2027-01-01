@@ -4,7 +4,7 @@
  * the planner's own endpoint, and writes the answers to
  * backend/target/planner-answers.txt.
  *
- *   node scripts/planner-answers.mjs              # all 107, a few minutes
+ *   node scripts/planner-answers.mjs              # all 108, a few minutes
  *   node scripts/planner-answers.mjs "my events"  # only those with this text
  *
  * The key comes from Infisical dev /backend, in memory, as dev.mjs reads it, or

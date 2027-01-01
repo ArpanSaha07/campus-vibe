@@ -834,6 +834,27 @@
 },
 {
 "group": "My events",
+"ask": "What events am I going to this week?",
+"good": "Only the events they said they will attend this week: the jazz night",
+"mine": {
+"going": [
+"Jazz Night"
+]
+},
+"prompt": [
+"The student means"
+],
+"events": [
+"Jazz Night"
+],
+"notEvents": [
+"Hackathon Kickoff",
+"Yoga for Finals",
+"Sunrise Hike"
+]
+},
+{
+"group": "My events",
 "ask": "what do I have next week?",
 "good": "The hackathon kickoff, and the saved yoga class",
 "mine": {

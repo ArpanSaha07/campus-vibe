@@ -10,10 +10,10 @@ clubs* gives two. After this ships it answers *all the events* with the events t
 are, offers at least four clubs when four fit, knows the student's profile, and
 answers questions about their own events.
 
-Arpan asked for the questions first: 107 of them, with what a good answer contains,
+Arpan asked for the questions first: 108 of them, with what a good answer contains,
 in `backend/src/test/resources/planner-questions.json`. `PlannerQuestionsIT` asks
 the 95 that do not depend on the model. The planner before this work had what it
-needs for 31; it now has it for all 95.
+needs for 31; it now has it for all 96.
 
 ## Behaviour
 
@@ -37,10 +37,10 @@ All by Claude, for Arpan to confirm.
 
 ## Out of scope
 
-- Wording, which only the real model shows. Twelve of the 107 questions are about that.
+- Wording, which only the real model shows. Twelve of the 108 questions are about that.
 - Any change to the limits of 15 messages and 15 chats, and any migration.
 
 ## Done when
 
 - `PlannerQuestionsIT` passes and lists each question in `backend/target/planner-questions.txt`.
-- All 107 were asked of the real model with `scripts/planner-answers.mjs` and the answers read.
+- All 108 were asked of the real model with `scripts/planner-answers.mjs` and the answers read.

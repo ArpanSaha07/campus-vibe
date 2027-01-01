@@ -547,12 +547,12 @@ which exist only in the browser. `ApiPlannerAction` (`:139`) and
 
 ### Tests
 
-- **The questions:** `PlannerQuestionsIT` asks the 107 in
+- **The questions:** `PlannerQuestionsIT` asks the 108 in
   `src/test/resources/planner-questions.json` over a seeded calendar and checks what the
   model is given: events, clubs, own events, facts. It writes
   `target/planner-questions.txt`. The 12 marked `model` depend on wording and are only
   listed. Add a phrasing here when a student's question goes wrong. Against the code
-  before this unit, 31 of 95 passed.
+  before this unit, 31 of 96 passed.
 - **The real answers:** `node scripts/planner-answers.mjs` asks the real model the same
   questions through the endpoint, on a throwaway database with the key from Infisical,
   and writes `backend/target/planner-answers.txt` for a person to read. It costs money,

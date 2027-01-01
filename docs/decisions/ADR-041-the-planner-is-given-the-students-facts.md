@@ -30,7 +30,7 @@ stay for actions only.
 
 ## Consequences
 
-- `PlannerQuestionsIT` checks 95 questions in seconds, with no key.
+- `PlannerQuestionsIT` checks 96 questions in seconds, with no key.
 - Prompts are longer, so each message costs somewhat more. Not measured.
 - Faculty and field of study reach OpenAI, as interests already did.
 - A phrasing the server misreads still gets the soonest events and the best clubs.
