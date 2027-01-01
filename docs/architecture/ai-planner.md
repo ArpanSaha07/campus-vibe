@@ -51,7 +51,7 @@ planner is unavailable*.
   ([ADR-019](../decisions/ADR-019-planner-answer-is-intro-plus-typed-picks.md)),
   produced by **one streamed call with a strict JSON schema**
   ([ADR-021](../decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md),
-  Proposed). `intro` must stay the schema's first property
+  Proposed). only `kind` may come before `intro` in the schema
   (`PlannerAnswers.java:54`), or nothing streams.
 - **The model may act, but the server decides what it may act on**
   ([ADR-023](../decisions/ADR-023-planner-acts-through-server-validated-tool-calls.md)).

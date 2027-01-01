@@ -49,16 +49,18 @@ final class PlannerAnswers {
         pick.put("additionalProperties", false);
 
         // LinkedHashMap: property order is the order the model writes them in,
-        // and intro must come first for IntroStreamReader to stream it.
+        // and only kind may come before intro, or IntroStreamReader cannot stream it.
+        // Kind is first so the model settles whether anything fits before it says
+        // so: with intro first it promised events above an empty answer.
         Map<String, Object> properties = new LinkedHashMap<>();
-        properties.put("intro", Map.of("type", "string"));
         properties.put("kind", Map.of("type", "string", "enum", List.of("event", "club", "none")));
+        properties.put("intro", Map.of("type", "string"));
         properties.put("picks", Map.of("type", "array", "items", pick));
 
         Map<String, Object> schema = new LinkedHashMap<>();
         schema.put("type", "object");
         schema.put("properties", properties);
-        schema.put("required", List.of("intro", "kind", "picks"));
+        schema.put("required", List.of("kind", "intro", "picks"));
         schema.put("additionalProperties", false);
         return schema;
     }

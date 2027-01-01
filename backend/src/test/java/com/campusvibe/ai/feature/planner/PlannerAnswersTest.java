@@ -117,8 +117,8 @@ class PlannerAnswersTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> properties = (Map<String, Object>) schema.get("properties");
 
-        assertThat(properties.keySet()).containsExactly("intro", "kind", "picks");
+        assertThat(properties.keySet()).containsExactly("kind", "intro", "picks");
         assertThat(schema.get("additionalProperties")).isEqualTo(false);
-        assertThat(schema.get("required")).isEqualTo(List.of("intro", "kind", "picks"));
+        assertThat(schema.get("required")).isEqualTo(List.of("kind", "intro", "picks"));
     }
 }

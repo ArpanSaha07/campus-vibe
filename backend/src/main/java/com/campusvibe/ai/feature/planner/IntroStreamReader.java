@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
  * frames (spec 2026-09-16-planner-backend, one streamed call with a strict
  * schema).
  *
- * <p>The schema puts {@code intro} first and providers emit properties in
- * schema order, so the answer starts {@code {"intro":"}. Fragments split
+ * <p>The schema puts {@code intro} straight after {@code kind}, and providers
+ * emit properties in schema order, so the answer starts {@code {"kind":"event","intro":"}. Fragments split
  * anywhere, including inside an escape such as {@code é} or between the
  * two halves of a surrogate pair, so an incomplete escape is held until the
  * rest arrives and a lone high surrogate is never handed out: serialised alone
@@ -23,7 +23,8 @@ import java.util.regex.Pattern;
  */
 final class IntroStreamReader {
 
-    private static final Pattern START = Pattern.compile("\\s*\\{\\s*\"intro\"\\s*:\\s*\"");
+    private static final Pattern START = Pattern.compile(
+            "\\s*\\{\\s*(?:\"kind\"\\s*:\\s*\"[a-z]*\"\\s*,\\s*)?\"intro\"\\s*:\\s*\"");
 
     private enum State { SEEKING, IN_INTRO, DONE, GAVE_UP }
 
