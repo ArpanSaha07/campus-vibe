@@ -36,6 +36,7 @@ public class ScriptedLlmClient implements LlmClient {
     private volatile Function<LlmRequest, List<String>> script = request -> List.of(
             "{\"intro\":\"Nothing fits.\",\"kind\":\"none\",\"picks\":[]}");
     private volatile RuntimeException failure;
+    private volatile LlmClient real;
     private volatile LlmRequest lastRequest;
     private final Deque<List<LlmRequest.ToolCall>> toolRounds = new ArrayDeque<>();
     private final List<LlmRequest> requests = new ArrayList<>();
@@ -43,6 +44,7 @@ public class ScriptedLlmClient implements LlmClient {
     public synchronized void reset() {
         configured = true;
         failure = null;
+        real = null;
         lastRequest = null;
         toolRounds.clear();
         requests.clear();
@@ -69,6 +71,11 @@ public class ScriptedLlmClient implements LlmClient {
         return List.copyOf(requests);
     }
 
+    /** Sends every request to this model instead of the script, until the next reset. */
+    public void passTo(LlmClient model) {
+        this.real = model;
+    }
+
     public void failWith(RuntimeException failure) {
         this.failure = failure;
     }
@@ -84,6 +91,9 @@ public class ScriptedLlmClient implements LlmClient {
 
     @Override
     public LlmClient.Turn streamTurn(LlmRequest request, Consumer<String> onText) {
+        if (real != null) {
+            return real.streamTurn(request, onText);
+        }
         List<LlmRequest.ToolCall> calls;
         synchronized (this) {
             lastRequest = request;
