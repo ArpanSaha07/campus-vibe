@@ -71,7 +71,7 @@ export default function PickCard({ pick, index }: { pick: PlannerPick; index: nu
           className="photo-fade absolute inset-x-0 bottom-0 hidden h-3/4 lg:block"
         />
       </div>
-      <div className="min-w-0 flex-1 lg:absolute lg:inset-x-5 lg:top-[104px] lg:flex lg:h-24 lg:flex-none lg:flex-col lg:justify-end">
+      <div className="min-w-0 flex-1 lg:absolute lg:inset-x-5 lg:top-0 lg:flex lg:h-[200px] lg:flex-none lg:flex-col lg:justify-end">
         <p
           className={`text-base font-semibold ${index % 2 === 0 ? "text-neon-yellow" : "text-neon-pink"} lg:text-neon-yellow`}
         >

@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * What a planner prompt asks for, read without the model: the topics, the
@@ -33,6 +34,7 @@ import java.util.stream.Collectors;
  * @param rangeInherited the time came from an earlier message, so it may be dropped when it fits nothing
  * @param followUp       the prompt leans on what was said before
  * @param everything     every event is asked for, not a kind of event
+ * @param everyOfKind    all of something is asked for, such as all the cultural events
  * @param others         something other than the last answer is asked for
  * @param aboutPrevious  the events of the clubs just recommended are asked for
  * @param aboutFollowed  the events of the clubs the student follows are asked for
@@ -40,7 +42,7 @@ import java.util.stream.Collectors;
  * @param byProgram      the student's own program or faculty is the topic
  */
 public record PlannerIntent(Set<String> topics, Window range, boolean rangeInherited, boolean followUp,
-                            boolean everything, boolean others, boolean aboutPrevious, boolean aboutFollowed,
+                            boolean everything, boolean everyOfKind, boolean others, boolean aboutPrevious, boolean aboutFollowed,
                             boolean byInterests, boolean byProgram) {
 
     /** A half-open stretch of time: events overlapping it count. */
@@ -130,6 +132,25 @@ public record PlannerIntent(Set<String> topics, Window range, boolean rangeInher
             "\\b(?:all|every|each|list|tous|toutes)\\b.*\\b" + EVENT_WORDS + "\\b|\\beverything\\b"
                     + "|\\bhow many " + EVENT_WORDS + "\\b|^ (?:happening|events?|evenements?) $"
                     + "|\\b(?:last|latest|final) event\\b");
+    private static final Pattern LAST = Pattern.compile("\\b(?:last|latest|final) event\\b");
+    /**
+     * The other words of a request for every event. Any word beyond these and
+     * {@link #FILLER} says which events: cultural is no topic in the catalogue,
+     * so all the cultural events was answered with the total of all events (BUG-084).
+     */
+    private static final Set<String> ASKING = Set.copyOf(List.of((
+            "a an all the that this these are is be s of in at on to for from and or with by every each everything list out "
+                    + "how many what whats which where when there here theres you your have has got i im id me my we us "
+                    + "can could would will please pls do does see view display get know want wanna need look looking "
+                    + "about around currently current right present entire whole full complete ever calendar site website app "
+                    + "page campusvibe vibe hi hello hey ok okay just so taking place coming up being held open posted listed "
+                    + "activity activities day days evening night morning afternoon year years date dates "
+                    + "monday tuesday wednesday thursday friday saturday sunday january february march april may june july "
+                    + "august september october november december st nd rd th pm am later until before after between "
+                    + "sign rsvp register save bookmark book add follow "
+                    + "tous toutes tout sur ce cet cette quels quelles quel quelle sont est il y de la le du au aux donne "
+                    + "donnez moi montre montrez liste qu qui que se passe disponibles disponible activites aujourd hui mois "
+                    + "lundi mardi mercredi jeudi vendredi samedi dimanche").split(" ")));
     private static final Pattern OTHERS = Pattern.compile(
             "\\b(?:like (?:these|those|this|that|them|it)|similar|more|others?|another|else|different|autres?)\\b");
     /** <em>Tell me more</em> is about the same thing, not another one. */
@@ -155,6 +176,7 @@ public record PlannerIntent(Set<String> topics, Window range, boolean rangeInher
         Window range = PlannerDates.rangeIn(current, now).orElse(null);
         boolean everything = EVERYTHING.matcher(current).find() && !OF_PREVIOUS.matcher(current).find();
         boolean followUp = !everything && isFollowUp(current);
+        boolean ofKind = !topics.isEmpty() || !LAST.matcher(current).find() && namesAKind(current);
 
         boolean rangeInherited = false;
         boolean keepsTopic = !CONTRAST.matcher(current).find();
@@ -176,12 +198,18 @@ public record PlannerIntent(Set<String> topics, Window range, boolean rangeInher
         }
         boolean aboutFollowed = FOLLOWED.matcher(current).find() && DOING.matcher(current).find();
         return new PlannerIntent(Set.copyOf(topics), range, rangeInherited, followUp,
-                everything && topics.isEmpty(),
+                everything && !ofKind, everything && ofKind,
                 OTHERS.matcher(current).find() && !MORE_ABOUT.matcher(current).find(),
                 OF_PREVIOUS.matcher(current).find() && DOING.matcher(current).find(),
                 aboutFollowed,
                 INTERESTS.matcher(current).find(),
                 PROGRAM.matcher(current).find());
+    }
+
+    private static boolean namesAKind(String text) {
+        return Stream.of(text.strip().split(" "))
+                .anyMatch(word -> !word.matches("\\d+(?:am|pm|st|nd|rd|th|h)?") && !FILLER.contains(word)
+                        && !ASKING.contains(word));
     }
 
     /** Points back, or is too short to stand alone: <em>tomorrow?</em>, <em>with food</em>. */
@@ -192,7 +220,7 @@ public record PlannerIntent(Set<String> topics, Window range, boolean rangeInher
 
     /** The same question without a time an earlier message named. */
     PlannerIntent withoutRange() {
-        return new PlannerIntent(topics, null, false, followUp, everything, others, aboutPrevious, aboutFollowed,
+        return new PlannerIntent(topics, null, false, followUp, everything, everyOfKind, others, aboutPrevious, aboutFollowed,
                 byInterests, byProgram);
     }
 
