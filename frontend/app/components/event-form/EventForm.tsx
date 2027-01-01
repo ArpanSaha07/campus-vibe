@@ -30,13 +30,15 @@ import { useFormPhotos } from "@/app/hooks/useFormPhotos";
 import { useInterestCatalogue } from "@/app/hooks/useInterestCatalogue";
 import { toEventInstance } from "@/app/lib/adapters";
 import { revalidateEvents } from "@/app/lib/actions/revalidate";
-import { dayFromKey } from "@/app/lib/agenda";
+import { dayFromKey, dayKey } from "@/app/lib/agenda";
 import { eventPath } from "@/app/lib/event-path";
 import { parseApiError } from "@/app/lib/auth-errors";
 import {
   MAX_EVENT_PHOTOS,
+  addEventDates,
   createEvent,
   deleteEventImage,
+  listSeries,
   setEventBanner,
   updateEvent,
   uploadEventImages,
@@ -56,12 +58,14 @@ import {
   previewEvent,
   toDraftFields,
   toEventFields,
+  toMoreDates,
   validateDraft,
   validateEventForm,
   type EventFormErrors,
   type EventFormValues,
 } from "@/app/lib/event-form";
-import { REPEAT_LABELS } from "@/app/lib/event-repeat";
+import { repeatText } from "@/app/lib/event-repeat";
+import { eventCalendarDay } from "@/app/lib/event-zone";
 import { addDays, campusToday } from "@/app/lib/my-events";
 import type { ApiEvent, EventDraft, EventInstance, ManagedClub } from "@/app/types";
 
@@ -150,6 +154,29 @@ export default function EventForm({
   });
   const { formats } = useEventFormats();
   const { interests } = useInterestCatalogue();
+
+  /** The other days a repeating event is up on. */
+  const [upDays, setUpDays] = useState<string[]>([]);
+  const seriesId = event?.seriesId;
+  const editedId = event && String(event.id);
+  useEffect(() => {
+    if (!seriesId) return;
+    let cancelled = false;
+    listSeries(seriesId)
+      // Without them the calendar does not mark them, and the server still refuses a double.
+      .catch(() => [])
+      .then((dates) => {
+        if (cancelled) return;
+        setUpDays(
+          dates
+            .filter(({ eventId }) => eventId !== editedId)
+            .map(({ dateTime }) => dayKey(eventCalendarDay(dateTime))),
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [seriesId, editedId]);
 
   const formRef = useRef<HTMLFormElement | null>(null);
   const [refusals, setRefusals] = useState(0);
@@ -247,7 +274,7 @@ export default function EventForm({
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (disabled || busy) return;
-    if (!passes(validateEventForm(values))) return;
+    if (!passes(validateEventForm(values, event))) return;
 
     setSaving("event");
     setFailure(null);
@@ -263,8 +290,7 @@ export default function EventForm({
         saved = await createEvent({
           ...fields,
           organizerId: values.clubId,
-          repeats: values.repeats || null,
-          repeatUntil: values.repeatUntil || null,
+          ...toMoreDates(values),
         });
       }
     } catch (err) {
@@ -274,13 +300,21 @@ export default function EventForm({
     }
     const path = eventPath(saved);
 
-    let photosFailed = "";
+    const unsaved: string[] = [];
     if (files.length > 0 && draftId === null) {
       try {
         // A new event that repeats shows the same photos on every date.
         await uploadEventImages(saved.eventId, files, event ? following : values.repeats !== "");
       } catch (err) {
-        photosFailed = parseApiError(err, "The upload was refused.");
+        unsaved.push(`The photos didn't upload. ${parseApiError(err, "The upload was refused.")}`);
+      }
+    }
+    // After the photos, which the new dates get too.
+    if (event && (event.seriesId ? values.customDates.length > 0 && values.repeats === "CUSTOM" : values.repeats)) {
+      try {
+        await addEventDates(saved.eventId, toMoreDates(values));
+      } catch (err) {
+        unsaved.push(`The new dates weren't added. ${parseApiError(err, "Try again in a moment.")}`);
       }
     }
 
@@ -292,10 +326,10 @@ export default function EventForm({
       // The pages catch up within five minutes.
     }
 
-    if (photosFailed) {
+    if (unsaved.length > 0) {
       setSaving(null);
       setSavedPath(path);
-      setFailure(`The event saved, but the photos didn't upload. ${photosFailed}`);
+      setFailure(`The event saved, but not all of it. ${unsaved.join(" ")}`);
       return;
     }
     router.push(path);
@@ -391,7 +425,7 @@ export default function EventForm({
         {event?.seriesId && event.repeats && (
           <FormSection
             title="Which dates?"
-            description={`This event repeats: ${REPEAT_LABELS[event.repeats].toLowerCase()}. Moving or removing a photo it already has changes this date only.`}
+            description={`${event.repeats === "CUSTOM" ? "This event has several dates" : `This event repeats: ${repeatText(event.repeats).toLowerCase()}`}. Moving or removing a photo it already has changes this date only.`}
           >
             <div role="group" aria-label="Which dates to change" className="flex flex-wrap gap-2">
               <FilterChip selected={!following} onClick={() => setFollowing(false)} disabled={disabled}>
@@ -545,16 +579,14 @@ export default function EventForm({
             </div>
             <p className="mt-3 text-sm text-haze-200">Montreal time</p>
           </div>
-          {!event && (
-            <RepeatField
-              firstDay={values.startDay}
-              repeats={values.repeats}
-              until={values.repeatUntil}
-              onChange={set}
-              error={errors.repeatUntil}
-              disabled={disabled}
-            />
-          )}
+          <RepeatField
+            values={values}
+            event={event}
+            upDays={upDays}
+            onChange={set}
+            errors={errors}
+            disabled={disabled}
+          />
         </FormSection>
 
         <FormSection title="Where">

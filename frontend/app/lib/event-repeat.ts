@@ -1,5 +1,5 @@
 import { formatEventDay, fromEventInputValue } from "@/app/lib/event-zone";
-import type { EventInstance, Repeat } from "@/app/types";
+import type { EventDate, EventInstance, Repeat } from "@/app/types";
 
 // Events that repeat. The backend makes the dates (`Repeat.java`); the same
 // rules are here so the form can say how many there will be before it saves.
@@ -12,7 +12,22 @@ export const REPEAT_LABELS: Record<Repeat, string> = {
   WEEKLY: "Every week",
   BIWEEKLY: "Every two weeks",
   MONTHLY: "Every month",
+  CUSTOM: "Custom",
 };
+
+/** The same for a reader, who did not pick it from a menu. */
+export const repeatText = (repeat: Repeat) =>
+  repeat === "CUSTOM" ? "Several dates" : REPEAT_LABELS[repeat];
+
+/** As `EventService.MAX_DATES` has it, the first one counted. */
+export const MAX_DATES = 60;
+
+/** `Tue Feb 9` */
+export const dayLabel = (day: string) => formatEventDay(fromEventInputValue(`${day}T12:00`)!);
+
+/** Dates at the event's own time. */
+export const atUsualTime = (days: string[]): EventDate[] =>
+  days.map((day) => ({ day, startTime: null, endTime: null }));
 
 // Days are counted in UTC, where each has 24 hours.
 const utcDay = (key: string) => new Date(`${key}T00:00Z`);
@@ -39,9 +54,9 @@ function sameWeekday(first: Date, monthsLater: number): Date {
   return new Date(start.getTime() + (offset + nthOf(first) * 7) * DAY_MS);
 }
 
-/** Every day it happens, `2027-01-15` each, up to and including the last one. */
+/** Every day it happens, `2027-01-15` each, up to and including the last one. Custom days follow no rule. */
 export function repeatDays(repeat: Repeat, firstDay: string, untilDay: string): string[] {
-  if (!firstDay || !untilDay) return [];
+  if (!firstDay || !untilDay || repeat === "CUSTOM") return [];
   const first = utcDay(firstDay);
   const until = utcDay(untilDay);
   const days: string[] = [];
@@ -66,8 +81,8 @@ export function latestRepeatDay(firstDay: string): string {
 
 /** `5 dates. The last is Tue Feb 9.` */
 export function repeatSummary(days: string[]): string {
-  const last = fromEventInputValue(`${days.at(-1)}T12:00`);
-  return last ? `${days.length} dates. The last is ${formatEventDay(last)}.` : "";
+  const last = days.at(-1);
+  return last ? `${days.length} dates. The last is ${dayLabel(last)}.` : "";
 }
 
 /**

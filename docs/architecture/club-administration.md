@@ -631,6 +631,9 @@ list must not make the app believe the user manages nothing.
   on both the edit and the create, and takes an advisory lock so two clubs cannot both
   get the last place. Only a change is checked, so a promoted club can always be saved.
   Spec: [`2027-01-01-promote-a-club-from-its-editor.md`](../specs/2027-01-01-promote-a-club-from-its-editor.md). Implementing agent.
+- 2027-01-01 — **custom dates.** `POST /api/v1/events/{id}/dates`, guarded by
+  `canManageEvent`, puts an event that is up on more dates. It never takes one away.
+  Spec: [`2027-01-01-custom-dates-for-events.md`](../specs/2027-01-01-custom-dates-for-events.md). Implementing agent.
 - 2026-12-31 — **a draft may have no club.** One from Instagram whose club is not
   certain is for platform admins only: `GET /api/v1/admin/event-drafts`, and
   `PUT /api/v1/event-drafts/{id}/club` to say whose it is

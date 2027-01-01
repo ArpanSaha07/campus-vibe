@@ -37,7 +37,7 @@
   "EventDraftFields": [
     "title", "description", "dateTime", "endTime", "location", "price", "capacity",
     "topics", "formats", "room", "address", "directions", "goodToKnow", "ticketUrl",
-    "repeats", "repeatUntil", "placeId", "startDay"
+    "repeats", "repeatUntil", "placeId", "startDay", "customDates"
   ],
 
   "PlaceSuggestionDTO": ["placeId", "name", "address"],
@@ -58,6 +58,8 @@
     "names"
   ],
   "EventNote": ["title", "text"],
+
+  "EventDate": ["day", "startTime", "endTime"],
 
   "ClubDTO": [
     "id", "name", "description", "followers", "logo", "socialLinks",

@@ -493,7 +493,17 @@ export interface ApiEvent {
   placeId: string | null;
 }
 
-export type Repeat = "WEEKLY" | "BIWEEKLY" | "MONTHLY";
+export type Repeat = "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "CUSTOM";
+
+/** One more date of an event, in Montreal time. Mirrors the backend EventDate. */
+export interface EventDate {
+  /** `2027-01-15` */
+  day: string;
+  /** `14:00`. Null for the same time as the event itself. */
+  startTime: string | null;
+  /** Null to run as long as the event. At or before the start, it is on the next day. */
+  endTime: string | null;
+}
 
 /** The event form as it was left. Mirrors the backend EventDraftFields. */
 export interface EventDraftFields {
@@ -517,6 +527,8 @@ export interface EventDraftFields {
   placeId: string | null;
   /** The day of a draft that has no start time yet, `2027-01-15`. */
   startDay: string | null;
+  /** The dates after the first, for `CUSTOM`. */
+  customDates: EventDate[] | null;
 }
 
 /** A place Google suggests. Mirrors the backend PlaceSuggestionDTO. */

@@ -141,8 +141,7 @@ public class EventDraftService {
         EventCreateRequest request = draft.fields().toRequest(draft.clubId());
         Event created = newEvents.from(request);
         drafts.findSource(id).ifPresent(source -> source.applyTo(created));
-        EventDTO event = eventService.createRepeating(created, draft.clubId(), actor,
-                request.repeats(), request.repeatUntil());
+        EventDTO event = eventService.createRepeating(created, draft.clubId(), actor, request.dates());
 
         List<String> draftKeys = drafts.images(id);
         List<String> eventKeys = new ArrayList<>();

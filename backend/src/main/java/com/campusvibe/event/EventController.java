@@ -108,7 +108,15 @@ public class EventController {
     @PreAuthorize("@clubPermissionService.canManageClub(authentication, #request.organizerId())")
     public EventDTO create(@RequestBody EventCreateRequest request, Authentication authentication) {
         return eventService.createRepeating(newEvents.from(request), request.organizerId(),
-                (User) authentication.getPrincipal(), request.repeats(), request.repeatUntil());
+                (User) authentication.getPrincipal(), request.dates());
+    }
+
+    /** Puts an event that is up on more dates, and answers with the event itself. */
+    @PostMapping("/{id}/dates")
+    @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
+    public EventDTO addDates(@PathVariable Long id, @RequestBody EventDatesRequest request,
+                             Authentication authentication) {
+        return eventService.addDates(id, request, (User) authentication.getPrincipal());
     }
 
     /**

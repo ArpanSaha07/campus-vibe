@@ -14,15 +14,24 @@ function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
-/** A month to pick one day from. It opens on the chosen day's month, or the first there is to pick from. */
+/** A month to pick a day from, or several with `chosen`. It opens on the chosen day's month, or the first there is to pick from. */
 export default function MonthCalendar({
   value,
+  opensOn = value,
+  chosen = [],
+  locked = [],
   onSelect,
   min = null,
   max = null,
   today = campusToday(),
 }: {
   value: Date | null;
+  /** The day whose month shows first, when it is not the chosen one. */
+  opensOn?: Date | null;
+  /** More chosen days, for picking several. The caller adds and removes them. */
+  chosen?: Date[];
+  /** Days that are taken and cannot be picked. */
+  locked?: Date[];
   onSelect: (day: Date) => void;
   /** Earliest selectable day, inclusive. null means unbounded. */
   min?: Date | null;
@@ -30,7 +39,7 @@ export default function MonthCalendar({
   max?: Date | null;
   today?: Date;
 }) {
-  const [month, setMonth] = useState(() => startOfMonth(value ?? (min && min > today ? min : today)));
+  const [month, setMonth] = useState(() => startOfMonth(opensOn ?? (min && min > today ? min : today)));
 
   function isSelectable(day: Date): boolean {
     const time = startOfDay(day).getTime();
@@ -86,10 +95,13 @@ export default function MonthCalendar({
         ))}
 
         {buildMonthGrid(month).map((day) => {
-          const isSelected = value !== null && isSameDay(day, value);
+          const isLocked = locked.some((other) => isSameDay(day, other));
+          const isSelected =
+            !isLocked &&
+            ((value !== null && isSameDay(day, value)) || chosen.some((other) => isSameDay(day, other)));
           const isToday = isSameDay(day, today);
           const isOutsideMonth = day.getMonth() !== month.getMonth();
-          const disabled = !isSelectable(day);
+          const disabled = isLocked || !isSelectable(day);
 
           let dayClasses = "text-white hover:bg-night-600";
           if (isOutsideMonth) dayClasses = "text-haze-300 hover:bg-night-600";
@@ -97,6 +109,7 @@ export default function MonthCalendar({
           if (isSelected) dayClasses = "bg-neon-yellow font-semibold text-night-900";
           // Last, so an out-of-range day never keeps a hover or today accent.
           if (disabled) dayClasses = "text-night-400 cursor-not-allowed";
+          if (isLocked) dayClasses = "bg-neon-yellow/25 font-semibold text-neon-yellow cursor-not-allowed";
 
           return (
             <button
@@ -104,6 +117,8 @@ export default function MonthCalendar({
               type="button"
               onClick={() => onSelect(startOfDay(day))}
               disabled={disabled}
+              // Only when it is: an unpressed button here would get a button's background.
+              aria-pressed={isSelected || undefined}
               aria-current={isToday ? "date" : undefined}
               aria-label={day.toLocaleDateString(undefined, {
                 weekday: "long",

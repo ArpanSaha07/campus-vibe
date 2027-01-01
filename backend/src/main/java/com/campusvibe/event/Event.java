@@ -107,7 +107,8 @@ public class Event {
     @Column(name = "ticket_url")
     private String ticketUrl;
 
-    /** Shared by the dates of an event that repeats (V61). Null, with repeats, for one that does not. */
+    /** Shared by the dates of an event that repeats (V61). Null, with repeats, for one that does not.
+     *  Changed only by {@link EventRepository#putInSeries}. */
     @Column(name = "series_id", updatable = false)
     private UUID seriesId;
 
@@ -169,7 +170,7 @@ public class Event {
     @Column(name = "interest_slug")
     private Set<String> topicSlugs = new HashSet<>();
 
-    /** The same event on another day of its series. The caller gives it a slug. */
+    /** The same event, photos too, on another day of its series. The caller gives it a slug. */
     Event onAnotherDay(Instant start, Instant end) {
         Event copy = new Event();
         copy.title = title;
@@ -188,6 +189,7 @@ public class Event {
         copy.ticketUrl = ticketUrl;
         copy.seriesId = seriesId;
         copy.repeats = repeats;
+        copy.images.addAll(images);
         copy.goodToKnow.addAll(goodToKnow);
         copy.topicSlugs.addAll(topicSlugs);
         copy.formatSlugs.addAll(formatSlugs);

@@ -6,9 +6,7 @@ import { inputClasses } from "@/app/components/ui/FormField";
 import MonthCalendar from "@/app/components/ui/MonthCalendar";
 import { usePopover } from "@/app/hooks/usePopover";
 import { dayFromKey, dayKey } from "@/app/lib/agenda";
-import { formatEventDay, fromEventInputValue } from "@/app/lib/event-zone";
-
-const dayLabel = (day: string) => formatEventDay(fromEventInputValue(`${day}T12:00`)!);
+import { dayLabel } from "@/app/lib/event-repeat";
 
 /** A day from a calendar. Its label and its error are drawn by the field around it. */
 export default function EventDayField({

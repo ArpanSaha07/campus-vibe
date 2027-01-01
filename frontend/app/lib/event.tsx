@@ -10,6 +10,7 @@ import type {
   EventNote,
   EventParticipants,
   MyEvent,
+  EventDate,
   Repeat,
 } from "@/app/types";
 
@@ -167,7 +168,12 @@ export interface NewEvent {
   repeats: Repeat | null;
   /** The last day it may repeat on, `2027-01-15`. */
   repeatUntil: string | null;
+  /** The dates after the first, for `CUSTOM`. */
+  customDates: EventDate[] | null;
 }
+
+/** The dates an event is on besides its own. */
+export type MoreEventDates = Pick<NewEvent, "repeats" | "repeatUntil" | "customDates">;
 
 /** Makes a change reach the later dates of a repeating event as well. */
 const scope = (following: boolean) => (following ? "?following=true" : "");
@@ -201,8 +207,8 @@ export async function createEvent(event: NewEvent): Promise<EventInstance> {
   return toEventInstance(created);
 }
 
-/** What the edit form sends: everything but the club and the dates it repeats on, which an event cannot change. */
-export type EventFields = Omit<NewEvent, "organizerId" | "repeats" | "repeatUntil">;
+/** What the edit form sends: everything but the club, which an event cannot change, and its other dates. */
+export type EventFields = Omit<NewEvent, "organizerId" | keyof MoreEventDates>;
 
 /**
  * An event exactly as the API holds it, bypassing Next's data cache.
@@ -239,6 +245,15 @@ export async function updateEvent(
     auth: true,
   });
   return toEventInstance(updated);
+}
+
+/** Puts an event that is up on more dates, with the photos it has. Never takes one away. */
+export async function addEventDates(eventId: string, dates: MoreEventDates): Promise<void> {
+  await apiFetch<ApiEvent>(`/api/v1/events/${eventId}/dates`, {
+    method: "POST",
+    body: JSON.stringify(dates),
+    auth: true,
+  });
 }
 
 /**

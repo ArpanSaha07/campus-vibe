@@ -4,9 +4,9 @@ import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { isFree } from "@/app/lib/event-text";
 import { normaliseWebLink } from "@/app/lib/links";
 import { googleMapsUrl } from "@/app/lib/places";
-import type { EventFields } from "@/app/lib/event";
-import { latestRepeatDay, repeatDays } from "@/app/lib/event-repeat";
-import type { ApiEvent, EventDraftFields, EventInstance, EventNote, Repeat } from "@/app/types";
+import type { EventFields, MoreEventDates } from "@/app/lib/event";
+import { MAX_DATES, latestRepeatDay, repeatDays } from "@/app/lib/event-repeat";
+import type { ApiEvent, EventDate, EventDraftFields, EventInstance, EventNote, Repeat } from "@/app/types";
 
 // What the event form holds, and how it becomes an event. Kept apart from the
 // screen so the rules can be tested without one.
@@ -42,6 +42,8 @@ export interface EventFormValues {
   repeats: Repeat | "";
   /** The last day it may repeat on, `2027-01-15`, empty until one is picked. */
   repeatUntil: string;
+  /** For `CUSTOM`, the dates to add to the first, soonest first. */
+  customDates: EventDate[];
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
@@ -107,9 +109,14 @@ export function eventFormValues(
     notes: event?.goodToKnow ?? [],
     topics: event?.topics ?? [],
     formats: event?.formats ?? [],
-    // An event that is up keeps the dates it has.
-    repeats: draft?.repeats ?? "",
+    repeats: event?.repeats ?? "",
     repeatUntil: draft?.repeatUntil ?? "",
+    customDates: (draft?.customDates ?? []).map(({ day, startTime, endTime }) => ({
+      day,
+      // The API adds seconds.
+      startTime: startTime?.slice(0, 5) ?? null,
+      endTime: endTime?.slice(0, 5) ?? null,
+    })),
   };
 }
 
@@ -122,7 +129,11 @@ export function defaultEnd(startDay: string, startTime: string): { endDay: strin
   return { endDay, endTime };
 }
 
-export function validateEventForm(values: EventFormValues): EventFormErrors {
+/** @param up the event being edited, which may be on several dates already */
+export function validateEventForm(
+  values: EventFormValues,
+  up?: Pick<ApiEvent, "seriesId">,
+): EventFormErrors {
   const errors: EventFormErrors = {};
   if (!values.clubId) errors.clubId = "Pick the club that runs it.";
   if (!values.title.trim()) errors.title = "Give the event a title.";
@@ -145,7 +156,10 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
   if (values.notes.some((note) => !note.title.trim() !== !note.text.trim())) {
     errors.notes = "Each fact needs both halves. Fill them in, or remove the fact.";
   }
-  if (values.repeats && values.startDay) {
+  if (values.repeats === "CUSTOM") {
+    const error = customDatesError(values, up);
+    if (error) errors.customDates = error;
+  } else if (values.repeats && values.startDay && !up?.seriesId) {
     if (!values.repeatUntil) errors.repeatUntil = "Pick the last date.";
     else if (values.repeatUntil > latestRepeatDay(values.startDay)) {
       errors.repeatUntil = "An event can repeat for up to a year.";
@@ -154,6 +168,25 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
     }
   }
   return errors;
+}
+
+function customDatesError(
+  { customDates, startDay }: EventFormValues,
+  up?: Pick<ApiEvent, "seriesId">,
+): string | null {
+  if (customDates.length === 0) return up?.seriesId ? null : "Pick at least one more date.";
+  if (customDates.length >= MAX_DATES) return `An event can have up to ${MAX_DATES} dates.`;
+  if (!startDay) return null;
+  if (customDates.some(({ day }) => day === startDay)) {
+    return "The first date is in the list too. Remove it there.";
+  }
+  if (!up && customDates.some(({ day }) => day < startDay)) {
+    return "Some dates are before the first one. Remove them, or change when it starts.";
+  }
+  if (customDates.some(({ day }) => day > latestRepeatDay(startDay))) {
+    return "The dates must be within a year of the first one.";
+  }
+  return null;
 }
 
 /** Only what a draft could not keep: everything else can wait until it is published. */
@@ -169,6 +202,16 @@ export function validateDraft(values: EventFormValues): EventFormErrors {
     errors.endDay = "Pick both a day and a time, so the draft can keep them.";
   }
   return errors;
+}
+
+/** The dates besides the first, as the API takes them. */
+export function toMoreDates({ repeats, repeatUntil, customDates }: EventFormValues): MoreEventDates {
+  const custom = repeats === "CUSTOM";
+  return {
+    repeats: repeats || null,
+    repeatUntil: (!custom && repeatUntil) || null,
+    customDates: custom ? customDates : null,
+  };
 }
 
 /** Everything as typed. Only for values `validateDraft` has passed. */
@@ -193,8 +236,7 @@ export function toDraftFields(values: EventFormValues): EventDraftFields {
     goodToKnow: values.notes.filter((note) => note.title.trim() || note.text.trim()),
     topics: values.topics,
     formats: values.formats,
-    repeats: values.repeats || null,
-    repeatUntil: values.repeatUntil || null,
+    ...toMoreDates(values),
     startDay: (!values.startTime && values.startDay) || null,
   };
 }

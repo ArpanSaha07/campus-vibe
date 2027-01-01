@@ -28,10 +28,13 @@ public record EventDraftFields(
         LocalDate repeatUntil,
         String placeId,
         // The day, for a draft that has no start time yet. Null once dateTime is set.
-        LocalDate startDay
+        LocalDate startDay,
+        // Null in a draft from before V64.
+        List<EventDate> customDates
 ) {
     EventCreateRequest toRequest(String clubId) {
         return new EventCreateRequest(title, description, dateTime, endTime, location, price, clubId, capacity,
-                topics, formats, room, address, directions, goodToKnow, ticketUrl, repeats, repeatUntil, placeId);
+                topics, formats, room, address, directions, goodToKnow, ticketUrl, repeats, repeatUntil,
+                customDates, placeId);
     }
 }

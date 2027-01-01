@@ -23,8 +23,8 @@ export default async function MoreDates({ event }: { event: EventInstance }) {
     <section aria-labelledby="dates-title" className="flex flex-col gap-3 lg:gap-5">
       <SectionTitle id="dates-title">More dates</SectionTitle>
       <p className="text-[17px] text-haze-200">
-        {REPEAT_LABELS[event.repeats]}
-        {more > 0 && `, with ${more} more after these`}. Each date has its own list of who is going.
+        {event.repeats !== "CUSTOM" && `${REPEAT_LABELS[event.repeats]}. `}
+        {more > 0 && `There are ${more} more after these. `}Each date has its own list of who is going.
       </p>
       <ul className="flex flex-wrap gap-2">
         {dates.slice(0, COUNT).map((date) => (
