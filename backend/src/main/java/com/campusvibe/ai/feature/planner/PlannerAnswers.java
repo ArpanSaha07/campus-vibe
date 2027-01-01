@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * The shape the model must answer in, and what the server keeps of an answer.
@@ -32,6 +34,11 @@ final class PlannerAnswers {
     static final String EMPTY_INTRO_WITH_PICKS = "Here's what I found.";
     static final String EMPTY_INTRO_WITHOUT_PICKS =
             "I couldn't find anything on the calendar that fits. You can ask for a different search.";
+
+    /** Added to an intro already on the page that led into picks there are none of. */
+    static final String NO_PICKS_AFTER_ALL = " I couldn't find any that fit, though.";
+    private static final Pattern LEADS_INTO_PICKS = Pattern.compile(
+            "^(?:here(?:['’]s| is| are)|voici) (?!how|what|comment|ce que)", Pattern.CASE_INSENSITIVE);
 
     /** The lines under it say what was done to each club and event. */
     static final String EMPTY_INTRO_WITH_ACTIONS = "Here's what I did.";
@@ -107,9 +114,24 @@ final class PlannerAnswers {
         return List.copyOf(kept);
     }
 
-    /** The intro as stored and shown: the model's, trimmed, or a fixed line when it wrote none. */
-    static String intro(ModelAnswer answer, List<PlannerPickDTO> kept, boolean acted) {
+    /** True while the start of an intro leads into picks, or is too short to tell. */
+    static boolean mayLeadIntoPicks(String start) {
+        Matcher matcher = LEADS_INTO_PICKS.matcher(start.stripLeading());
+        return matcher.lookingAt() || matcher.hitEnd();
+    }
+
+    /**
+     * The intro as stored and shown: the model's, trimmed, or a fixed line when
+     * it wrote none or led into picks that are not there.
+     *
+     * @param streamed whether the page already shows the model's
+     */
+    static String intro(ModelAnswer answer, List<PlannerPickDTO> kept, boolean acted, boolean streamed) {
         String intro = answer.intro().strip();
+        if (kept.isEmpty() && !acted && LEADS_INTO_PICKS.matcher(intro).find()) {
+            // Told that every tech event was shown, the real model still wrote: here are more.
+            return streamed ? intro + NO_PICKS_AFTER_ALL : EMPTY_INTRO_WITHOUT_PICKS;
+        }
         if (!intro.isEmpty()) return intro;
         if (acted) return EMPTY_INTRO_WITH_ACTIONS;
         return kept.isEmpty() ? EMPTY_INTRO_WITHOUT_PICKS : EMPTY_INTRO_WITH_PICKS;

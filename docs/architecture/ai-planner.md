@@ -266,6 +266,10 @@ model asks the student to say it plainly.
 *Follow both* after an answer that showed more than two gets no tools either, and the
 reply asks which two (`unclearBoth`): the real model followed all six.
 
+An intro that leads into picks (*here are more*) when none are kept is replaced, or
+corrected if the page already shows it (`PlannerAnswers.intro`). With no events to offer, such
+an intro is held until the answer is whole.
+
 It also reads which of their own events a question means (going, saved, next, past); then
 only those are offered, and a fact line gives the complete answer. *Swap the first*, a
 message in French and *who is going?* each get a fact line too.
