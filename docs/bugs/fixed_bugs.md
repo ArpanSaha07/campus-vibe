@@ -2,10 +2,11 @@
 
 Resolved issues, kept for history. Open issues live in [`bugs.md`](bugs.md).
 
-Last updated: **2026-12-31**
+Last updated: **2027-01-01**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-084](#bug-084) | Medium | 2027-01-01 | The planner introduced two cultural events with the total of all three: *all the cultural events* was read as all events |
 | [BUG-083](#bug-083) | Medium | 2026-12-31 | A planner answer could show its first sentence twice: the text written before a tool call was streamed, then the answer after it |
 | [BUG-082](#bug-082) | High | 2026-12-31 | The planner followed clubs, saved and RSVPed without being asked: every message offered the model every tool |
 | [BUG-081](#bug-081) | High | 2026-12-31 | A planner message sent with a refused token failed with *Something went wrong with that reply*: the 403 left as a bodiless 500, and the page never renewed the token |
@@ -76,6 +77,18 @@ Last updated: **2026-12-31**
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
 
 ---
+
+### BUG-084
+**The planner gives the total of every event above some of them** - Medium - FIXED 2027-01-01
+
+Found by Arpan on the live site. *Cultural* is no topic in the catalogue, so asking for all
+the cultural events counted as asking for everything, and a fact line told the model to
+state the total. `PlannerIntent.everyOfKind` is now true when the message has any word that
+says which events; the model is then told never to write the total. A named day drops the
+total too. Covered by `PlannerIntentTest` and `PlannerQuestionsIT`.
+
+The place line of an event pick was also cut off on a desktop under a two-line title:
+the text over the photo had a fixed 96 pixels (`PickCard`). It now has the photo's height.
 
 ### BUG-083
 **A planner answer repeats its first sentence** - Medium - FIXED 2026-12-31

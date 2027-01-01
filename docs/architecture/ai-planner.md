@@ -274,6 +274,7 @@ It also reads which of their own events a question means (going, saved, next, pa
 only those are offered, and a fact line gives the complete answer. *Swap the first*, a
 message in French and *who is going?* each get a fact line too. So does asking for
 everything: it names the soonest six, because the real model answered *happening* with one.
+All of a kind (*all the cultural events*) is not everything: the model must not give the total (BUG-084).
 
 ### The search leg
 

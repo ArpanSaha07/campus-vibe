@@ -199,6 +199,23 @@ class PlannerIntentTest {
                 CATALOGUE, NOW).topics()).contains("tech").doesNotContain("careers");
     }
 
+    /** BUG-084: two cultural events were introduced with the total of all three. */
+    @Test
+    void allOfAKindIsNotEverything() {
+        for (String prompt : List.of("show me all the cultural events", "all free events", "list every spooky event",
+                "all tech events", "tous les événements culturels")) {
+            assertThat(parse(prompt).everything()).as(prompt).isFalse();
+            assertThat(parse(prompt).everyOfKind()).as(prompt).isTrue();
+        }
+        for (String prompt : List.of("Give me all the events that are available on this platform.", "show me everything",
+                "how many events are there?", "list all events this weekend", "all events after 6pm on December 3rd",
+                "what is the last event on the calendar?", "tous les événements cette semaine",
+                "sign me up for everything this weekend")) {
+            assertThat(parse(prompt).everything()).as(prompt).isTrue();
+            assertThat(parse(prompt).everyOfKind()).as(prompt).isFalse();
+        }
+    }
+
     @Test
     void theKindOfQuestion() {
         assertThat(parse("all the events happening").everything()).isTrue();
