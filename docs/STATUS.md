@@ -61,6 +61,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | Date | What landed |
 |---|---|
 | 2027-01-01 | Custom dates and times in the Repeats menu, on create and edit (V64); backend first ([spec](specs/2027-01-01-custom-dates-for-events.md)) |
+| 2027-01-01 | Links in event details, notes and club descriptions open in a new tab |
 | 2027-01-01 | Free events can have a registration link that Save your spot opens (PR 140); backend first ([spec](specs/2026-12-31-club-event-management.md)) |
 | 2027-01-01 | A club is promoted to the homepage from its editor, four at most (PR 138) ([spec](specs/2027-01-01-promote-a-club-from-its-editor.md)) |
 | 2026-12-31 | Instagram events go only to existing clubs, or to drafts when unsure (V63, PR 137) ([spec](specs/2026-12-31-instagram-review-drafts.md)) |

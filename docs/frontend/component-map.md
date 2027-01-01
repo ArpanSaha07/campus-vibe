@@ -170,6 +170,7 @@ Sign up  over any page
 | `BackLink`, `BackButton` | To a named page, or back to where you came from |
 | `Button` | Every button and button-like link. `buttonClasses` gives the look alone |
 | `FilterChip`, `ChipRow` | One filter, and the row that scrolls on a phone and wraps on desktop |
+| `LinkedText` | What a club wrote, with its links clickable in a new tab. Found by `splitLinks` in `lib/links.ts` |
 | `Chip` | A plain fact, not pressable. |
 | `FormField` | Label, hint and error around a field, and the classes for each kind of field |
 | `Toggle` | An on or off switch |

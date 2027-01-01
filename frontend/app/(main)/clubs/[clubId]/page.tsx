@@ -8,6 +8,7 @@ import ClubHero from "@/app/components/club-page/ClubHero";
 import ClubPhotos from "@/app/components/club-page/ClubPhotos";
 import MoreClubs from "@/app/components/club-page/MoreClubs";
 import Chip from "@/app/components/ui/Chip";
+import LinkedText from "@/app/components/ui/LinkedText";
 import Page from "@/app/components/ui/Page";
 
 import type { ClubPageProps, EventInstance } from "@/app/types";
@@ -119,7 +120,7 @@ export default async function ClubPage({ params }: ClubPageProps) {
           )}
           {club.description && (
             <p className="max-w-[820px] text-[17px] leading-normal break-words whitespace-pre-line text-haze-100 lg:text-[19px] lg:leading-relaxed">
-              {club.description}
+              <LinkedText text={club.description} />
             </p>
           )}
           <div className="flex-none lg:ml-auto">

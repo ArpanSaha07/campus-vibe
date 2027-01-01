@@ -1,4 +1,5 @@
 import { Info } from "lucide-react";
+import LinkedText from "@/app/components/ui/LinkedText";
 import SectionTitle from "@/app/components/ui/SectionTitle";
 import type { EventNote } from "@/app/types";
 
@@ -26,7 +27,11 @@ export default function GoodToKnow({ notes }: { notes: EventNote[] }) {
             </span>
             <div>
               <h3 className="text-[17px] leading-snug font-bold lg:text-[19px]">{note.title}</h3>
-              {note.text && <p className="text-base text-haze-200">{note.text}</p>}
+              {note.text && (
+                <p className="text-base text-haze-200">
+                  <LinkedText text={note.text} />
+                </p>
+              )}
             </div>
           </li>
         ))}
