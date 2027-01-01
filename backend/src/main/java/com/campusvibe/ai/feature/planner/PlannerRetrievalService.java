@@ -227,6 +227,12 @@ public class PlannerRetrievalService {
                                 pool.soonest(), followed, interests),
                         PlannerRanker.asksAboutNow(prompt), now, PlannerLimits.MAX_CANDIDATE_EVENTS);
 
+        // Every event about the topic has been shown. Offered others, the real model called them more of the same.
+        boolean allShown = topicMissed && othersWanted && !previousEvents.isEmpty();
+        if (allShown) {
+            rankedEvents = List.of();
+        }
+
         // Their own events are the whole answer to a question about them, so nothing else is offered.
         PlannerAsks.Own own = PlannerAsks.own(prompt, earlierPrompts);
         List<PlannerCandidateRepository.OwnEvent> ownEvents = ownEvents(userId, own, intent, window, now).stream()
@@ -263,7 +269,7 @@ public class PlannerRetrievalService {
                         clubNames.stream().filter(club -> followed.contains(club.id()))
                                 .limit(PlannerLimits.MAX_FOLLOWED_CLUBS).toList()),
                 Stream.of(
-                        facts(intent, window, now, acts, topicMissed, othersWanted, topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
+                        facts(intent, window, now, acts, topicMissed, allShown, !offered.isEmpty(), topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
                         ownFacts(own, ownEvents, PlannerAsks.clashes(prompt)),
                         listsTopic || onlyTheirs && !acts ? topicFacts(prompt, offered, onlyTheirs) : List.<String>of(),
                         askFacts(prompt, acts, previousPicks.size(), intent, offered, swapped, namesFor(swapped), nothingToSwapIn))
@@ -475,7 +481,7 @@ public class PlannerRetrievalService {
     }
 
     /** What the model cannot work out from the lists, one line each. */
-    private List<String> facts(PlannerIntent intent, PlannerIntent.Window window, Instant now, boolean acts, boolean topicMissed, boolean othersWanted,
+    private List<String> facts(PlannerIntent intent, PlannerIntent.Window window, Instant now, boolean acts, boolean topicMissed, boolean allShown, boolean events,
                                Set<String> topics, boolean onlyTheirs, Set<String> onlyClubs, Set<String> named,
                                List<PlannerClubNames.Named> clubNames) {
         List<String> facts = new ArrayList<>();
@@ -491,9 +497,9 @@ public class PlannerRetrievalService {
                     + (then == 0 && !acts ? " If they asked for events, say there are none then and set kind to none. "
                             + "Do not offer events of another day." : ""));
         }
-        if (topicMissed && othersWanted) {
-            facts.add("No event about it is left that you have not shown in this chat. If they want more events, say you "
-                    + "have shown them all, and set kind to none.");
+        if (allShown) {
+            facts.add("No event about it is left that you have not shown in this chat. Set kind to none, and write this "
+                    + "intro, in their language: That was every one I could find. You can ask about another topic or day.");
         } else if (topicMissed) {
             facts.add("No event" + (intent.range() == null ? "" : " then") + " is tagged with what the student named ("
                     + topics.stream().sorted().limit(3).collect(Collectors.joining(", "))
@@ -501,7 +507,11 @@ public class PlannerRetrievalService {
         }
         if (onlyTheirs) {
             facts.add(onlyClubs.isEmpty() ? "The student asks about clubs they follow, and follows none."
-                    : "The student asks about events of certain clubs. Only events of those clubs are listed.");
+                    : events ? "The student asks about events of certain clubs. Only events of those clubs are listed."
+                    : "The student asks about events of certain clubs, and none of them has one"
+                            + (intent.range() == null ? "" : " then") + ". Set kind to none, and write this intro, in their "
+                            + "language: None of those clubs has an upcoming event on CampusVibe"
+                            + (intent.range() == null ? "." : " then."));
         }
         Set<String> asked = union(named, onlyClubs);
         if (!asked.isEmpty()) {
@@ -509,7 +519,8 @@ public class PlannerRetrievalService {
                     .map(event -> event.getOrganizer().getId()).collect(Collectors.toSet());
             clubNames.stream().filter(club -> asked.contains(club.id()) && !busy.contains(club.id()))
                     .forEach(club -> facts.add(PlannerPromptBuilder.oneLine(club.name()) + " has no upcoming events"
-                            + (intent.range() == null ? "." : " then.")));
+                            + (intent.range() == null ? "." : " then.")
+                            + (named.contains(club.id()) ? " If the student asked for its events, say only that and set kind to none." : "")));
         }
         return List.copyOf(facts);
     }

@@ -130,4 +130,19 @@ class PlannerQuestionsIT extends PlannerCampus {
         Files.write(Path.of("target", "planner-questions.txt"), report);
         assertThat(failed).isEmpty();
     }
+
+    /** The model offered the career fair as one more tech event. */
+    @Test
+    void anyOthersAfterEveryTechEventOffersNone() {
+        campus(0);
+        List<PlannerPickDTO> shown = List.of("Building AI Voice Agents", "Make Your Own Website", "Inclusive AI",
+                        "Hackathon Kickoff", "The Forge").stream()
+                .map(title -> new PlannerPickDTO("event", String.valueOf(events.get(title)), "fits.")).toList();
+        PlannerRetrievalService.Candidates candidates = retrievalService.retrieve(student.getId(), "any others?", List.of(
+                new PlannerMessageRepository.Row(0, "user", "tech events", List.of(), NOW),
+                new PlannerMessageRepository.Row(1, "assistant", "Here you go.", shown, NOW)), NOW);
+
+        assertThat(candidates.events()).isEmpty();
+        assertThat(candidates.facts()).anyMatch(fact -> fact.contains("That was every one I could find"));
+    }
 }
