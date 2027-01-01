@@ -85,18 +85,19 @@ class PlannerRankerTest {
     }
 
     @Test
-    void clubsRankByContextThenOrganizerFollowedAndInterests() {
+    void clubsRankByTopicThenContextOrganizerFollowedAndInterests() {
         List<PlannerRanker.ClubFacts> clubs = List.of(
+                new PlannerRanker.ClubFacts("topical", Set.of()),
                 new PlannerRanker.ClubFacts("searched", Set.of()),
                 new PlannerRanker.ClubFacts("organizer", Set.of()),
                 new PlannerRanker.ClubFacts("context", Set.of()),
                 new PlannerRanker.ClubFacts("followed", Set.of("music")));
 
         List<PlannerRanker.ClubFacts> ranked = PlannerRanker.rankClubs(clubs, Map.of("searched", 0.05),
-                Set.of("context"), List.of("organizer"), Set.of("followed"), Set.of("music"), 3);
+                Set.of("topical"), Set.of("context"), List.of("organizer"), Set.of("followed"), Set.of("music"), 4);
 
         assertThat(ranked.stream().map(PlannerRanker.ClubFacts::id))
-                .containsExactly("context", "followed", "organizer");
+                .containsExactly("topical", "context", "followed", "organizer");
     }
 
     @Test

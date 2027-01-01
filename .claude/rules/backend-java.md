@@ -124,6 +124,13 @@ Kept deliberately short: this loads on every backend Java read.
   second copy, and it must run outside a transaction. A new kind needs a switch
   in Settings as well.
   ([`email-notifications.md`](../../docs/architecture/email-notifications.md))
+- **A planner question takes its day or topic from the last one only when it is a
+  follow-up.** Inheriting always made *all the events* answer none. Change
+  `PlannerIntent` with `PlannerQuestionsIT` running, and add the phrasing to
+  `planner-questions.json`. ([BUG-080](../../docs/bugs/fixed_bugs.md#bug-080))
+- **Offer the planner model only the tools the message asks for**
+  (`PlannerAsks.tools`). A prompt rule did not stop it acting unasked.
+  ([BUG-082](../../docs/bugs/fixed_bugs.md#bug-082))
 - **The IT suites need Testcontainers:** `node scripts/verify.mjs --full`.
 - **A new table that names a person cascades from `users`, or is cleared in
   `AccountClosureService`.** Closing an account deletes everything about them.

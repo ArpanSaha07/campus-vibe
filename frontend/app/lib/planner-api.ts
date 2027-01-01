@@ -6,6 +6,7 @@ import {
   toPlannerPicks,
   toPlannerUsage,
 } from "@/app/lib/adapters";
+import { renewAccess } from "@/app/lib/session";
 import type {
   ApiPlannerConversation,
   ApiPlannerConversationList,
@@ -93,6 +94,11 @@ export class PlannerReplyError extends Error {
   }
 }
 
+/** The server did not accept who is asking. */
+export function isRefused(err: unknown): err is ApiError {
+  return err instanceof ApiError && (err.status === 401 || err.status === 403);
+}
+
 export interface PlannerReply {
   messageId: string;
   picks: PlannerPick[];
@@ -167,16 +173,23 @@ export async function sendPlannerMessage(
     signal,
   }: { onDelta: (text: string) => void; onStatus?: (text: string) => void; signal?: AbortSignal },
 ): Promise<PlannerReply> {
-  const res = await apiFetchResponse(
-    `${BASE}/conversations/${encodeURIComponent(conversationId)}/messages`,
-    {
+  const ask = () =>
+    apiFetchResponse(`${BASE}/conversations/${encodeURIComponent(conversationId)}/messages`, {
       method: "POST",
       auth: true,
       body: JSON.stringify({ content }),
       headers: { Accept: "text/event-stream" },
       signal,
-    },
-  );
+    });
+  let res: Response;
+  try {
+    res = await ask();
+  } catch (err) {
+    // A chat left open can outlive its token. Refused before the message was
+    // read, so asking again cannot count it or act on it twice (BUG-081).
+    if (!isRefused(err) || !(await renewAccess())) throw err;
+    res = await ask();
+  }
   if (!res.body) throw new PlannerReplyError("EMPTY_STREAM", "The planner sent no reply.");
 
   // An object rather than two lets: TypeScript does not see assignments made

@@ -68,6 +68,7 @@ class PlannerAgentIT extends PlannerIntegrationTest {
         List<Frame> frames = frames(send(user, chat, "Follow the chess club please"));
 
         assertThat(eventsOf(frames)).contains("status", "delta", "done");
+        assertThat(streamedText(frames)).isEqualTo("You now follow Chess Club.");
         assertThat(frames.stream().filter(frame -> frame.event().equals("status")).findFirst().orElseThrow()
                 .data().path("text").asString()).isEqualTo("Following clubs…");
         JsonNode done = done(frames);
@@ -166,7 +167,7 @@ class PlannerAgentIT extends PlannerIntegrationTest {
         llm.callTools(call("c1", PlannerTools.FOLLOW_CLUB, "rowing-club", "no-such-club"));
         llm.answerWith(request -> List.of(ANSWER));
 
-        JsonNode done = done(frames(send(user, chat, "chess workshop this week")));
+        JsonNode done = done(frames(send(user, chat, "Book the chess workshop this week")));
 
         assertThat(llm.requests().get(0).messages().get(0).content()).doesNotContain("Rowing Club");
         assertThat(done.path("actions").get(0).path("outcome").asString()).isEqualTo(PlannerAction.NOT_ALLOWED);
@@ -241,5 +242,16 @@ class PlannerAgentIT extends PlannerIntegrationTest {
         List<LlmRequest> requests = llm.requests();
         assertThat(requests).hasSize(PlannerLimits.MAX_TOOL_ROUNDS + 1);
         assertThat(requests.get(PlannerLimits.MAX_TOOL_ROUNDS).toolsAllowed()).isFalse();
+    }
+
+    /** BUG-082: the real model followed a club when asked about it. */
+    @Test
+    void aQuestionThatAsksForNoActionGivesTheModelNoTools() throws Exception {
+        User user = student("no-tools@campus.com");
+        send(user, newChat(user), "Tell me about the chess club");
+
+        assertThat(llm.requests()).hasSize(1);
+        assertThat(llm.requests().get(0).toolsAllowed()).isFalse();
+        assertThat(llm.requests().get(0).tools()).isEmpty();
     }
 }

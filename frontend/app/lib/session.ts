@@ -162,6 +162,17 @@ setTokenSource(async () => {
   return access?.token ?? null;
 });
 
+/**
+ * Asks for a new access token now, for a request the server refused although
+ * this tab still looks signed in. True when there is one to try again with.
+ */
+export async function renewAccess(): Promise<boolean> {
+  if (checking) await checking;
+  const refused = access?.token;
+  await checkSession();
+  return access !== null && access.token !== refused;
+}
+
 // --- signing in and out ------------------------------------------------------
 
 /** Every way of signing in ends here. */
