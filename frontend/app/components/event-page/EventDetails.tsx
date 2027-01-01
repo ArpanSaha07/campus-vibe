@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import LinkedText from "@/app/components/ui/LinkedText";
 import SectionTitle from "@/app/components/ui/SectionTitle";
 
 /** Past this a phone shows the start and Read more. */
@@ -18,7 +19,7 @@ export default function EventDetails({ text }: { text: string }) {
           long && !open ? "max-lg:line-clamp-4" : ""
         }`}
       >
-        {text || "The club has not written anything about this one yet."}
+        <LinkedText text={text || "The club has not written anything about this one yet."} />
       </p>
       {long && (
         <button

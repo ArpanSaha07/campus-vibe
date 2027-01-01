@@ -435,6 +435,12 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### Clickable links in event and club text — 2027-01-01
+
+Links typed into an event's details, its Good to know notes or a club's description
+open in a new tab. `splitLinks` in `frontend/app/lib/links.ts` finds them, so nothing
+stored changes and old events have it too. Email addresses stay plain text.
+
 ### A registration link for free events — 2027-01-01
 
 Save your spot opens the club's own page, then asks Did you register?

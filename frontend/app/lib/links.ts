@@ -97,3 +97,50 @@ export function instagramHandle(value: string | null | undefined): string | null
 export function isEmailShaped(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
+
+/** A piece of a description: plain when `href` is null, otherwise a link. */
+export type TextPart = { text: string; href: string | null };
+
+/**
+ * A link as people type one: with `http(s)://`, with `www.`, or bare, such as
+ * `mcgill.ca/events`.
+ *
+ * A bare name counts only with an ending from these lists, and the shorter,
+ * word-like endings only with a path, or `Node.js`, `7.30` and a missed space
+ * after a full stop would become links. Neither side may touch an `@`, which
+ * leaves email addresses alone.
+ */
+const LINK_IN_TEXT =
+  /(?<![\w@.-])(?:https?:\/\/(?=\w)|www\.(?=\w)|(?:[a-z0-9-]+\.)+(?:(?:com|ca|org|net|edu)(?![\w@-]|\.\w)|(?:app|be|co|ee|events|gg|gle|io|link|ly|ma|me|page|tv)(?=\/\w)))[^\s<>"“”«»]*/gi;
+
+/** The link without the punctuation of the sentence around it. */
+function trimLinkEnd(link: string): string {
+  let end = link.length;
+  for (; end > 0; end--) {
+    const last = link[end - 1];
+    if (/[.,!?;:'’*…]/.test(last)) continue;
+    // A closing bracket belongs to the link only if it was opened inside it.
+    const open = last === ")" ? "(" : last === "]" ? "[" : null;
+    if (!open) break;
+    const kept = link.slice(0, end);
+    if (kept.split(open).length >= kept.split(last).length) break;
+  }
+  return link.slice(0, end);
+}
+
+/** Splits what someone wrote into text and links. Joined, the parts are the original. */
+export function splitLinks(text: string): TextPart[] {
+  const parts: TextPart[] = [];
+  let from = 0;
+  for (const match of text.matchAll(LINK_IN_TEXT)) {
+    const link = trimLinkEnd(match[0]);
+    const href = normaliseWebLink(link);
+    // `https://mcgill.ca@evil.com` reads as McGill and opens evil.com.
+    if (!href || new URL(href).username || new URL(href).password) continue;
+    if (match.index > from) parts.push({ text: text.slice(from, match.index), href: null });
+    parts.push({ text: link, href });
+    from = match.index + link.length;
+  }
+  if (from < text.length) parts.push({ text: text.slice(from), href: null });
+  return parts;
+}
