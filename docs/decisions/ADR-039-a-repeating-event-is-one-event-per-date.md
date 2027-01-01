@@ -32,9 +32,10 @@ which goes by day, shows every date.
 
 - Each date has its own people, address and reminder.
 - The series does not renew itself. After a year the club puts it up again.
-- An event that is up cannot start repeating, or change how often it does.
+- An event that is up can get more dates, but not another pattern (V64,
+  [spec](../specs/2027-01-01-custom-dates-for-events.md)).
 - The dates share photo objects, so an object goes only when no date shows it.
 
 ## Revisit when
 
-Clubs run events that repeat for longer than a year, or on several days a week.
+Clubs run events that repeat for longer than a year.

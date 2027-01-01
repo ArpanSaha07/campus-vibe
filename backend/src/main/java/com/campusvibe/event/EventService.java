@@ -15,9 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -26,6 +29,9 @@ import java.util.UUID;
 public class EventService {
     /** The longest an event may run (Arpan, 2026-09-15); V35 checks the same. */
     public static final Duration MAX_EVENT_LENGTH = Duration.ofDays(14);
+
+    /** The most dates one event may have: a year of weeks, and a few. */
+    static final int MAX_DATES = 60;
 
     /** Where every event takes place, so where a weekday and a clock time are read. */
     private static final ZoneId ZONE = ZoneId.of("America/Toronto");
@@ -103,33 +109,123 @@ public class EventService {
      * people, and can be moved or deleted without the others.
      */
     @Transactional
-    public EventDTO createRepeating(Event event, String organizerId, User actor, Repeat repeats, LocalDate until) {
-        if (repeats == null) return create(event, organizerId, actor);
+    public EventDTO createRepeating(Event event, String organizerId, User actor, EventDatesRequest dates) {
+        if (dates.repeats() == null) return create(event, organizerId, actor);
         requireValidTimes(event.getDateTime(), event.getEndTime());
+        List<Span> others = otherDates(event, dates);
+        if (!others.getFirst().start().isAfter(event.getDateTime())) {
+            throw new RequestValidationException("The other dates must come after the first one");
+        }
+        event.setSeriesId(UUID.randomUUID());
+        event.setRepeats(dates.repeats());
+        EventDTO first = create(event, organizerId, actor);
+        for (Span date : others) putUpOn(event, date);
+        return first;
+    }
+
+    /**
+     * Puts an event that is up on more dates, with the photos it has.
+     *
+     * <p>Only adds. A date that is up has people on it, so it goes only when
+     * somebody deletes it. One that already repeats takes CUSTOM alone: another
+     * pattern over the first would double its dates.
+     */
+    @Transactional
+    public EventDTO addDates(Long id, EventDatesRequest dates, User actor) {
+        Event event = findEvent(id);
+        if (dates.repeats() == null) {
+            throw new RequestValidationException("Say which dates to add");
+        }
+        List<Event> series = event.getSeriesId() == null ? List.of(event)
+                : eventRepository.findBySeriesId(event.getSeriesId());
+        if (event.getSeriesId() != null && dates.repeats() != Repeat.CUSTOM) {
+            throw new RequestValidationException("This event already repeats. Pick the dates to add");
+        }
+        List<Span> others = otherDates(event, dates);
+        List<Instant> starts = others.stream().map(Span::start).toList();
+        if (series.stream().anyMatch(date -> starts.contains(date.getDateTime()))) {
+            throw new RequestValidationException("The event is already up on one of those dates");
+        }
+        if (series.size() + others.size() > MAX_DATES) throw tooManyDates();
+
+        UUID seriesId = event.getSeriesId() == null ? UUID.randomUUID() : event.getSeriesId();
+        eventRepository.putInSeries(series.stream().map(Event::getId).toList(), seriesId, dates.repeats().name());
+        // For the copies and the answer: the update above does not touch the loaded event.
+        event.setSeriesId(seriesId);
+        event.setRepeats(dates.repeats());
+        for (Span date : others) putUpOn(event, date);
+        record(event, actor, ClubAuditAction.EVENT_CREATED);
+        return eventMapper.apply(event);
+    }
+
+    private record Span(Instant start, Instant end) {}
+
+    private void putUpOn(Event event, Span date) {
+        Event next = event.onAnotherDay(date.start(), date.end());
+        next.setSlug(allocateSlug(next.getTitle()));
+        searchIndexService.indexEvent(eventRepository.saveAndFlush(next));
+    }
+
+    /** When the event is on each of its other dates, soonest first. At least one. */
+    private static List<Span> otherDates(Event event, EventDatesRequest dates) {
+        ZonedDateTime first = event.getDateTime().atZone(ZONE);
+        LocalDate day = first.toLocalDate();
+        List<EventDate> others = dates.repeats() == Repeat.CUSTOM
+                ? customDates(dates.customDates(), day)
+                : patternDates(dates, day);
+        // The clock time stays when daylight saving starts or ends in between.
+        Duration length = Duration.between(event.getDateTime(), event.getEndTime());
+        List<Span> spans = others.stream()
+                .map(date -> span(date, first.toLocalTime(), length))
+                .sorted(Comparator.comparing(Span::start)).toList();
+        Set<Instant> starts = new HashSet<>(Set.of(event.getDateTime()));
+        if (!spans.stream().allMatch(span -> starts.add(span.start()))) {
+            throw new RequestValidationException("The same date is there twice");
+        }
+        return spans;
+    }
+
+    private static Span span(EventDate date, LocalTime usualStart, Duration usualLength) {
+        LocalTime from = date.startTime() == null ? usualStart : date.startTime();
+        Instant start = date.day().atTime(from).atZone(ZONE).toInstant();
+        if (date.endTime() == null) return new Span(start, start.plus(usualLength));
+        LocalDate lastDay = date.endTime().isAfter(from) ? date.day() : date.day().plusDays(1);
+        return new Span(start, lastDay.atTime(date.endTime()).atZone(ZONE).toInstant());
+    }
+
+    private static List<EventDate> customDates(List<EventDate> dates, LocalDate first) {
+        if (dates == null || dates.isEmpty()) {
+            throw new RequestValidationException("Pick at least one more date");
+        }
+        if (dates.size() >= MAX_DATES) throw tooManyDates();
+        for (EventDate date : dates) {
+            if (date == null || date.day() == null) {
+                throw new RequestValidationException("Each date needs a day");
+            }
+            if (date.day().isAfter(first.plusYears(1)) || date.day().isBefore(first.minusYears(1))) {
+                throw new RequestValidationException("The dates of an event must be within a year");
+            }
+        }
+        return dates;
+    }
+
+    private static List<EventDate> patternDates(EventDatesRequest dates, LocalDate first) {
+        LocalDate until = dates.repeatUntil();
         if (until == null) {
             throw new RequestValidationException("Say when the event stops repeating");
         }
-        ZonedDateTime start = event.getDateTime().atZone(ZONE);
-        if (until.isAfter(start.toLocalDate().plusYears(1))) {
+        if (until.isAfter(first.plusYears(1))) {
             throw new RequestValidationException("An event can repeat for up to a year");
         }
-        List<LocalDate> dates = repeats.datesFrom(start.toLocalDate(), until);
-        if (dates.size() < 2) {
+        List<LocalDate> days = dates.repeats().datesFrom(first, until);
+        if (days.size() < 2) {
             throw new RequestValidationException("The last date is too early for the event to repeat");
         }
-        event.setSeriesId(UUID.randomUUID());
-        event.setRepeats(repeats);
-        EventDTO first = create(event, organizerId, actor);
+        return days.stream().skip(1).map(date -> new EventDate(date, null, null)).toList();
+    }
 
-        Duration length = Duration.between(event.getDateTime(), event.getEndTime());
-        for (LocalDate date : dates.subList(1, dates.size())) {
-            // The clock time stays when daylight saving starts or ends in between.
-            Instant at = date.atTime(start.toLocalTime()).atZone(ZONE).toInstant();
-            Event next = event.onAnotherDay(at, at.plus(length));
-            next.setSlug(allocateSlug(next.getTitle()));
-            searchIndexService.indexEvent(eventRepository.save(next));
-        }
-        return first;
+    private static RequestValidationException tooManyDates() {
+        return new RequestValidationException("An event can have up to %d dates".formatted(MAX_DATES));
     }
 
     /** @param actor who puts it up, or null for the Instagram import */
@@ -166,7 +262,8 @@ public class EventService {
      * PersistentSet out makes Hibernate delete and reinsert every row.
      *
      * @param following also changes the later dates of a repeating event, each
-     *                  moved by as many days and to the same time as this one
+     *                  moved by as many days and to the same time as this one.
+     *                  A date with a start or a length of its own keeps it
      */
     @Transactional
     public EventDTO update(Long id, EventUpdateRequest request,
@@ -176,6 +273,7 @@ public class EventService {
         EventExtras extras = request.extras();
         Event event = findEvent(id);
         ZonedDateTime oldStart = event.getDateTime().atZone(ZONE);
+        Duration oldLength = Duration.between(event.getDateTime(), event.getEndTime());
         ZonedDateTime newStart = request.dateTime().atZone(ZONE);
         long days = ChronoUnit.DAYS.between(oldStart.toLocalDate(), newStart.toLocalDate());
         Duration length = Duration.between(request.dateTime(), request.endTime());
@@ -183,10 +281,14 @@ public class EventService {
         Instant now = Instant.now();
         Event saved = null;
         for (Event date : fromHereOn(event, following)) {
+            ZonedDateTime was = date.getDateTime().atZone(ZONE);
+            Duration lasted = Duration.between(date.getDateTime(), date.getEndTime());
+            boolean ownStart = !was.toLocalTime().equals(oldStart.toLocalTime());
+            boolean ownLength = ownStart || !lasted.equals(oldLength);
             Instant start = date == event ? request.dateTime()
-                    : date.getDateTime().atZone(ZONE).toLocalDate().plusDays(days)
-                            .atTime(newStart.toLocalTime()).atZone(ZONE).toInstant();
-            Event changed = applyUpdate(date, request, extras, topics, formats, start, start.plus(length), now);
+                    : was.toLocalDate().plusDays(days)
+                            .atTime(ownStart ? was.toLocalTime() : newStart.toLocalTime()).atZone(ZONE).toInstant();
+            Event changed = applyUpdate(date, request, extras, topics, formats, start, start.plus(ownLength ? lasted : length), now);
             if (date == event) saved = changed;
         }
         record(saved, actor, ClubAuditAction.EVENT_UPDATED);

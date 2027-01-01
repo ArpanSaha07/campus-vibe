@@ -6,7 +6,7 @@ import EventRow from "@/app/components/event/EventRow";
 import DeletePrompt from "@/app/components/manage/DeletePrompt";
 import Button from "@/app/components/ui/Button";
 import { useDeleteEvent } from "@/app/hooks/useDeleteEvent";
-import { REPEAT_LABELS } from "@/app/lib/event-repeat";
+import { repeatText } from "@/app/lib/event-repeat";
 import { eventWhen, signUpOf, turnout } from "@/app/lib/event-text";
 import type { EventCounts, EventInstance } from "@/app/types";
 
@@ -38,7 +38,7 @@ export default function ManagedEventRow({
   return (
     <EventRow
       event={event}
-      when={eventWhen(event) + (repeats ? `. ${REPEAT_LABELS[repeats]}` : "")}
+      when={eventWhen(event) + (repeats ? `. ${repeatText(repeats)}` : "")}
       detail={count}
       dimmed={past}
       stacked
@@ -46,7 +46,7 @@ export default function ManagedEventRow({
         asking ? (
           <DeletePrompt
             title={event.title}
-            question={repeats ? "It repeats. Delete which dates for good?" : "Delete this event for good?"}
+            question={repeats ? "It has other dates. Delete which dates for good?" : "Delete this event for good?"}
             error={error}
             choices={
               repeats

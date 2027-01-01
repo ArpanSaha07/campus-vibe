@@ -60,6 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2027-01-01 | Custom dates and times in the Repeats menu, on create and edit (V64); backend first ([spec](specs/2027-01-01-custom-dates-for-events.md)) |
 | 2027-01-01 | Free events can have a registration link that Save your spot opens (PR 140); backend first ([spec](specs/2026-12-31-club-event-management.md)) |
 | 2027-01-01 | A club is promoted to the homepage from its editor, four at most (PR 138) ([spec](specs/2027-01-01-promote-a-club-from-its-editor.md)) |
 | 2026-12-31 | Instagram events go only to existing clubs, or to drafts when unsure (V63, PR 137) ([spec](specs/2026-12-31-instagram-review-drafts.md)) |
@@ -68,4 +69,3 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-31 | Drafts and repeating events (V60, V61, PR 134) ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
 | 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails (PR 132) ([spec](specs/2026-12-31-club-event-management.md)) |
 | 2026-12-31 | Every remaining page rebuilt in design C, with place details for events (V55) and club edits in the activity log, PR #131, merged ([spec](specs/2026-12-31-remaining-design-c-pages.md)) |
-| 2026-12-30 | Readable, stable event URLs; V54 backfill, numeric 308 redirects and slug links including email (PR 130), live ([spec](specs/2026-12-30-event-url-slugs.md)) |

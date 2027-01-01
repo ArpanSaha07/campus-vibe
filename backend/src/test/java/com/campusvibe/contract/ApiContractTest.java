@@ -27,6 +27,7 @@ import com.campusvibe.instagram.ClubInstagramDTO;
 import com.campusvibe.instagram.InstagramImportRunDTO;
 import com.campusvibe.event.EventCountsDTO;
 import com.campusvibe.event.EventDraftDTO;
+import com.campusvibe.event.EventDate;
 import com.campusvibe.event.EventDraftFields;
 import com.campusvibe.event.EventDTO;
 import com.campusvibe.event.EventNote;
@@ -91,6 +92,7 @@ class ApiContractTest {
     static {
         CONTRACTED.put("EventDTO", EventDTO.class);
         CONTRACTED.put("EventNote", EventNote.class);
+        CONTRACTED.put("EventDate", EventDate.class);
         CONTRACTED.put("PlaceSuggestionDTO", PlaceSuggestionDTO.class);
         CONTRACTED.put("EventDraftDTO", EventDraftDTO.class);
         CONTRACTED.put("EventDraftFields", EventDraftFields.class);

@@ -23,8 +23,14 @@ public record EventCreateRequest(
         // Null for an event that happens once. repeatUntil is the last day it may fall on.
         Repeat repeats,
         LocalDate repeatUntil,
+        // Only for CUSTOM: the dates after the first.
+        List<EventDate> customDates,
         String placeId
 ) {
+    EventDatesRequest dates() {
+        return new EventDatesRequest(repeats, repeatUntil, customDates);
+    }
+
     EventExtras extras() {
         return EventExtras.of(room, address, directions, goodToKnow, ticketUrl, placeId);
     }

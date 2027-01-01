@@ -2,6 +2,7 @@ package com.campusvibe.event;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.Instant;
@@ -65,9 +66,17 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @EntityGraph(attributePaths = "organizer")
     List<Event> findBySeriesIdAndEndTimeAfterOrderByDateTimeAsc(UUID seriesId, Instant now);
 
+    /** Every date of a repeating event, over or not. */
+    List<Event> findBySeriesId(UUID seriesId);
+
     /** The dates of a repeating event from one of them on, that one included. */
     @EntityGraph(attributePaths = "organizer")
     List<Event> findBySeriesIdAndDateTimeGreaterThanEqualOrderByDateTimeAsc(UUID seriesId, Instant from);
+
+    /** The one way an event that is up joins a series, or its series changes how it repeats. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "UPDATE events SET series_id = :seriesId, repeats = :repeats WHERE id IN (:ids)", nativeQuery = true)
+    void putInSeries(List<Long> ids, UUID seriesId, String repeats);
 
     /** Whether any event shows this photo. The dates of a series share theirs. */
     @Query(value = "SELECT EXISTS (SELECT 1 FROM event_images WHERE url = :key)", nativeQuery = true)

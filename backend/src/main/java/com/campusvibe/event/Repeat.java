@@ -11,7 +11,9 @@ public enum Repeat {
     WEEKLY,
     BIWEEKLY,
     /** On the same weekday of the month: the second Tuesday stays the second Tuesday. */
-    MONTHLY;
+    MONTHLY,
+    /** On dates the club picked, which follow no rule. */
+    CUSTOM;
 
     /** Every day it happens, from {@code first} up to and including {@code until}. */
     List<LocalDate> datesFrom(LocalDate first, LocalDate until) {
@@ -23,6 +25,7 @@ public enum Repeat {
                 case WEEKLY -> first.plusWeeks(i);
                 case BIWEEKLY -> first.plusWeeks(2L * i);
                 case MONTHLY -> sameWeekday(first, first.withDayOfMonth(1).plusMonths(i));
+                case CUSTOM -> throw new IllegalStateException("Custom dates follow no rule");
             };
         }
         return dates;

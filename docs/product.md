@@ -103,7 +103,7 @@ and two hours before, plus a weekly or daily summary each person chooses
 
 Drafts and repeating events: a club saves an event half finished, for its team only,
 and publishes it later. An event can repeat every week, every two weeks or every
-month for up to a year; each date is an event of its own, and an edit reaches one
+month for up to a year, or on custom dates with their own times; each date is an event of its own, and an edit reaches one
 date or that and the later ones (2026-12-31).
 
 Events from Instagram: the posts and stories of a club's account become events on that

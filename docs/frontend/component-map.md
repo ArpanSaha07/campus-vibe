@@ -245,7 +245,7 @@ Sign up  over any page
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |
 | `events-page/` | `EventsAgenda` · `DayTiles` · `AgendaDays` |
 | `search-page/` | `SearchResults` · `ResultMosaic` |
-| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventDayField` · `RepeatField` · `PlaceField` Google's suggestions · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
+| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventDayField` · `EventTimeSelect` · `RepeatField` · `CustomDates` · `PlaceField` Google's suggestions · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
 | `you/` | `YouScreen` |
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |

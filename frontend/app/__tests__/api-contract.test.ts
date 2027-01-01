@@ -27,6 +27,7 @@ import type {
   ClubCategory,
   ClubInvitation,
   EventDraft,
+  EventDate,
   EventDraftFields,
   EventFormat,
   EventNote,
@@ -138,6 +139,7 @@ const eventDraftFormFields: Record<keyof EventDraftFields, true> = {
   repeats: true,
   repeatUntil: true,
   startDay: true,
+  customDates: true,
   placeId: true,
 };
 
@@ -164,6 +166,7 @@ const eventParticipantsFields: Record<keyof EventParticipants, true> = {
   names: true,
 };
 
+const eventDateFields: Record<keyof EventDate, true> = { day: true, startTime: true, endTime: true };
 const eventNoteFields: Record<keyof EventNote, true> = { title: true, text: true };
 
 const clubFields: Record<keyof ApiClub, true> = {
@@ -480,6 +483,7 @@ const MIRRORS: Record<string, Record<string, true>> = {
   EventCountsDTO: eventCountsFields,
   EventParticipantsDTO: eventParticipantsFields,
   EventNote: eventNoteFields,
+  EventDate: eventDateFields,
   PlaceSuggestionDTO: placeSuggestionFields,
   EventDraftDTO: eventDraftFields,
   EventDraftFields: eventDraftFormFields,

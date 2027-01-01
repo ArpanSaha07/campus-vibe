@@ -456,6 +456,13 @@ Widens the phrases queued on 2026-11-26. The whole list went to the real model i
 runs of `scripts/planner-answers.mjs`, with every answer read. That found
 [BUG-082](../bugs/fixed_bugs.md#bug-082) and [BUG-083](../bugs/fixed_bugs.md#bug-083).
 
+### Custom dates for events — 2027-01-01
+
+The Repeats menu has Custom: dates from the calendar, each with its own times if it
+needs them, on the create and the edit page
+([spec](../specs/2027-01-01-custom-dates-for-events.md)). Changing this and later dates
+used to give every one of them the same time; it now leaves a date its own.
+
 ### Drafts and repeating events — 2026-12-31
 
 A club saves an event half finished and publishes it later, and enters a weekly
