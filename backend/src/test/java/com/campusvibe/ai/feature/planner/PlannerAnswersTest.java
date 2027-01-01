@@ -91,8 +91,9 @@ class PlannerAnswersTest {
     void anEmptyIntroIsReplacedWithAFixedLine() {
         PlannerAnswers.ModelAnswer blank = new PlannerAnswers.ModelAnswer("  ", "none", List.of());
 
-        assertThat(PlannerAnswers.intro(blank, List.of())).isEqualTo(PlannerAnswers.EMPTY_INTRO_WITHOUT_PICKS);
-        assertThat(PlannerAnswers.intro(blank, List.of(new PlannerPickDTO("event", "1", "fits."))))
+        assertThat(PlannerAnswers.intro(blank, List.of(), false)).isEqualTo(PlannerAnswers.EMPTY_INTRO_WITHOUT_PICKS);
+        assertThat(PlannerAnswers.intro(blank, List.of(), true)).isEqualTo(PlannerAnswers.EMPTY_INTRO_WITH_ACTIONS);
+        assertThat(PlannerAnswers.intro(blank, List.of(new PlannerPickDTO("event", "1", "fits.")), false))
                 .isEqualTo(PlannerAnswers.EMPTY_INTRO_WITH_PICKS);
     }
 

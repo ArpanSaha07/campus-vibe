@@ -263,9 +263,9 @@ public class PlannerRetrievalService {
                         clubNames.stream().filter(club -> followed.contains(club.id()))
                                 .limit(PlannerLimits.MAX_FOLLOWED_CLUBS).toList()),
                 Stream.of(
-                        facts(intent, window, now, acts, topicMissed, topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
-                        ownFacts(own, ownEvents),
-                        listsTopic ? topicFacts(prompt, offered) : List.<String>of(),
+                        facts(intent, window, now, acts, topicMissed, othersWanted, topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
+                        ownFacts(own, ownEvents, PlannerAsks.clashes(prompt)),
+                        listsTopic || onlyTheirs && !acts ? topicFacts(prompt, offered, onlyTheirs) : List.<String>of(),
                         askFacts(prompt, acts, previousPicks.size(), intent, offered, swapped, namesFor(swapped), nothingToSwapIn))
                         .flatMap(List::stream).toList());
     }
@@ -296,7 +296,8 @@ public class PlannerRetrievalService {
         };
     }
 
-    private static List<String> ownFacts(PlannerAsks.Own own, List<PlannerCandidateRepository.OwnEvent> events) {
+    private static List<String> ownFacts(PlannerAsks.Own own, List<PlannerCandidateRepository.OwnEvent> events,
+                                         boolean clashes) {
         String which = switch (own) {
             case NONE -> null;
             case ALL -> "events they saved or are going to";
@@ -316,7 +317,21 @@ public class PlannerRetrievalService {
                 + PlannerPromptBuilder.when(event.start(), event.end()) + ")").collect(Collectors.joining("; "));
         return List.of("The student asks about the " + which + ". The complete answer is: " + found + ". "
                 + (own == PlannerAsks.Own.PAST ? "Nothing else on the page names them, so write each title and its day in the intro. Set kind to none."
-                        : "Answer from these alone and pick every one of them, up to " + PlannerLimits.MAX_PICKS + "."));
+                        : "Answer from these alone and pick every one of them, up to " + PlannerLimits.MAX_PICKS + "."
+                        + (clashes ? " " + overlaps(events) + " Say so in the intro." : "")));
+    }
+
+    private static String overlaps(List<PlannerCandidateRepository.OwnEvent> events) {
+        List<String> pairs = new ArrayList<>();
+        for (int i = 0; i < events.size(); i++) {
+            for (PlannerCandidateRepository.OwnEvent other : events.subList(i + 1, events.size())) {
+                PlannerCandidateRepository.OwnEvent event = events.get(i);
+                if (event.start().isBefore(other.end()) && other.start().isBefore(event.end())) {
+                    pairs.add(PlannerPromptBuilder.oneLine(event.title()) + " and " + PlannerPromptBuilder.oneLine(other.title()));
+                }
+            }
+        }
+        return pairs.isEmpty() ? "None of them overlap." : "These overlap: " + String.join("; ", pairs) + ".";
     }
 
     /**
@@ -324,13 +339,13 @@ public class PlannerRetrievalService {
      * choose, the real model skipped a hackathon two months away, and answered a
      * wish to practise French with a club alone.
      */
-    private static List<String> topicFacts(String prompt, List<Event> offered) {
+    private static List<String> topicFacts(String prompt, List<Event> offered, boolean onlyTheirs) {
         String text = PlannerIntent.normalise(prompt);
         boolean namesOne = offered.stream().anyMatch(event -> text.contains(PlannerIntent.normalise(event.getTitle())));
         if (offered.isEmpty() || offered.size() > PlannerLimits.MAX_PICKS || namesOne) {
             return List.of();
         }
-        return List.of("The events about the topic they named are: " + offered.stream()
+        return List.of("The events " + (onlyTheirs ? "of those clubs" : "about the topic they named") + " are: " + offered.stream()
                 .sorted(Comparator.comparing(Event::getDateTime))
                 .map(event -> PlannerPromptBuilder.oneLine(event.getTitle())).collect(Collectors.joining("; "))
                 + ". Set kind to event and pick all of them, those months away too, except any that miss a price, place or day they named.");
@@ -460,7 +475,7 @@ public class PlannerRetrievalService {
     }
 
     /** What the model cannot work out from the lists, one line each. */
-    private List<String> facts(PlannerIntent intent, PlannerIntent.Window window, Instant now, boolean acts, boolean topicMissed,
+    private List<String> facts(PlannerIntent intent, PlannerIntent.Window window, Instant now, boolean acts, boolean topicMissed, boolean othersWanted,
                                Set<String> topics, boolean onlyTheirs, Set<String> onlyClubs, Set<String> named,
                                List<PlannerClubNames.Named> clubNames) {
         List<String> facts = new ArrayList<>();
@@ -469,11 +484,17 @@ public class PlannerRetrievalService {
                 + " in all. The lists below may hold only some of them."
                 + (intent.everything() && !acts ? " Say in the intro that there are " + plural(all, "upcoming event") + " in all." : ""));
         if (intent.range() != null) {
+            int then = window.isEmpty() ? 0 : candidateRepository.count(window);
             facts.add("The student means " + PlannerPromptBuilder.when(window.from(), window.to())
-                    + (window.isEmpty() ? ", which is over."
-                            : ". " + plural(candidateRepository.count(window), "event") + " on then."));
+                    + (window.isEmpty() ? ", which is over." : ". " + plural(then, "event") + " on then.")
+                    // Told only the number, the real model offered events of other days as if they were on then.
+                    + (then == 0 && !acts ? " If they asked for events, say there are none then and set kind to none. "
+                            + "Do not offer events of another day." : ""));
         }
-        if (topicMissed) {
+        if (topicMissed && othersWanted) {
+            facts.add("No event about it is left that you have not shown in this chat. If they want more events, say you "
+                    + "have shown them all, and set kind to none.");
+        } else if (topicMissed) {
             facts.add("No event" + (intent.range() == null ? "" : " then") + " is tagged with what the student named ("
                     + topics.stream().sorted().limit(3).collect(Collectors.joining(", "))
                     + "). If they asked for events about it, say so before offering anything else.");

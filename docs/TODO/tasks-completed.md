@@ -440,7 +440,7 @@ switch in Settings now stops its email. How, and how to turn it on:
 the 96 a test can check had what they needed, now all do
 ([spec](../specs/2026-12-31-planner-answers.md)). Closes
 [BUG-080](../bugs/fixed_bugs.md#bug-080) and [BUG-081](../bugs/fixed_bugs.md#bug-081).
-Widens the phrases queued on 2026-11-26. The whole list went to the real model in three
+Widens the phrases queued on 2026-11-26. The whole list went to the real model in several
 runs of `scripts/planner-answers.mjs`, with every answer read. That found
 [BUG-082](../bugs/fixed_bugs.md#bug-082) and [BUG-083](../bugs/fixed_bugs.md#bug-083).
 

@@ -209,7 +209,7 @@ public class PlannerReplyService {
 
             PlannerAnswers.ModelAnswer answer = PlannerAnswers.parse(turn.text(), objectMapper);
             List<PlannerPickDTO> picks = PlannerAnswers.keep(answer, candidates);
-            String intro = PlannerAnswers.intro(answer, picks);
+            String intro = PlannerAnswers.intro(answer, picks, !actions.isEmpty());
             // Counts only, never ids or text. A steady stream of dropped picks
             // means the model is naming things it was not offered.
             log.info("planner.answer kind={} picked={} kept={} candidates={}/{} actions={} changed={}",

@@ -33,6 +33,9 @@ final class PlannerAnswers {
     static final String EMPTY_INTRO_WITHOUT_PICKS =
             "I couldn't find anything on the calendar that fits. You can ask for a different search.";
 
+    /** The lines under it say what was done to each club and event. */
+    static final String EMPTY_INTRO_WITH_ACTIONS = "Here's what I did.";
+
     record ModelAnswer(String intro, String kind, List<ModelPick> picks) {}
 
     record ModelPick(String id, String reason) {}
@@ -105,9 +108,10 @@ final class PlannerAnswers {
     }
 
     /** The intro as stored and shown: the model's, trimmed, or a fixed line when it wrote none. */
-    static String intro(ModelAnswer answer, List<PlannerPickDTO> kept) {
+    static String intro(ModelAnswer answer, List<PlannerPickDTO> kept, boolean acted) {
         String intro = answer.intro().strip();
         if (!intro.isEmpty()) return intro;
+        if (acted) return EMPTY_INTRO_WITH_ACTIONS;
         return kept.isEmpty() ? EMPTY_INTRO_WITHOUT_PICKS : EMPTY_INTRO_WITH_PICKS;
     }
 }

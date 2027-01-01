@@ -93,6 +93,7 @@ final class PlannerAsks {
     /** Both of them, with nothing named after it: <em>follow both McHacks and GDG</em> is clear. */
     private static final Pattern BOTH = Pattern.compile(
             "\\bboth(?: (?:of|them|these|those|clubs|events|please|pls|too|thanks))* $");
+    private static final Pattern CLASH = Pattern.compile("\\b(?:clash|overlap|conflict)(?:e?s|ing)?\\b");
     private static final Pattern CLUBS = Pattern.compile("\\b(?:clubs?|society|societies|groups?|join)\\b");
 
     private PlannerAsks() {}
@@ -147,6 +148,10 @@ final class PlannerAsks {
      */
     static boolean unclearBoth(String prompt, int lastPicks) {
         return lastPicks > 2 && BOTH.matcher(PlannerIntent.normalise(prompt)).find();
+    }
+
+    static boolean clashes(String prompt) {
+        return CLASH.matcher(PlannerIntent.normalise(prompt)).find();
     }
 
     static boolean aboutClubs(String prompt) {

@@ -278,6 +278,9 @@
 "The Forge",
 "Lunar New Year Gala",
 "Finals Study Hall"
+],
+"prompt": [
+"say there are none then"
 ]
 },
 {
@@ -941,7 +944,10 @@
 "Jazz Night",
 "Hackathon Kickoff"
 ]
-}
+},
+"prompt": [
+"None of them overlap."
+]
 },
 {
 "group": "My events",
