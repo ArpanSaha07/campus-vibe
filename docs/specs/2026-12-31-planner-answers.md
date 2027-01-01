@@ -1,6 +1,6 @@
 # The AI planner answers what students ask
 
-**Status:** built, a draft for Arpan to approve with the pull request · **Date:** 2026-12-31
+**Status:** shipped (PR 136) · **Date:** 2026-12-31
 
 ## Goal
 

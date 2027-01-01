@@ -1,3 +1,4 @@
+import { signUpOf, turnout } from "@/app/lib/event-text";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import EventFacts from "@/app/components/event-page/EventFacts";
@@ -187,6 +188,27 @@ describe("an event with tickets on another site", () => {
     expect(screen.getByText("Say they have a ticket")).toBeInTheDocument();
     expect(screen.getAllByText("Ana")).toHaveLength(2);
     expect(screen.queryByText("Spots left")).not.toBeInTheDocument();
+  });
+});
+
+describe("a free event with a registration page", () => {
+  const registered = { ...event, price: "Free", ticketUrl: "https://forms.gle/chess", capacity: 1, registered: 1 };
+
+  it("opens the page from Save your spot, then asks if they registered", async () => {
+    renderWith(<SpotButton event={registered} />);
+    const link = screen.getByRole("link", { name: "Save your spot" });
+    expect(link).toHaveAttribute("href", "https://forms.gle/chess");
+    await userEvent.click(link);
+    expect(api.rsvpToEvent).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: "Yes, I did" }));
+    expect(api.rsvpToEvent).toHaveBeenCalledWith("5");
+    expect(await screen.findByRole("button", { name: "You're going" })).toBeInTheDocument();
+  });
+
+  it("tells the club these are people who say they did", () => {
+    render(<EventPeople event={registered} people={{ going: 0, saved: 5, names: [] }} />);
+    expect(screen.getByText("Say they registered")).toBeInTheDocument();
+    expect(turnout({ going: 1 }, { signUp: signUpOf(registered) })).toBe("1 says they registered");
   });
 });
 

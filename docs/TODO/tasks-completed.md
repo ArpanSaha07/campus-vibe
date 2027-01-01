@@ -4,7 +4,7 @@ Finished work, moved out of [`todo.md`](todo.md) so the queue stays readable.
 Nothing here needs doing. It is kept because *what was already tried, and why it
 was done that way* is the expensive thing to rediscover.
 
-Last updated: **2026-12-31**
+Last updated: **2027-01-01**
 
 **Two halves, and they answer different questions:**
 
@@ -434,6 +434,12 @@ Event reminders, a daily note of new events from followed clubs, the weekly
 digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
+
+### A registration link for free events — 2027-01-01
+
+Save your spot opens the club's own page, then asks Did you register?
+([spec](../specs/2026-12-31-club-event-management.md#added-2027-01-01-a-registration-link-for-free-events)).
+It shares `events.ticket_url` with ticket links, so there was no migration.
 
 ### Promote a club from its editor — 2027-01-01
 

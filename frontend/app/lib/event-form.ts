@@ -33,7 +33,7 @@ export interface EventFormValues {
   /** Null for an imported event whose post did not say. */
   pricing: "free" | "paid" | null;
   price: string;
-  /** Where the club sells the tickets. Only for a paid event. */
+  /** Where people buy a ticket, or register when it is free. */
   ticketUrl: string;
   spots: string;
   notes: EventNote[];
@@ -50,7 +50,7 @@ export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>;
 export const joinDateTime = (day: string, time: string) => (day && time ? `${day}T${time}` : "");
 
 /** The link as it is saved, or null for one that is not a web address. */
-function ticketLink(typed: string): string | null {
+function signUpLink(typed: string): string | null {
   const link = normaliseWebLink(typed);
   return link && new URL(link).hostname.includes(".") ? link : null;
 }
@@ -136,8 +136,8 @@ export function validateEventForm(values: EventFormValues): EventFormErrors {
   if (times) errors.endDay = times;
   if (!values.place.trim()) errors.place = "Say where it is.";
   if (values.pricing === "paid" && !amountOf(values.price)) errors.price = "Say how much it costs.";
-  if (values.pricing === "paid" && values.ticketUrl.trim() && !ticketLink(values.ticketUrl)) {
-    errors.ticketUrl = "That is not a web address. Copy it from your ticket page.";
+  if (values.pricing !== null && values.ticketUrl.trim() && !signUpLink(values.ticketUrl)) {
+    errors.ticketUrl = `That is not a web address. Copy it from your ${values.pricing === "paid" ? "ticket" : "registration"} page.`;
   }
   if (values.spots.trim() && !/^[1-9]\d{0,5}$/.test(values.spots.trim())) {
     errors.spots = "Use a whole number, 1 or more.";
@@ -188,7 +188,7 @@ export function toDraftFields(values: EventFormValues): EventDraftFields {
     directions: text(values.directions),
     price: text(priceText(values.pricing, values.price)),
     // Repaired when it can be, so that publishing sends a whole address.
-    ticketUrl: values.pricing === "paid" ? (ticketLink(values.ticketUrl) ?? text(values.ticketUrl)) : null,
+    ticketUrl: values.pricing !== null ? (signUpLink(values.ticketUrl) ?? text(values.ticketUrl)) : null,
     capacity: values.spots.trim() ? Number(values.spots) : null,
     goodToKnow: values.notes.filter((note) => note.title.trim() || note.text.trim()),
     topics: values.topics,
@@ -214,7 +214,7 @@ export function toEventFields(values: EventFormValues): EventFields {
     address: values.address,
     directions: values.directions,
     price: priceText(values.pricing, values.price),
-    ticketUrl: (values.pricing === "paid" && ticketLink(values.ticketUrl)) || "",
+    ticketUrl: (values.pricing !== null && signUpLink(values.ticketUrl)) || "",
     capacity: values.spots.trim() ? Number(values.spots) : null,
     goodToKnow: values.notes.filter((note) => note.title.trim() || note.text.trim()),
     topics: values.topics,

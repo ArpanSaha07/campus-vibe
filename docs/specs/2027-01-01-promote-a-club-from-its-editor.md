@@ -1,6 +1,6 @@
 # Promote a club from its editor
 
-**Status:** draft · **Date:** 2027-01-01
+**Status:** shipped (PR 138) · **Date:** 2027-01-01
 
 Arpan asked for this on 2027-01-01. This spec was written with the code and is
 approved by merging.

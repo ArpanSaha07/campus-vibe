@@ -127,7 +127,7 @@ class EventAudienceIT extends AbstractIntegrationTest {
     @Test
     void aTicketLinkThatIsNotAWebAddressIsRefused() throws Exception {
         create("javascript:alert(1)", null).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message", containsString("The ticket link")));
+                .andExpect(jsonPath("$.message", containsString("The link")));
     }
 
     @Test

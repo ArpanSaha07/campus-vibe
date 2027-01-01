@@ -3,7 +3,7 @@ import { Pencil, UsersRound } from "lucide-react";
 import { InviteIconButton } from "@/app/components/event/InviteButton";
 import Button, { buttonClasses } from "@/app/components/ui/Button";
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
-import { eventWhen, spotsLeft, titleSize, turnout } from "@/app/lib/event-text";
+import { eventWhen, spotsLeft, titleSize, signUpOf, turnout } from "@/app/lib/event-text";
 import type { EventCounts, EventInstance } from "@/app/types";
 
 /** The club's next event as its team sees it: who is coming, Edit and Share. */
@@ -46,7 +46,7 @@ export default function NextUpCard({
             {event.title}
           </h2>
           <p className="mt-2 text-haze-100 lg:text-[17px]">
-            {turnout({ going, saved: counts?.saved }, { ticketed: Boolean(event.ticketUrl) })}
+            {turnout({ going, saved: counts?.saved }, { signUp: signUpOf(event) })}
             {left !== null && `, ${left} ${left === 1 ? "spot" : "spots"} left`}
           </p>
         </div>

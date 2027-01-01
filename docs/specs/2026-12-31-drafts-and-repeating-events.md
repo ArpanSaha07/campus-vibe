@@ -1,6 +1,6 @@
 # Drafts and repeating events
 
-**Status:** approved · **Date:** 2026-12-31
+**Status:** shipped (PR 134) · **Date:** 2026-12-31
 
 Arpan asked on 2026-12-30 for repeating events and draft event pages, after
 [clubs see who is coming](2026-12-31-club-event-management.md). This spec was

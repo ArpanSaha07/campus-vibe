@@ -6,6 +6,7 @@ import com.campusvibe.club.ClubRepository;
 import com.campusvibe.event.Event;
 import com.campusvibe.event.EventRepository;
 import com.campusvibe.exception.ResourceNotFoundException;
+import com.campusvibe.event.SignUp;
 import com.campusvibe.user.MyClubService;
 import com.campusvibe.user.MyEventService;
 import com.campusvibe.user.User;
@@ -170,8 +171,10 @@ public class PlannerToolExecutor {
         if (!event.get().getEndTime().isAfter(now)) {
             return event(type, id, name, PlannerAction.ENDED);
         }
-        if (PlannerAction.RSVP.equals(type) && event.get().getTicketUrl() != null) {
-            return event(type, id, name, PlannerAction.NEEDS_TICKET);
+        SignUp signUp = SignUp.of(event.get().getTicketUrl(), event.get().getPrice());
+        if (PlannerAction.RSVP.equals(type) && signUp != SignUp.HERE) {
+            return event(type, id, name, signUp == SignUp.TICKET
+                    ? PlannerAction.NEEDS_TICKET : PlannerAction.NEEDS_REGISTRATION);
         }
         if (PlannerAction.RSVP.equals(type) && myEventService.isFull(event.get())) {
             return event(type, id, name, PlannerAction.FULL);

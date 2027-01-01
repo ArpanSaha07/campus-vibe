@@ -2,8 +2,21 @@ import EmptyState from "@/app/components/ui/EmptyState";
 import SectionTitle from "@/app/components/ui/SectionTitle";
 import StatTile from "@/app/components/ui/StatTile";
 import { hasEnded } from "@/app/lib/event-time";
-import { spotsLeft } from "@/app/lib/event-text";
+import { signUpOf, spotsLeft } from "@/app/lib/event-text";
 import type { EventInstance, EventParticipants } from "@/app/types";
+
+const ELSEWHERE = {
+  ticket: {
+    label: "Say they have a ticket",
+    hint: "Your ticket page has the exact number.",
+    nobody: "People show here once they say they got their ticket.",
+  },
+  registration: {
+    label: "Say they registered",
+    hint: "Your registration page has the exact number.",
+    nobody: "People show here once they say they registered.",
+  },
+};
 
 /** How many are coming to one event, and their names. For the club's team. */
 export default function EventPeople({
@@ -14,16 +27,17 @@ export default function EventPeople({
   people: EventParticipants;
 }) {
   const past = hasEnded(event);
-  const ticketed = Boolean(event.ticketUrl);
+  const signUp = signUpOf(event);
+  const words = signUp === "here" ? null : ELSEWHERE[signUp];
   const left = spotsLeft({ ...event, registered: people.going });
 
   return (
     <div className="flex flex-col gap-8">
       <div className={`grid gap-2 ${left === null ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-3"}`}>
         <StatTile
-          label={ticketed ? "Say they have a ticket" : past ? "Went" : "Going"}
+          label={words?.label ?? (past ? "Went" : "Going")}
           value={people.going.toLocaleString("en-US")}
-          hint={ticketed ? "Your ticket page has the exact number." : undefined}
+          hint={words?.hint}
         />
         <StatTile
           label="Saved it"
@@ -46,11 +60,7 @@ export default function EventPeople({
         {people.names.length === 0 ? (
           <EmptyState
             title={past ? "Nobody signed up" : "Nobody yet"}
-            body={
-              ticketed
-                ? "People show here once they say they got their ticket."
-                : "People show here when they save their spot."
-            }
+            body={words?.nobody ?? "People show here when they save their spot."}
           />
         ) : (
           <ul className="grid gap-x-6 rounded-card bg-night-800 px-5 py-2 sm:grid-cols-2 xl:grid-cols-3">

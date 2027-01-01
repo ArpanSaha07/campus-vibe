@@ -1,6 +1,6 @@
 # Event location suggestions from Google Places, and a Maps link
 
-**Status:** shipped, pending merge · **Date:** 2026-09-17, built 2026-12-31
+**Status:** shipped (PR 135) · **Date:** 2026-09-17, built 2026-12-31
 
 ## What changed when it was built
 

@@ -1,6 +1,6 @@
 # Email notifications
 
-**Code as of:** `815e5d8` plus the club event management branch, 2026-12-31.
+**Code as of:** `2dc4eae`, 2026-12-31, plus the registration count (PR 140), 2027-01-01.
 **Code:** `backend/.../notification/`, `backend/.../mail/`,
 `clubadmin/ClubRequestMailer.java`, `club/ClubDeletionMailer.java`, `V51__create_email_deliveries.sql`,
 `frontend/app/components/unsubscribe/`
@@ -99,7 +99,7 @@ admin, with how many are going and how many saved. The choice of how often is in
 `user_notification_preferences.team_update_frequency` (V59): `BEFORE_EVENTS`,
 `WEEKLY` (the default) or `DAILY`. The two emails before an event come with all
 three; only the switch turns them off. For an event with a ticket link the count
-is of people who say they have a ticket.
+is of people who say they have a ticket, or registered when the event is free.
 
 The bell shows the same news without any email: `lib/notifications.ts` works it out
 from `GET /api/v1/clubs/{clubId}/event-counts` and the change times in

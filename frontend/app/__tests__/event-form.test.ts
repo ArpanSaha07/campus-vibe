@@ -61,11 +61,12 @@ describe("the event form's values", () => {
     expect(eventFormValues({ ...api, price: null }, "").pricing).toBe("free");
   });
 
-  it("keeps a ticket link for a paid event only, and refuses words", () => {
+  it("keeps the link of a paid or a free event, and refuses words", () => {
     const values = { ...eventFormValues(api, ""), ticketUrl: "showpass.com/neon-frost" };
     expect(validateEventForm(values).ticketUrl).toBeUndefined();
     expect(toEventFields(values).ticketUrl).toBe("https://showpass.com/neon-frost");
-    expect(toEventFields({ ...values, pricing: "free" }).ticketUrl).toBe("");
+    expect(toEventFields({ ...values, pricing: "free" }).ticketUrl).toBe("https://showpass.com/neon-frost");
+    expect(toEventFields({ ...values, pricing: null }).ticketUrl).toBe("");
     expect(validateEventForm({ ...values, ticketUrl: "at the door" }).ticketUrl).toBeDefined();
     expect(validateEventForm({ ...values, ticketUrl: "javascript:alert(1)" }).ticketUrl).toBeDefined();
   });

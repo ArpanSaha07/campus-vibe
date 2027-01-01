@@ -607,7 +607,7 @@ export default function EventForm({
               <div role="group" aria-label="Free or paid" className="flex gap-2">
                 <FilterChip
                   selected={values.pricing === "free"}
-                  onClick={() => set({ pricing: "free", price: "", ticketUrl: "" })}
+                  onClick={() => set({ pricing: "free", price: "" })}
                   disabled={disabled}
                 >
                   Free
@@ -644,13 +644,17 @@ export default function EventForm({
             </div>
             {errors.price && <p className="mt-1.5 text-sm text-neon-red">{errors.price}</p>}
           </div>
-          {values.pricing === "paid" && (
+          {values.pricing !== null && (
             <FormField
-              label="Ticket link"
+              label={values.pricing === "paid" ? "Ticket link" : "Registration link"}
               htmlFor="ticketUrl"
               optional
               error={errors.ticketUrl}
-              hint="Where you sell them, like Showpass or Zeffy. The event page sends people there, then asks if they got one."
+              hint={
+                values.pricing === "paid"
+                  ? "Where you sell them, like Showpass or Zeffy. The event page sends people there, then asks if they got one."
+                  : "If people sign up on a page of yours, like a Google Form. Save your spot opens it, then asks if they registered."
+              }
             >
               <input
                 id="ticketUrl"
@@ -674,7 +678,7 @@ export default function EventForm({
               error={errors.spots}
               hint={
                 values.ticketUrl.trim()
-                  ? "Set the limit on your ticket page too. Only it knows how many are left."
+                  ? `Set the limit on your ${values.pricing === "paid" ? "ticket" : "registration"} page too. Only it knows how many are left.`
                   : "The event page shows how many are left."
               }
             >

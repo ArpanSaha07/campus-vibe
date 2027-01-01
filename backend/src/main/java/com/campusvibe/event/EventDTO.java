@@ -41,7 +41,8 @@ public record EventDTO(
         String directions,
         // Up to four short facts, in the club's order.
         List<EventNote> goodToKnow,
-        // Where tickets are sold, on the club's own tool. Null when there are none.
+        // Where people buy a ticket, or register when it is free, on the club's own
+        // tool (SignUp). Null when they sign up here.
         String ticketUrl,
         // Shared by every date of an event that repeats, and how often it does. Null for one that does not.
         UUID seriesId,

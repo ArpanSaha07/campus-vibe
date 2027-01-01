@@ -20,18 +20,35 @@ export function placeOf(event: Pick<EventInstance, "location">): { place: string
 }
 
 /**
- * Null when the club set no limit, which is most events, and when it sells
- * tickets elsewhere: only the ticket page knows how many of those are left.
+ * Where people sign up: here, for a ticket on the site that sells them, or for a
+ * free event on a form of the club's own. The backend's `SignUp` agrees.
+ */
+export type SignUp = "here" | "ticket" | "registration";
+
+export const signUpOf = (event: Pick<EventInstance, "ticketUrl" | "price">): SignUp =>
+  !event.ticketUrl ? "here" : isFree(event) ? "registration" : "ticket";
+
+/** What people say they did on the club's page. CampusVibe cannot see it. */
+const SAID = { ticket: "have a ticket", registration: "registered" };
+
+/**
+ * Null when the club set no limit, which is most events, and when people sign up
+ * elsewhere: only that page knows how many spots are left.
  */
 export const spotsLeft = (event: Pick<EventInstance, "capacity" | "registered" | "ticketUrl">) =>
   event.capacity > 0 && !event.ticketUrl ? Math.max(0, event.capacity - event.registered) : null;
 
-/** `47 going, 12 saved`. For an event with tickets, how many say they have one. */
+/** `47 going, 12 saved`. For an event with its own page to sign up on, how many say they did. */
 export function turnout(
   { going, saved }: { going: number; saved?: number },
-  { past = false, ticketed = false }: { past?: boolean; ticketed?: boolean } = {},
+  { past = false, signUp = "here" }: { past?: boolean; signUp?: SignUp } = {},
 ): string {
-  const verb = ticketed ? `${going === 1 ? "says" : "say"} they have a ticket` : past ? "went" : "going";
+  const verb =
+    signUp !== "here"
+      ? `${going === 1 ? "says" : "say"} they ${SAID[signUp]}`
+      : past
+        ? "went"
+        : "going";
   const parts = [`${going.toLocaleString("en-US")} ${verb}`];
   if (saved !== undefined) parts.push(`${saved.toLocaleString("en-US")} saved`);
   return parts.join(", ");

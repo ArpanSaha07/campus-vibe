@@ -1,6 +1,6 @@
 # CampusVibe — Bug Log
 
-Last updated: **2026-12-30** · Branch: `main`
+Last updated: **2027-01-01** · Branch: `main`
 
 Open issues only. Resolved ones move to [`fixed_bugs.md`](fixed_bugs.md)
 (BUG-005, BUG-008 … BUG-017, BUG-019 … BUG-037 — everything not in the table below). Bug ids are never reused.

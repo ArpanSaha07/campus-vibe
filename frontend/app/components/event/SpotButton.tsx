@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import TicketButton from "@/app/components/event/TicketButton";
+import SignUpLinkButton from "@/app/components/event/SignUpLinkButton";
 import { buttonClasses } from "@/app/components/ui/Button";
 import Toast from "@/app/components/ui/Toast";
 import { useEventFlag } from "@/app/hooks/useEventFlag";
@@ -10,8 +10,8 @@ import type { EventInstance } from "@/app/types";
 
 /**
  * Save your spot, or You're going. Pressing it again gives the spot back. A full
- * event still lets the people who are going leave. An event with tickets gets a
- * button to where they are sold instead.
+ * event still lets the people who are going leave. An event whose club signs
+ * people up on its own page gets a button that opens it instead.
  */
 export default function SpotButton({
   event,
@@ -38,7 +38,7 @@ export default function SpotButton({
   if (event.ticketUrl && !ended) {
     return (
       <>
-        <TicketButton
+        <SignUpLinkButton
           event={{ ...event, ticketUrl: event.ticketUrl }}
           going={on}
           onToggleGoing={toggle}

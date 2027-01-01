@@ -111,6 +111,23 @@ class PlannerAgentIT extends PlannerIntegrationTest {
     }
 
     @Test
+    void anEventPeopleRegisterForElsewhereIsLeftToTheStudent() throws Exception {
+        calendar();
+        User user = student("student@campus.com");
+        String chat = newChat(user);
+        jdbcTemplate.update("UPDATE events SET price = 'Free', ticket_url = 'https://forms.gle/chess' WHERE id = ?",
+                workshop.getId());
+        llm.callTools(call("c1", PlannerTools.RSVP_EVENT, String.valueOf(workshop.getId())));
+        llm.answerWith(request -> List.of(ANSWER));
+
+        JsonNode done = done(frames(send(user, chat, "Book the chess workshop")));
+
+        assertThat(done.path("actions").get(0).path("outcome").asString())
+                .isEqualTo(PlannerAction.NEEDS_REGISTRATION);
+        assertThat(rows("SELECT count(*) FROM user_event_rsvps WHERE user_id = ?", user.getId())).isZero();
+    }
+
+    @Test
     void rsvpSaveAndTheirUndosWriteTheSameTablesAsTheButtons() throws Exception {
         calendar();
         User user = student("student@campus.com");

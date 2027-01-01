@@ -103,7 +103,7 @@ public class Event {
     @Setter(AccessLevel.NONE)
     private Integer registered = 0;
 
-    /** Where tickets are sold, on the club's own tool (V57). Null when there are none. */
+    /** Where people buy a ticket, or register for a free event (V57). See {@link SignUp}. */
     @Column(name = "ticket_url")
     private String ticketUrl;
 

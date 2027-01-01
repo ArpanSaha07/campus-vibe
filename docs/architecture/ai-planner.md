@@ -13,7 +13,7 @@ names** ([spec](../specs/2026-11-26-planner-topic-and-date-retrieval.md)) —
 prompt rules and the first evaluation set; `verify.mjs --backend --full` green,
 not yet tried on `/planner` by hand.
 **Authors:** main session.
-**Code as of:** `e22d879` plus the answers unit - retrieval, intent, ranking and the prompt re-read 2026-12-31; other sections keep their earlier review scope and line numbers.
+**Code as of:** `a0d0b67` plus `needs_registration` (PR 140). The answers unit: retrieval, intent, ranking and the prompt re-read 2026-12-31; other sections keep their earlier review scope and line numbers.
 **Specs:** [`2026-09-16-planner-chat-ui.md`](../specs/2026-09-16-planner-chat-ui.md)
 (frontend) · [`2026-09-16-planner-backend.md`](../specs/2026-09-16-planner-backend.md)
 (backend) · [`2026-11-16-planner-agent.md`](../specs/2026-11-16-planner-agent.md)
@@ -355,6 +355,7 @@ what a tool is for; nothing in them is a permission.
 | `ended` | the event has ended (ADR-020) |
 | `full` | every spot is taken |
 | `needs_ticket` | the club sells tickets elsewhere, so only the student can say they have one |
+| `needs_registration` | a free event people register for on the club's own page |
 | `not_found` | no such club or event |
 | `not_allowed` | outside the fence |
 

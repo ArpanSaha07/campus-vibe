@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 
 /**
  * The optional details of an event: where exactly it is, what to know before
- * coming, and where tickets are sold. Creating and editing both go through {@link #of}, so they trim and
+ * coming, and where people buy a ticket or register. Creating and editing both go through {@link #of}, so they trim and
  * refuse the same things.
  */
 public record EventExtras(String room, String address, String directions, List<EventNote> goodToKnow,
@@ -24,7 +24,7 @@ public record EventExtras(String room, String address, String directions, List<E
     static final int MAX_TICKET_URL = 500;
     /** The characters Google makes an id of. */
     private static final Pattern PLACE_ID = Pattern.compile("[A-Za-z0-9_-]{1,255}");
-    private static final String TICKET_LINK = "The ticket link";
+    private static final String TICKET_LINK = "The link";
 
     public static EventExtras of(String room, String address, String directions, List<EventNote> notes,
                                  String ticketUrl, String placeId) {
