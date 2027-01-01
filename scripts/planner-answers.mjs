@@ -8,7 +8,7 @@
  *   node scripts/planner-answers.mjs "my events"  # only those with this text
  *
  * The key comes from Infisical dev /backend, in memory, as dev.mjs reads it, or
- * from OPENAI_API_KEY when that is set. The database is a throwaway container:
+ * from OPENAI_API_KEY when PLANNER_KEY_FROM_ENV=true. The database is a throwaway container:
  * the running app and its data are not touched. Needs Docker and a Java 25 JDK.
  */
 import { spawnSync } from "node:child_process";
@@ -21,7 +21,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BACKEND = join(ROOT, "backend");
 const WIN = process.platform === "win32";
 
-const secrets = process.env.OPENAI_API_KEY ? process.env : loadSecrets({ root: ROOT });
+const secrets = process.env.PLANNER_KEY_FROM_ENV === "true" ? process.env : loadSecrets({ root: ROOT });
 if (!secrets.OPENAI_API_KEY) {
   console.error("OPENAI_API_KEY is not in Infisical dev /backend.");
   process.exit(1);

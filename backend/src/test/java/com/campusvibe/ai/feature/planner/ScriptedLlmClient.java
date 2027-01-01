@@ -101,6 +101,8 @@ public class ScriptedLlmClient implements LlmClient {
             calls = request.toolsAllowed() ? toolRounds.poll() : null;
         }
         if (calls != null) {
+            // The real model often writes an intro before it calls a tool (BUG-083).
+            onText.accept("{\"intro\":\"Before the tool.\"");
             return new LlmClient.Turn("", calls);
         }
         if (failure != null) {

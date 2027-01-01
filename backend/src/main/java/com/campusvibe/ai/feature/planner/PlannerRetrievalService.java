@@ -134,12 +134,17 @@ public class PlannerRetrievalService {
     /** This many clubs about the topic are enough to leave every other club out. */
     private static final int ENOUGH_TOPICAL_CLUBS = 4;
 
+    /** What the student said before in this chat, newest first. */
+    static List<String> earlierPrompts(List<PlannerMessageRepository.Row> history) {
+        return history.stream()
+                .filter(row -> PlannerMessageRepository.USER.equals(row.role()))
+                .map(PlannerMessageRepository.Row::content).toList().reversed();
+    }
+
     /** @param history the earlier messages of this chat, oldest first */
     @Transactional(readOnly = true)
     public Candidates retrieve(long userId, String prompt, List<PlannerMessageRepository.Row> history, Instant now) {
-        List<String> earlierPrompts = history.stream()
-                .filter(row -> PlannerMessageRepository.USER.equals(row.role()))
-                .map(PlannerMessageRepository.Row::content).toList().reversed();
+        List<String> earlierPrompts = earlierPrompts(history);
         List<PlannerPickDTO> previousPicks = history.stream()
                 .filter(row -> PlannerMessageRepository.ASSISTANT.equals(row.role()))
                 .reduce((first, second) -> second).map(PlannerMessageRepository.Row::picks).orElse(List.of());
@@ -176,8 +181,10 @@ public class PlannerRetrievalService {
         Set<String> previousClubs = clubIds(previousPicks);
         List<PlannerPickDTO> everyPick = history.stream().flatMap(row -> row.picks().stream()).toList();
         boolean othersWanted = intent.others() && !previousPicks.isEmpty();
-        Set<Long> shownEvents = othersWanted ? eventIds(everyPick) : Set.of();
-        Set<String> shownClubs = othersWanted ? clubIds(everyPick) : Set.of();
+        List<PlannerPickDTO> swapped = PlannerAsks.swapped(prompt, previousPicks.size()).stream()
+                .mapToObj(previousPicks::get).toList();
+        Set<Long> shownEvents = othersWanted ? eventIds(everyPick) : eventIds(swapped);
+        Set<String> shownClubs = othersWanted ? clubIds(everyPick) : clubIds(swapped);
 
         List<PlannerClubNames.Named> clubNames = candidateRepository.clubNames();
         Set<String> namedClubs = PlannerClubNames.in(prompt, clubNames);
@@ -205,8 +212,7 @@ public class PlannerRetrievalService {
         }
 
         List<PlannerRanker.EventFacts> facts = events.values().stream()
-                .map(event -> new PlannerRanker.EventFacts(event.getId(), event.getDateTime(), event.getEndTime(),
-                        event.getOrganizer().getId(), Set.copyOf(event.getTopicSlugs())))
+                .map(PlannerRetrievalService::factsOf)
                 .toList();
         List<PlannerRanker.EventFacts> rankedEvents = intent.everything()
                 ? PlannerRanker.byStart(facts, PlannerRanker.asksForLast(prompt), PlannerLimits.MAX_CANDIDATE_EVENTS)
@@ -214,6 +220,17 @@ public class PlannerRetrievalService {
                         new PlannerRanker.EventSignals(pool.searchScores(), pool.savedOrGoing(), pool.context(),
                                 pool.soonest(), followed, interests),
                         PlannerRanker.asksAboutNow(prompt), now, PlannerLimits.MAX_CANDIDATE_EVENTS);
+
+        // Their own events are the whole answer to a question about them, so nothing else is offered.
+        PlannerAsks.Own own = PlannerAsks.own(prompt, earlierPrompts);
+        List<PlannerCandidateRepository.OwnEvent> ownEvents = ownEvents(userId, own, intent, window, now).stream()
+                .filter(event -> !shownEvents.contains(event.id())).toList();
+        if (own != PlannerAsks.Own.NONE) {
+            eventRepository.findAllById(ownEvents.stream().map(PlannerCandidateRepository.OwnEvent::id).toList())
+                    .forEach(event -> events.put(event.getId(), event));
+            rankedEvents = ownEvents.stream().filter(event -> !event.ended())
+                    .limit(PlannerLimits.MAX_CANDIDATE_EVENTS).map(event -> factsOf(events.get(event.id()))).toList();
+        }
 
         // After an events answer, the clubs that run those events.
         Set<String> contextClubs = new LinkedHashSet<>(union(previousClubs, namedClubs));
@@ -226,12 +243,92 @@ public class PlannerRetrievalService {
         return new Candidates(
                 rankedEvents.stream().map(event -> eventMapper.apply(events.get(event.id()))).toList(),
                 clubs.stream().map(clubMapper).toList(),
-                new Student(Set.copyOf(interests), studies,
-                        Stream.concat(candidateRepository.ownUpcoming(userId, now, PlannerLimits.MAX_OWN_EVENTS).stream(),
-                                candidateRepository.ownPast(userId, now, PlannerLimits.MAX_PAST_EVENTS).stream()).toList(),
+                new Student(Set.copyOf(interests), studies, ownEvents,
                         clubNames.stream().filter(club -> followed.contains(club.id()))
                                 .limit(PlannerLimits.MAX_FOLLOWED_CLUBS).toList()),
-                facts(intent, window, now, topicMissed, topics, onlyTheirs, onlyClubs, namedClubs, clubNames));
+                Stream.of(
+                        facts(intent, window, now, topicMissed, topics, onlyTheirs, onlyClubs, namedClubs, clubNames),
+                        ownFacts(own, ownEvents),
+                        askFacts(prompt, earlierPrompts, intent, rankedEvents.stream().map(event -> events.get(event.id())).toList(),
+                                swapped, namesFor(swapped)))
+                        .flatMap(List::stream).toList());
+    }
+
+    private static PlannerRanker.EventFacts factsOf(Event event) {
+        return new PlannerRanker.EventFacts(event.getId(), event.getDateTime(), event.getEndTime(),
+                event.getOrganizer().getId(), Set.copyOf(event.getTopicSlugs()));
+    }
+
+    /** All of them, or when the message is about them, only the ones it means. */
+    private List<PlannerCandidateRepository.OwnEvent> ownEvents(long userId, PlannerAsks.Own own, PlannerIntent intent,
+                                                                PlannerIntent.Window window, Instant now) {
+        List<PlannerCandidateRepository.OwnEvent> upcoming =
+                candidateRepository.ownUpcoming(userId, now, PlannerLimits.MAX_OWN_EVENTS);
+        List<PlannerCandidateRepository.OwnEvent> past =
+                candidateRepository.ownPast(userId, now, PlannerLimits.MAX_PAST_EVENTS);
+        List<PlannerCandidateRepository.OwnEvent> then = upcoming.stream()
+                .filter(event -> event.end().isAfter(window.from()) && event.start().isBefore(window.to())).toList();
+        return switch (own) {
+            case NONE -> Stream.concat(upcoming.stream(), past.stream()).toList();
+            case ALL -> then;
+            case GOING -> then.stream().filter(PlannerCandidateRepository.OwnEvent::going).toList();
+            case SAVED -> then.stream().filter(PlannerCandidateRepository.OwnEvent::saved).toList();
+            case NEXT -> then.stream().filter(PlannerCandidateRepository.OwnEvent::going).limit(1).toList();
+            case PAST -> past.stream().filter(PlannerCandidateRepository.OwnEvent::going)
+                    .filter(event -> intent.range() == null || event.end().isAfter(intent.range().from())
+                            && event.start().isBefore(intent.range().to())).toList();
+        };
+    }
+
+    private static List<String> ownFacts(PlannerAsks.Own own, List<PlannerCandidateRepository.OwnEvent> events) {
+        String which = switch (own) {
+            case NONE -> null;
+            case ALL -> "events they saved or are going to";
+            case GOING -> "events they are going to";
+            case SAVED -> "events they saved";
+            case NEXT -> "next event they are going to";
+            case PAST -> "events they went to, which are over";
+        };
+        if (which == null) {
+            return List.of();
+        }
+        if (events.isEmpty()) {
+            return List.of("The student asks about the " + which + ", for the time they named if any. There are none: "
+                    + "say so, and set kind to none.");
+        }
+        String found = events.stream().map(event -> PlannerPromptBuilder.oneLine(event.title()) + " ("
+                + PlannerPromptBuilder.when(event.start(), event.end()) + ")").collect(Collectors.joining("; "));
+        return List.of("The student asks about the " + which + ". The complete answer is: " + found + ". "
+                + (own == PlannerAsks.Own.PAST ? "Name them in the intro and set kind to none."
+                        : "Answer from these alone and pick every one of them, up to " + PlannerLimits.MAX_PICKS + "."));
+    }
+
+    /** What else the words ask for that the model gets wrong when left to notice it. */
+    private static List<String> askFacts(String prompt, List<String> earlierPrompts, PlannerIntent intent,
+                                         List<Event> offered, List<PlannerPickDTO> swapped, Map<String, String> names) {
+        List<String> facts = new ArrayList<>();
+        if (PlannerAsks.tools(prompt, earlierPrompts).isEmpty()) {
+            facts.add("The student did not ask you to follow, RSVP, save or add anything to a calendar, and you have not. "
+                    + "Never say that you did.");
+        }
+        if (intent.everything() && PlannerRanker.asksForLast(prompt) && !offered.isEmpty()) {
+            Event last = offered.get(0);
+            facts.add("The last event on the calendar is " + PlannerPromptBuilder.oneLine(last.getTitle()) + ", "
+                    + PlannerPromptBuilder.when(last.getDateTime(), last.getEndTime()) + ". Pick only that one.");
+        }
+        if (!swapped.isEmpty()) {
+            facts.add("The student wants " + swapped.stream()
+                    .map(pick -> PlannerPromptBuilder.oneLine(names.getOrDefault(pick.kind() + ":" + pick.id(), "that one")))
+                    .collect(Collectors.joining(", ")) + " replaced. Pick your other earlier recommendations again, and one new "
+                    + "one from the candidates in its place. If no other candidate fits, say there is nothing else to swap in.");
+        }
+        if (PlannerAsks.whoIsGoing(prompt)) {
+            facts.add("You cannot see who else is going to an event. Say so in the intro.");
+        }
+        if (PlannerAsks.inFrench(prompt)) {
+            facts.add("The student wrote in French. Write the intro and every reason in French.");
+        }
+        return facts;
     }
 
     /** What the event sources need to know, the same for each window tried. */
@@ -329,7 +426,8 @@ public class PlannerRetrievalService {
         List<String> facts = new ArrayList<>();
         int all = candidateRepository.count(new PlannerIntent.Window(now, now.plus(PlannerLimits.WINDOW)));
         facts.add("CampusVibe has " + plural(all, "upcoming event") + " and " + plural(clubNames.size(), "club")
-                + " in all. The lists below may hold only some of them.");
+                + " in all. The lists below may hold only some of them."
+                + (intent.everything() ? " Say in the intro that there are " + plural(all, "upcoming event") + " in all." : ""));
         if (intent.range() != null) {
             facts.add("The student means " + PlannerPromptBuilder.when(window.from(), window.to())
                     + (window.isEmpty() ? ", which is over."

@@ -24,6 +24,7 @@ needs for 31; it now has it for all 95.
 - **Clubs:** the ones about the topic come first, 12 are offered instead of 6, and *more* or *like these* leaves out what was shown.
 - **Upcoming events from these clubs** offers those clubs' events only.
 - **The student:** interests, faculty, studies, followed clubs, and up to 30 upcoming and 10 past events, each marked going or saved.
+- **Actions only when asked.** The model is given a tool only when the message asks for that action.
 - **A refused request** renews the sign-in once and asks again. Signed out and unreachable each get their own message.
 
 ## Decisions taken
@@ -42,4 +43,4 @@ All by Claude, for Arpan to confirm.
 ## Done when
 
 - `PlannerQuestionsIT` passes and lists each question in `backend/target/planner-questions.txt`.
-- The questions marked `model` were tried against the real key. **Not done:** this was built without one.
+- All 107 were asked of the real model with `scripts/planner-answers.mjs` and the answers read.

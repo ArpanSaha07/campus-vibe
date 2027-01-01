@@ -227,4 +227,12 @@ class PlannerIntentTest {
         assertThat(PlannerClubNames.in("Compete in what? I want to compete", clubs)).isEmpty();
         assertThat(PlannerClubNames.in("mais pourquoi", clubs)).isEmpty();
     }
+
+    @Test
+    void anHourAfterTheDayNarrowsIt() {
+        PlannerIntent.Window evening = parse("what's on this evening after 9?").range();
+        assertThat(evening.from().atZone(PlannerDay.ZONE).getHour()).isEqualTo(21);
+        assertThat(parse("tomorrow after 10 am").range().from().atZone(PlannerDay.ZONE).getHour()).isEqualTo(10);
+        assertThat(parse("after 9 december").range()).isEqualTo(parse("9 december").range());
+    }
 }

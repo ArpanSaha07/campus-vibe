@@ -80,9 +80,34 @@ final class PlannerDates {
     private static final Pattern AFTERNOON = Pattern.compile("\\b(afternoon|apres midi)\\b");
     private static final Pattern NIGHT = Pattern.compile("\\b(night|evening|soir|soiree)\\b");
 
+    private static final Pattern AFTER_HOUR = Pattern.compile(
+            "\\b(?:after|past|apres) (\\d{1,2})(?: ?(am|pm|h))?\\b(?! " + MONTH + ")");
+
     private PlannerDates() {}
 
     static Optional<PlannerIntent.Window> rangeIn(String text, Instant now) {
+        return dayIn(text, now).map(window -> afterHour(text, window));
+    }
+
+    /** <em>Tonight after 9</em>: the same day, from that hour. Before noon is read as the evening unless it says am. */
+    private static PlannerIntent.Window afterHour(String text, PlannerIntent.Window window) {
+        Matcher after = AFTER_HOUR.matcher(text);
+        if (!after.find()) {
+            return window;
+        }
+        int hour = Integer.parseInt(after.group(1));
+        String half = after.group(2);
+        if (hour < 12 && !"am".equals(half)) {
+            hour += 12;
+        } else if (hour == 12 && "am".equals(half)) {
+            hour = 0;
+        }
+        Instant from = hour > 23 ? window.from() : at(PlannerDay.of(window.from()), LocalTime.of(hour, 0));
+        return from.isAfter(window.from()) && from.isBefore(window.to())
+                ? new PlannerIntent.Window(from, window.to()) : window;
+    }
+
+    private static Optional<PlannerIntent.Window> dayIn(String text, Instant now) {
         if (text.isBlank()) {
             return Optional.empty();
         }

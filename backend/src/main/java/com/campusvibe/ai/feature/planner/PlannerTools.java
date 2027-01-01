@@ -5,6 +5,7 @@ import com.campusvibe.ai.client.LlmRequest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The seven tools the planner offers the model (ADR-023). Each takes a list
@@ -25,6 +26,11 @@ final class PlannerTools {
     static final String OFFER_CALENDAR_LINK = "offer_calendar_link";
 
     private PlannerTools() {}
+
+    /** Those of {@link #all} a message asked for ({@link PlannerAsks#tools}). */
+    static List<LlmRequest.Tool> named(Set<String> names) {
+        return all().stream().filter(tool -> names.contains(tool.name())).toList();
+    }
 
     static List<LlmRequest.Tool> all() {
         return List.of(

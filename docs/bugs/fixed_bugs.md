@@ -6,6 +6,8 @@ Last updated: **2026-12-31**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-083](#bug-083) | Medium | 2026-12-31 | A planner answer could show its first sentence twice: the text written before a tool call was streamed, then the answer after it |
+| [BUG-082](#bug-082) | High | 2026-12-31 | The planner followed clubs, saved and RSVPed without being asked: every message offered the model every tool |
 | [BUG-081](#bug-081) | High | 2026-12-31 | A planner message sent with a refused token failed with *Something went wrong with that reply*: the 403 left as a bodiless 500, and the page never renewed the token |
 | [BUG-080](#bug-080) | High | 2026-12-31 | Asked for all the events, the planner said there were none while two were listed: it looked 30 days ahead, and a new question kept the day of the one before |
 | [BUG-079](#bug-079) | Low | 2026-12-31 | A shared link to the site showed a random event poster: no page named a preview image, so chat apps picked one |
@@ -74,6 +76,23 @@ Last updated: **2026-12-31**
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
 
 ---
+
+### BUG-083
+**A planner answer repeats its first sentence** - Medium - FIXED 2026-12-31
+
+The real model writes an intro, calls a tool, then writes the whole answer. Both intros
+were streamed, and the page showed them joined until a reload. `PlannerReplyService` now
+holds the text of a round that may still call a tool. Covered by `PlannerAgentIT`.
+
+### BUG-082
+**The planner acts without being asked** - High - FIXED 2026-12-31
+
+Found by asking the real model the 107 questions. *Tell me about MAIS* followed the club,
+*Swap the first* RSVPed to an event, and 17 plain questions got a calendar link. The prompt
+already said to act only when asked.
+
+`PlannerAsks.tools` reads which actions the words ask for, and only those tools are
+offered; a question that asks for none has no tools at all. Covered by `PlannerAsksTest`.
 
 ### BUG-081
 **A planner message fails when the sign-in token is refused** - High - FIXED 2026-12-31

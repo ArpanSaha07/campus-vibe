@@ -255,6 +255,19 @@ Pure, unit-tested (`PlannerIntentTest`), and deliberately not a model call.
 - **`keywordText`** drops `FILLER` before the keyword leg sees the prompt; the embedding
   still gets the whole text.
 
+### `PlannerAsks.java`
+
+What a message asks for beyond finding something, read from its words. **The model gets
+a tool only when the message asks for that action**: with all seven on every message, the
+real model followed, saved and RSVPed unasked
+([BUG-082](../bugs/fixed_bugs.md#bug-082)). A short yes, or *and the boxing club too*,
+leans on the message before it. A request it does not recognise does nothing, and the
+model asks the student to say it plainly.
+
+It also reads which of their own events a question means (going, saved, next, past); then
+only those are offered, and a fact line gives the complete answer. *Swap the first*, a
+message in French and *who is going?* each get a fact line too.
+
 ### The search leg
 
 `SearchRepository.plannerEventCandidates` (`:207`) and `plannerClubCandidates`

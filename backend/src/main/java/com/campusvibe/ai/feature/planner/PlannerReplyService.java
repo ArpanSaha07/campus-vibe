@@ -172,18 +172,24 @@ public class PlannerReplyService {
                     history.stream().flatMap(row -> row.picks().stream()).toList());
             LlmRequest request = promptBuilder.build(prompt, history, names, candidates, now);
 
+            List<LlmRequest.Tool> tools = PlannerTools.named(PlannerAsks.tools(prompt,
+                    PlannerRetrievalService.earlierPrompts(history)));
             List<LlmRequest.Message> messages = new ArrayList<>(request.messages());
             IntroStreamReader introReader;
             LlmClient.Turn turn;
+            boolean heldBack;
             for (int round = 0; ; round++) {
-                boolean toolsAllowed = round < PlannerLimits.MAX_TOOL_ROUNDS;
+                boolean toolsAllowed = !tools.isEmpty() && round < PlannerLimits.MAX_TOOL_ROUNDS;
                 IntroStreamReader reader = new IntroStreamReader();
                 introReader = reader;
+                heldBack = toolsAllowed;
                 turn = llmClient.streamTurn(
-                        request.withMessages(messages).withTools(PlannerTools.all(), toolsAllowed),
+                        request.withMessages(messages).withTools(tools, toolsAllowed),
                         fragment -> {
                             String intro = reader.feed(fragment);
-                            if (!intro.isEmpty()) {
+                            // A round that may still call a tool can write an intro first,
+                            // and the next round writes another (BUG-083).
+                            if (!intro.isEmpty() && !toolsAllowed) {
                                 sink.delta(intro);
                             }
                         });
@@ -211,7 +217,7 @@ public class PlannerReplyService {
 
             // The page shows the deltas; make sure they add up to the stored
             // intro when the reader could not stream all of it.
-            String streamed = introReader.emitted().stripLeading();
+            String streamed = heldBack ? "" : introReader.emitted().stripLeading();
             if (intro.startsWith(streamed) && intro.length() > streamed.length()) {
                 sink.delta(intro.substring(streamed.length()));
             }
