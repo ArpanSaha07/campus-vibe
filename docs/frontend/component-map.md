@@ -215,7 +215,7 @@ Sign up  over any page
 | `event/EventRow` | An event as a row: photo, time, name, place, actions | My events, profile, club page, dashboards |
 | `event/EventRows` | A list of `EventRow`, each with a heart, for a phone | Events, search, my clubs |
 | `event/SaveHeart` | The heart | Event cards, event page |
-| `event/SpotButton` | Save your spot, You're going, full, over; `SignUpLinkButton` when the club sells tickets elsewhere | Home banner, event page |
+| `event/SpotButton` | Save your spot, You're going, full, over; `SignUpLinkButton` when the event has a ticket or registration link | Home banner, event page |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
 | `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
 | `event/BrandIcons` | The two brand marks | `InvitePanel` |

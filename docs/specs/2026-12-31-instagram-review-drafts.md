@@ -1,6 +1,6 @@
 # Instagram events: existing clubs only, and drafts to check
 
-**Status:** draft · **Date:** 2026-12-31
+**Status:** shipped (PR 137) · **Date:** 2026-12-31
 
 Arpan asked for this on 2026-12-31. This spec was written with the code and is
 approved by merging.

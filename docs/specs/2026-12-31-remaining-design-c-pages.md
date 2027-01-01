@@ -1,6 +1,6 @@
 # The remaining design C pages
 
-**Status:** draft · **Date:** 2026-12-31
+**Status:** shipped (PR 131) · **Date:** 2026-12-31
 
 Arpan asked for the pages to be built from the approved canvas, one at a time,
 each working before the next. It is approved by merging.

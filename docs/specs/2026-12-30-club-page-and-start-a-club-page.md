@@ -1,6 +1,6 @@
 # Club page and Start a club page
 
-**Status:** draft · **Date:** 2026-12-30
+**Status:** shipped (PR 129) · **Date:** 2026-12-30
 
 Arpan asked for both to be built in one request, after changing the design, so
 the code is written against this draft. It is approved by merging.

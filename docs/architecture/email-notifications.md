@@ -1,6 +1,6 @@
 # Email notifications
 
-**Code as of:** `815e5d8` plus the club event management branch, 2026-12-31.
+**Code as of:** `2dc4eae`, 2026-12-31, plus the registration count (PR 140), 2027-01-01.
 **Code:** `backend/.../notification/`, `backend/.../mail/`,
 `clubadmin/ClubRequestMailer.java`, `club/ClubDeletionMailer.java`, `V51__create_email_deliveries.sql`,
 `frontend/app/components/unsubscribe/`

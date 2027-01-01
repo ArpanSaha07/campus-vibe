@@ -1,6 +1,6 @@
 # CampusVibe — status
 
-**Code as of:** `815e5d8` plus club event management, 2026-12-31, on the feature branch.
+**Code as of:** `a0d0b67` plus the registration link (PR 140), 2027-01-01.
 
 Production/PR
 state below is carried from the previous status, not re-queried; † items remain unchecked.
@@ -11,25 +11,24 @@ refreshes it; keep it under 8 KB for the session-start hook. Traps belong in
 
 ## Where things are
 
-- **The backend is on Spring Boot 4.1.4** on `main` and in production (2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)). No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V55 are shared and frozen; V56 to V59 are on the club event management branch.
+- **The backend is on Spring Boot 4.1.4** on `main` and in production (2026-12-27, [ADR-030](decisions/ADR-030-spring-boot-4-1-with-jackson-2-defaults.md)). No Trivy exception is left, so nothing expires on 2026-12-31. V38 to V63 are on `main` and frozen; the deploy of `a0d0b67` passed on 2027-01-01.
 - **Sign-in has no passwords** since 2026-12-28: Google, or an emailed 6-digit code; platform admins use Google only ([`authentication.md`](architecture/authentication.md)). **Production sends real mail through SES**, but McGill files codes as Junk.
 - **Production** was recorded at `63b9fa1` on 2026-12-28, behind CloudFront. Backend merges to `main` deploy automatically, with a measured 31-second API outage; shortening it is queued under *Cloud (AWS)*. Arpan retired the pre-deploy snapshot requirement on 2026-12-27; RDS backups are kept 7 days.
 
 ## Now (in order)
 
-1. **Release the event URL change after PR review:** apply backend V54 before the frontend, and allow public caches to refresh. The old backend needs slug insert compatibility before rollback ([rollout](architecture/api-and-caching.md#event-url-slugs---adr-037)).
-2. **P0: finish cleaning up the Instagram import** (†), already on `main`: one review finding (overlapping runs publish an event twice), the placeholder clubs made before 2026-12-31, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
-3. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
+1. **P0: finish cleaning up the Instagram import** (†), already on `main`: one review finding (overlapping runs publish an event twice), the placeholder clubs made before 2026-12-31, broken UI. [Checklist](TODO/todo-instagram-ingestion-cleanup.md).
+2. **Look at shipped work nobody has seen running** (†), with `node scripts/dev.mjs --jar`:
    - the homepage redesign: six cards at phone and desktop width, *Personalised for you* signed in and out
    - planner answers on `/planner`: asked of the real model by script only
    - the Instagram admin section, and the planner agent's manual checks on the live site ([spec](specs/2026-11-16-planner-agent.md))
-4. **Sign-in follow-ups** (P1): code-delivery alerting and asking McGill IT to allow the domain (Arpan); queued under *Security*.
-5. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
-6. **Terraform follow-ups** (†): the formatting gate, dead `[campusvibe-admin]` credentials section, PowerShell guard gap (P1), IAM import and `plan` in CI.
-7. **What clubs need next** ([review](reviews/2026-09-10-club-and-event-management.md)): duplicating (CEM-20) and archiving (CEM-11) an event.
-8. **Smaller** (†): forged `X-Forwarded-For` through CloudFront (P2), first-deploy follow-ups, and whether the deploy role gets `ec2:DeleteLaunchTemplateVersions` (P3; [runbook](architecture/connecting-github-oidc.md) step 3).
+3. **Sign-in follow-ups** (P1): code-delivery alerting and asking McGill IT to allow the domain (Arpan); queued under *Security*.
+4. **Prove the teammate PR workflow** with a throwaway PR into `develop` (P1, †).
+5. **Terraform follow-ups** (†): the formatting gate, dead `[campusvibe-admin]` credentials section, PowerShell guard gap (P1), IAM import and `plan` in CI.
+6. **What clubs need next** ([review](reviews/2026-09-10-club-and-event-management.md)): duplicating (CEM-20) and archiving (CEM-11) an event.
+7. **Smaller** (†): forged `X-Forwarded-For` through CloudFront (P2), first-deploy follow-ups, and whether the deploy role gets `ec2:DeleteLaunchTemplateVersions` (P3; [runbook](architecture/connecting-github-oidc.md) step 3).
 
-**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed, and so are ADR-038, ADR-039, ADR-040, ADR-041 and ADR-042; place suggestions need `GOOGLE_PLACES_API_KEY` in Infisical, locally and in production. [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) too, though it runs.
+**Waiting on Arpan:** [ADR-016](decisions/ADR-016-media-urls-versioned-by-key-hash.md), [ADR-021](decisions/ADR-021-planner-streams-its-intro-out-of-strict-json.md) and [ADR-024](decisions/ADR-024-teammate-prs-into-develop-guided-not-gated.md) are Proposed, and so are ADR-038, ADR-039, ADR-040, ADR-041 and ADR-042; place suggestions need `GOOGLE_PLACES_API_KEY` in Infisical for local use (live events already carry place ids, so production has it). [ADR-013](decisions/ADR-013-ses-mail-over-smtp-credentials.md) (SES over SMTP) too, though it runs.
 
 ## Open bugs that block
 
@@ -48,6 +47,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 - **Plain `verify.mjs` ignores uncommitted work**; use `--all --full`. On this machine it crashes before the frontend build ([BUG-069](bugs/bugs.md#bug-069)).
 - **Production:** Infisical → SSM → EB ARN refs; Infisical → Vercel. Redeploy after sync; map new EB keys ([ADR-034](decisions/ADR-034-local-secrets-through-native-infisical-cli.md)). Wrong Turnstile secret: email sign-in 503.
 - **Namecheap Mail Settings is on Custom MX**, so mailbox records are kept by hand ([list](architecture/connecting-ses.md)).
+- **A backend from before V54 cannot be put back as it is:** its inserts leave out the event slug ([rollout](architecture/api-and-caching.md#event-url-slugs---adr-037)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
 - **The Instagram import makes no clubs.** An account with no club page fills *Events to check* on the admin page; a lower account count there limits it ([ADR-042](decisions/ADR-042-the-import-drafts-what-it-is-not-sure-of.md)).
 - **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-084.
@@ -60,12 +60,12 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
-| 2027-01-01 | Free events can have a registration link that Save your spot opens; pending merge, backend first ([spec](specs/2026-12-31-club-event-management.md)) |
-| 2027-01-01 | A club is promoted to the homepage from its editor, four at most; pending merge, backend first ([spec](specs/2027-01-01-promote-a-club-from-its-editor.md)) |
-| 2026-12-31 | Instagram events go only to existing clubs, or to drafts when unsure (V63); pending merge, backend first ([spec](specs/2026-12-31-instagram-review-drafts.md)) |
+| 2027-01-01 | Free events can have a registration link that Save your spot opens (PR 140); backend first ([spec](specs/2026-12-31-club-event-management.md)) |
+| 2027-01-01 | A club is promoted to the homepage from its editor, four at most (PR 138) ([spec](specs/2027-01-01-promote-a-club-from-its-editor.md)) |
+| 2026-12-31 | Instagram events go only to existing clubs, or to drafts when unsure (V63, PR 137) ([spec](specs/2026-12-31-instagram-review-drafts.md)) |
 | 2026-12-31 | The planner answers *all the events*, offers four or more clubs, and knows your profile and events (PR 136); all 108 asked of the real model ([spec](specs/2026-12-31-planner-answers.md)) |
-| 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62); pending merge, backend first, no suggestions until the Google key is set ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
-| 2026-12-31 | Drafts and repeating events (V60, V61); pending merge, backend first ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
-| 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails; pending merge, backend first ([spec](specs/2026-12-31-club-event-management.md)) |
+| 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62, PR 135); no suggestions without the Google key ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
+| 2026-12-31 | Drafts and repeating events (V60, V61, PR 134) ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
+| 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails (PR 132) ([spec](specs/2026-12-31-club-event-management.md)) |
 | 2026-12-31 | Every remaining page rebuilt in design C, with place details for events (V55) and club edits in the activity log, PR #131, merged ([spec](specs/2026-12-31-remaining-design-c-pages.md)) |
-| 2026-12-30 | Readable, stable event URLs; V54 backfill, numeric 308 redirects and slug links including email; full local verification green, pending merge/deployment ([spec](specs/2026-12-30-event-url-slugs.md)) |
+| 2026-12-30 | Readable, stable event URLs; V54 backfill, numeric 308 redirects and slug links including email (PR 130), live ([spec](specs/2026-12-30-event-url-slugs.md)) |

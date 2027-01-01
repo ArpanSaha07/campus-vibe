@@ -1,6 +1,6 @@
 # Clubs see who is coming, and hear about it
 
-**Status:** approved · **Date:** 2026-12-31
+**Status:** shipped (PR 132) · **Date:** 2026-12-31
 
 Arpan picked parts 1, 2, 4 and 5 of a proposal on 2026-12-30 and asked for the
 code directly, so this spec was written with it and is approved by merging.

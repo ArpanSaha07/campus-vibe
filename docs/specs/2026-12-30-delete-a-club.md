@@ -1,6 +1,6 @@
 # Delete a club
 
-**Status:** draft · **Date:** 2026-12-30
+**Status:** shipped (PR 128) · **Date:** 2026-12-30
 
 Arpan asked for the feature to be implemented in one request, so the code is
 written against this draft. It is approved by merging.
