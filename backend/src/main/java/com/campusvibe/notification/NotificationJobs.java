@@ -1,5 +1,6 @@
 package com.campusvibe.notification;
 
+import com.campusvibe.event.SignUp;
 import com.campusvibe.mail.MailSender;
 import com.campusvibe.notification.EmailTemplate.Button;
 import com.campusvibe.notification.EmailTemplate.Content;
@@ -74,7 +75,7 @@ public class NotificationJobs {
             "e.id AS event_id, e.slug, e.title, e.date_time, e.location, c.name AS club_name";
 
     private static final String TEAM_COLUMNS = """
-            c.id AS club_id, e.ticket_url IS NOT NULL AS ticketed,
+            c.id AS club_id, e.ticket_url, e.price,
             (SELECT COUNT(*) FROM user_event_rsvps r WHERE r.event_id = e.id) AS going,
             (SELECT COUNT(*) FROM user_saved_events s WHERE s.event_id = e.id) AS saved
             """;
@@ -225,7 +226,7 @@ public class NotificationJobs {
                     int going = rs.getInt("going");
                     return new Due(person(rs), event.id() + "@" + event.start().getEpochSecond() + ":" + window,
                             new Content(event.title() + ": " + going + " going", eyebrow, event.title(),
-                                    turnout(going, rs.getInt("saved"), rs.getBoolean("ticketed")),
+                                    turnout(going, rs.getInt("saved"), SignUp.of(rs.getString("ticket_url"), rs.getString("price"))),
                                     List.of(event),
                                     new Button("See who is going", "/manage/" + rs.getString("club_id")
                                             + "/events/" + event.id())));
@@ -235,12 +236,19 @@ public class NotificationJobs {
     }
 
     /** One sentence, such as {@code 47 people are going and 12 saved it.} */
-    static String turnout(int going, int saved, boolean ticketed) {
-        String first = switch (going) {
-            case 0 -> ticketed ? "Nobody has said they have a ticket yet" : "Nobody has saved a spot yet";
-            case 1 -> ticketed ? "1 person says they have a ticket" : "1 person is going";
-            default -> going + (ticketed ? " people say they have a ticket" : " people are going");
-        };
+    static String turnout(int going, int saved, SignUp signUp) {
+        String said = signUp == SignUp.TICKET ? "have a ticket" : "registered";
+        String first = signUp == SignUp.HERE
+                ? switch (going) {
+                    case 0 -> "Nobody has saved a spot yet";
+                    case 1 -> "1 person is going";
+                    default -> going + " people are going";
+                }
+                : switch (going) {
+                    case 0 -> "Nobody has said they " + said + " yet";
+                    case 1 -> "1 person says they " + said;
+                    default -> going + " people say they " + said;
+                };
         if (saved == 0) return first + ".";
         return first + (going == 0 ? ", but " : " and ") + saved + " saved it.";
     }

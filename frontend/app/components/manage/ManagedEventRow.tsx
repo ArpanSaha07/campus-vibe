@@ -7,7 +7,7 @@ import DeletePrompt from "@/app/components/manage/DeletePrompt";
 import Button from "@/app/components/ui/Button";
 import { useDeleteEvent } from "@/app/hooks/useDeleteEvent";
 import { REPEAT_LABELS } from "@/app/lib/event-repeat";
-import { eventWhen, turnout } from "@/app/lib/event-text";
+import { eventWhen, signUpOf, turnout } from "@/app/lib/event-text";
 import type { EventCounts, EventInstance } from "@/app/types";
 
 /**
@@ -32,7 +32,7 @@ export default function ManagedEventRow({
   const repeats = event.seriesId ? event.repeats : null;
   const count = turnout(counts ?? { going: event.registered }, {
     past,
-    ticketed: Boolean(event.ticketUrl),
+    signUp: signUpOf(event),
   });
 
   return (

@@ -4,6 +4,7 @@ import com.campusvibe.ai.client.LlmRequest;
 import com.campusvibe.ai.prompt.PromptTemplateService;
 import com.campusvibe.club.ClubDTO;
 import com.campusvibe.event.EventDTO;
+import com.campusvibe.event.SignUp;
 import com.campusvibe.taxonomy.ClubCategory;
 import com.campusvibe.taxonomy.ClubCategoryRepository;
 import com.campusvibe.taxonomy.EventFormat;
@@ -140,8 +141,10 @@ public class PlannerPromptBuilder {
         }
         if (present(event.location())) line.append(" | at ").append(oneLine(event.location()));
         if (present(event.price())) line.append(" | price ").append(oneLine(event.price()));
-        if (present(event.ticketUrl())) {
-            line.append(" | tickets sold on another site");
+        SignUp signUp = SignUp.of(event.ticketUrl(), event.price());
+        if (signUp != SignUp.HERE) {
+            line.append(signUp == SignUp.TICKET
+                    ? " | tickets sold on another site" : " | registration on another site");
         } else if (event.capacity() != null && event.capacity() > 0) {
             int left = event.capacity() - (event.registered() == null ? 0 : event.registered());
             line.append(left > 0 ? " | " + left + (left == 1 ? " place left" : " places left") : " | full");

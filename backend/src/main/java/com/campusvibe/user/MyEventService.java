@@ -99,7 +99,7 @@ public class MyEventService {
 	 * Says the person is going. Refused once the event is over, or when its spots
 	 * are taken.
 	 *
-	 * <p>An event that sells tickets elsewhere is never full here: the ticket is
+	 * <p>An event that signs people up elsewhere is never full here: the ticket is
 	 * what gets someone in, and this only records that they have one.
 	 */
 	@Transactional

@@ -38,6 +38,8 @@ public record PlannerAction(String type, String targetKind, String id, String na
     public static final String FULL = "full";
     /** Tickets are sold elsewhere, so only the student can get one. */
     public static final String NEEDS_TICKET = "needs_ticket";
+    /** A free event people register for elsewhere, so only the student can. */
+    public static final String NEEDS_REGISTRATION = "needs_registration";
     /** No such club or event. */
     public static final String NOT_FOUND = "not_found";
     /** Outside the fence: neither shown this turn nor already the student's own. */

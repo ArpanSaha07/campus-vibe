@@ -53,3 +53,14 @@ Backend first, so V56 to V59 are there when the new screens ask for the counts.
 The emails need the properties in
 [email-notifications.md](../architecture/email-notifications.md#turning-it-on);
 the bell works without them.
+
+## Added 2027-01-01: a registration link for free events
+
+Arpan asked for a registration link when Free is chosen, which Save your spot then
+opens. It is optional: without one, Save your spot keeps the spot on CampusVibe.
+
+- It is stored in `events.ticket_url`, so there is no migration. The price says
+  which kind of page it is (`SignUp.java:17`, `signUpOf` in `event-text.ts`).
+- Implementing agent, for review: as with tickets, CampusVibe asks Did you register?
+  after opening the page, and Yes puts the student on the club's list. Such an event
+  is never shown as full, because only the club's page knows.

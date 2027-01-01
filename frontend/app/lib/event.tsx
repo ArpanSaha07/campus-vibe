@@ -157,7 +157,7 @@ export interface NewEvent {
   /** The club putting it on — you must be able to manage it. */
   organizerId: string;
   capacity: number | null;
-  /** Where the club sells its tickets, or empty. */
+  /** Where people buy a ticket, or register when it is free. Empty to sign up here. */
   ticketUrl: string;
   /** `interest_catalogue` slugs: what the event is about. */
   topics: string[];

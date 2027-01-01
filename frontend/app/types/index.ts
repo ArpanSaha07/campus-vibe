@@ -46,7 +46,7 @@ export type EventInstance = {
   sourceUrl?: string | null;
   /** Good to know, up to four, in the club's order. */
   goodToKnow?: EventNote[];
-  /** Where the club sells its tickets. CampusVibe sells none itself. */
+  /** Where people buy a ticket, or register when it is free, on the club's own page. */
   ticketUrl?: string | null;
   /** The same on every date of a repeating event. */
   seriesId?: string | null;
@@ -184,7 +184,7 @@ export type PlannerActionType =
  * actually happened: `done` changed the account, `offered` is a calendar link
  * for the student to click, the rest changed nothing.
  */
-export type PlannerActionOutcome = "done" | "unchanged" | "offered" | "ended" | "full" | "needs_ticket" | "not_found" | "not_allowed";
+export type PlannerActionOutcome = "done" | "unchanged" | "offered" | "ended" | "full" | "needs_ticket" | "needs_registration" | "not_found" | "not_allowed";
 
 export interface ApiPlannerAction {
   type: PlannerActionType;

@@ -1,17 +1,36 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Ticket } from "lucide-react";
+import { Check, ExternalLink, Ticket } from "lucide-react";
 import Button, { buttonClasses } from "@/app/components/ui/Button";
 import { isFree } from "@/app/lib/event-text";
 import type { EventInstance } from "@/app/types";
 
+const WORDS = {
+  ticket: {
+    open: "Get tickets",
+    question: "Did you get your ticket?",
+    yes: "Yes, I have it",
+    already: "I already have a ticket",
+    done: "You have a ticket",
+    again: "Open the ticket page",
+  },
+  registration: {
+    open: "Save your spot",
+    question: "Did you register?",
+    yes: "Yes, I did",
+    already: "I already registered",
+    done: "You're going",
+    again: "Open the registration page",
+  },
+};
+
 /**
- * Get tickets, for an event whose club sells them on another site. CampusVibe
- * cannot see that sale, so it asks once the ticket page has been opened, and the
- * answer is what puts somebody on the club's list.
+ * Get tickets, or Save your spot, for an event whose club signs people up on
+ * another site. CampusVibe cannot see that, so it asks once the page has been
+ * opened, and the answer is what puts somebody on the club's list.
  */
-export default function TicketButton({
+export default function SignUpLinkButton({
   event,
   going,
   onToggleGoing,
@@ -23,7 +42,9 @@ export default function TicketButton({
   className?: string;
 }) {
   const [asking, setAsking] = useState(false);
-  const price = event.price && !isFree(event) ? event.price : null;
+  const paid = !isFree(event);
+  const words = WORDS[paid ? "ticket" : "registration"];
+  const Icon = paid ? Ticket : ExternalLink;
 
   if (going) {
     return (
@@ -35,10 +56,10 @@ export default function TicketButton({
           className={buttonClasses("yellow", "lg", "w-full")}
         >
           <Check className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
-          You have a ticket
+          {words.done}
         </button>
         <Button tone="ghost" size="sm" href={event.ticketUrl} external>
-          Open the ticket page
+          {words.again}
         </Button>
       </div>
     );
@@ -46,13 +67,13 @@ export default function TicketButton({
 
   if (asking) {
     return (
-      <div role="group" aria-label="Did you get your ticket?" className={`flex flex-col gap-2 ${className}`}>
+      <div role="group" aria-label={words.question} className={`flex flex-col gap-2 ${className}`}>
         <p role="status" className="font-display text-lg font-bold">
-          Did you get your ticket?
+          {words.question}
         </p>
         <div className="flex gap-2">
           <Button onClick={onToggleGoing} className="flex-1 px-3!">
-            Yes, I have it
+            {words.yes}
           </Button>
           <Button tone="ghost" onClick={() => setAsking(false)} className="flex-1 px-3!">
             Not yet
@@ -65,15 +86,15 @@ export default function TicketButton({
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       <Button size="lg" href={event.ticketUrl} external onClick={() => setAsking(true)} className="w-full">
-        <Ticket className="h-5 w-5" aria-hidden="true" />
-        {price ? `Get tickets, ${price}` : "Get tickets"}
+        <Icon className="h-5 w-5" aria-hidden="true" />
+        {paid && event.price ? `${words.open}, ${event.price}` : words.open}
       </Button>
       <button
         type="button"
         onClick={onToggleGoing}
         className="min-h-11 cursor-pointer text-base font-semibold text-haze-200 hover:text-white"
       >
-        I already have a ticket
+        {words.already}
       </button>
     </div>
   );
