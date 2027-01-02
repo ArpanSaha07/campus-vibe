@@ -1,7 +1,9 @@
 import {
   defaultEnd,
   eventFormValues,
+  opensPerDate,
   priceText,
+  registrationChanged,
   toDraftFields,
   toEventFields,
   validateDraft,
@@ -35,6 +37,8 @@ const api: ApiEvent = {
   directions: null,
   goodToKnow: [{ title: "Age", text: "18 and over" }],
   ticketUrl: null,
+  registrationOpensAt: null,
+  registrationClosesAt: null,
   placeId: null,
   seriesId: null,
   repeats: null,
@@ -65,7 +69,8 @@ describe("the event form's values", () => {
     const values = { ...eventFormValues(api, ""), ticketUrl: "showpass.com/neon-frost" };
     expect(validateEventForm(values).ticketUrl).toBeUndefined();
     expect(toEventFields(values).ticketUrl).toBe("https://showpass.com/neon-frost");
-    expect(toEventFields({ ...values, pricing: "free" }).ticketUrl).toBe("https://showpass.com/neon-frost");
+    expect(toEventFields({ ...values, pricing: "free" }).ticketUrl).toBe("");
+    expect(toEventFields({ ...values, pricing: "free", registers: true }).ticketUrl).toBe("https://showpass.com/neon-frost");
     expect(toEventFields({ ...values, pricing: null }).ticketUrl).toBe("");
     expect(validateEventForm({ ...values, ticketUrl: "at the door" }).ticketUrl).toBeDefined();
     expect(validateEventForm({ ...values, ticketUrl: "javascript:alert(1)" }).ticketUrl).toBeDefined();
@@ -115,6 +120,10 @@ describe("drafts", () => {
       startTime: "18:00",
       pricing: "paid",
       ticketUrl: "not yet",
+      registers: true,
+      opensDay: "2032-01-05",
+      opensTime: "12:00",
+      registrationPerDate: true,
       notes: [{ title: "Boards", text: "" }],
       repeats: "WEEKLY",
       repeatUntil: "2032-01-20",
@@ -151,4 +160,55 @@ it("asks for a last date that makes the event repeat, within a year", () => {
   expect(wrong("2032-02-09")).toBeDefined();
   expect(wrong("2033-01-14")).toBeDefined();
   expect(wrong("2032-02-10")).toBeUndefined();
+});
+
+describe("registration dates", () => {
+  const free: EventFormValues = {
+    ...eventFormValues({ ...api, price: "Free" }, ""),
+    registers: true,
+    opensDay: "2027-01-08",
+    opensTime: "12:00",
+    closesDay: "2027-01-13",
+    closesTime: "23:59",
+  };
+
+  it("are kept in Montreal time, and only for an event people register for", () => {
+    expect(validateEventForm(free)).toEqual({});
+    expect(toEventFields(free)).toMatchObject({
+      registrationOpensAt: "2027-01-08T17:00:00.000Z",
+      registrationClosesAt: "2027-01-14T04:59:00.000Z",
+    });
+    expect(toEventFields({ ...free, registers: false })).toMatchObject({
+      registrationOpensAt: null,
+      registrationClosesAt: null,
+    });
+  });
+
+  it("come back when the event is edited, and can be cleared", () => {
+    const { registrationOpensAt, registrationClosesAt } = toEventFields(free);
+    const edited = eventFormValues({ ...api, price: "Free", registrationOpensAt, registrationClosesAt }, "");
+    expect(edited).toMatchObject({ registers: true, opensDay: "2027-01-08", closesTime: "23:59" });
+    expect(registrationChanged(edited, edited)).toBe(false);
+    const cleared = { ...edited, opensDay: "", opensTime: "" };
+    expect(registrationChanged(cleared, edited)).toBe(true);
+    expect(toEventFields(cleared).registrationOpensAt).toBeNull();
+  });
+
+  it("refuse an order that makes no sense, half a date and no way to register", () => {
+    expect(validateEventForm({ ...free, closesDay: "2027-01-08", closesTime: "11:00" }).closesDay).toMatch(/after it opens/);
+    expect(validateEventForm({ ...free, closesDay: "2027-01-17" }).closesDay).toMatch(/before the event ends/);
+    expect(validateEventForm({ ...free, opensDay: "2027-01-17", closesDay: "", closesTime: "" }).opensDay).toMatch(/before the event ends/);
+    expect(validateEventForm({ ...free, opensTime: "" }).opensDay).toMatch(/day and a time/);
+    expect(validateDraft({ ...free, opensTime: "" }).opensDay).toMatch(/day and a time/);
+    const nothing = { ...free, opensDay: "", opensTime: "", closesDay: "", closesTime: "" };
+    expect(validateEventForm(nothing).ticketUrl).toBeDefined();
+    expect(validateEventForm({ ...nothing, registers: false })).toEqual({});
+  });
+
+  it("open in turn for a weekly event and together for a run of shows, unless the club says", () => {
+    expect(opensPerDate({ ...free, repeats: "WEEKLY" })).toBe(true);
+    expect(opensPerDate({ ...free, repeats: "CUSTOM" })).toBe(false);
+    expect(opensPerDate({ ...free, repeats: "WEEKLY" }, false)).toBe(false);
+    expect(opensPerDate({ ...free, repeats: "CUSTOM", registrationPerDate: true }, false)).toBe(true);
+  });
 });

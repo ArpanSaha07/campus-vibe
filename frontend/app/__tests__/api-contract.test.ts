@@ -108,6 +108,8 @@ const eventFields: Record<keyof ApiEvent, true> = {
   seriesId: true,
   repeats: true,
   placeId: true,
+  registrationOpensAt: true,
+  registrationClosesAt: true,
 };
 
 const eventDraftFields: Record<keyof EventDraft, true> = {
@@ -141,6 +143,9 @@ const eventDraftFormFields: Record<keyof EventDraftFields, true> = {
   startDay: true,
   customDates: true,
   placeId: true,
+  registrationOpensAt: true,
+  registrationClosesAt: true,
+  registrationPerDate: true,
 };
 
 const placeSuggestionFields: Record<keyof PlaceSuggestion, true> = {

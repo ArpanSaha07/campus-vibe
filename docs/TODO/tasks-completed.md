@@ -435,6 +435,13 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### Registration dates — 2027-01-01
+
+An event people register for, or buy tickets to, can say when that opens and closes
+([spec](../specs/2027-01-01-registration-dates.md)). `RegistrationWindow` on the backend
+and `lib/registration.ts` on the frontend work out the status from the dates, so nothing
+has to run when registration opens. Each date of a repeating event has its own two.
+
 ### My calendar — 2027-01-01
 
 A month grid at `/my-calendar`, in the account menu and on the You page, with the

@@ -39,6 +39,8 @@ const chessEvent = toEventInstance({
   directions: null,
   goodToKnow: [],
   ticketUrl: null,
+  registrationOpensAt: null,
+  registrationClosesAt: null,
   placeId: null,
   seriesId: null,
   repeats: null,

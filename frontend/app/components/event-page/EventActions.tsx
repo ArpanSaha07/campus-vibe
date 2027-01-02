@@ -1,5 +1,6 @@
 import { CalendarPlus } from "lucide-react";
 import SpotButton from "@/app/components/event/SpotButton";
+import RegistrationPanel from "@/app/components/event/RegistrationPanel";
 import Button from "@/app/components/ui/Button";
 import { spotsLeft } from "@/app/lib/event-text";
 import { hasEnded } from "@/app/lib/event-time";
@@ -16,6 +17,7 @@ export function EventActionsCard({ event }: { event: EventInstance }) {
       aria-label="Your spot"
       className="hidden flex-col gap-3 rounded-card bg-night-800 p-6 lg:flex"
     >
+      <RegistrationPanel event={event} className="mb-1.5" />
       {left !== null && (
         <p className="mb-1.5 flex items-baseline justify-between gap-4">
           <span className="font-display text-[22px] leading-tight font-bold">

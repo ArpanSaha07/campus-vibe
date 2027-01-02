@@ -631,6 +631,12 @@ list must not make the app believe the user manages nothing.
   on both the edit and the create, and takes an advisory lock so two clubs cannot both
   get the last place. Only a change is checked, so a promoted club can always be saved.
   Spec: [`2027-01-01-promote-a-club-from-its-editor.md`](../specs/2027-01-01-promote-a-club-from-its-editor.md). Implementing agent.
+- 2027-01-01 — **registration dates.** An event has `registrationOpensAt` and
+  `registrationClosesAt`, each of which may be null (V65). `RegistrationWindow` checks
+  them, and refuses a spot on CampusVibe outside them; an event on the club's own page
+  only shows them. Each date of a repeating event stores its own two, moved by whole days
+  in Montreal time when `registrationPerDate` is true.
+  Spec: [`2027-01-01-registration-dates.md`](../specs/2027-01-01-registration-dates.md). Implementing agent.
 - 2027-01-01 — **custom dates.** `POST /api/v1/events/{id}/dates`, guarded by
   `canManageEvent`, puts an event that is up on more dates. It never takes one away.
   Spec: [`2027-01-01-custom-dates-for-events.md`](../specs/2027-01-01-custom-dates-for-events.md). Implementing agent.

@@ -11,6 +11,7 @@ import EventFormatPicker from "@/app/components/event-form/EventFormatPicker";
 import EventPagePreview from "@/app/components/event-form/EventPagePreview";
 import EditablePhotos from "@/app/components/ui/EditablePhotos";
 import PlaceField from "@/app/components/event-form/PlaceField";
+import RegistrationFields from "@/app/components/event-form/RegistrationFields";
 import RepeatField from "@/app/components/event-form/RepeatField";
 import GoodToKnowFields from "@/app/components/event-form/GoodToKnowFields";
 import InterestPicker from "@/app/components/profile/edit/InterestPicker";
@@ -55,7 +56,10 @@ import {
   MAX_TAGS,
   defaultEnd,
   eventFormValues,
+  opensPerDate,
   previewEvent,
+  registrationChanged,
+  takesRegistration,
   toDraftFields,
   toEventFields,
   toMoreDates,
@@ -67,6 +71,7 @@ import {
 import { repeatText } from "@/app/lib/event-repeat";
 import { eventCalendarDay } from "@/app/lib/event-zone";
 import { addDays, campusToday } from "@/app/lib/my-events";
+import { hasRegistrationDates } from "@/app/lib/registration";
 import type { ApiEvent, EventDraft, EventInstance, ManagedClub } from "@/app/types";
 
 /** The longest an event may run, as `EventService.MAX_EVENT_LENGTH` has it. */
@@ -121,6 +126,7 @@ export default function EventForm({
   const [values, setValues] = useState(() =>
     eventFormValues(event ?? draft?.fields, draft?.clubId ?? initialClub, Boolean(draft?.importedFrom)),
   );
+  const [before] = useState(values);
   const [errors, setErrors] = useState<EventFormErrors>({});
   const [opened, setOpened] = useState<Detail[]>([]);
   /** Shows the address a picked place filled in, without moving there. */
@@ -157,8 +163,12 @@ export default function EventForm({
 
   /** The other days a repeating event is up on. */
   const [upDays, setUpDays] = useState<string[]>([]);
+  /** Whether those days open for registration in turn. Null until known. */
+  const [perDateNow, setPerDateNow] = useState<boolean | null>(null);
   const seriesId = event?.seriesId;
   const editedId = event && String(event.id);
+  const opensAt = event?.registrationOpensAt;
+  const closesAt = event?.registrationClosesAt;
   useEffect(() => {
     if (!seriesId) return;
     let cancelled = false;
@@ -167,16 +177,24 @@ export default function EventForm({
       .catch(() => [])
       .then((dates) => {
         if (cancelled) return;
-        setUpDays(
-          dates
-            .filter(({ eventId }) => eventId !== editedId)
-            .map(({ dateTime }) => dayKey(eventCalendarDay(dateTime))),
-        );
+        const others = dates.filter(({ eventId }) => eventId !== editedId);
+        setUpDays(others.map(({ dateTime }) => dayKey(eventCalendarDay(dateTime))));
+        const dated = others.filter(hasRegistrationDates);
+        if (dated.length > 0) {
+          const same = (a?: Date | null, b?: string | null) =>
+            (a?.getTime() ?? 0) === (b ? new Date(b).getTime() : 0);
+          setPerDateNow(
+            !dated.every(
+              (other) =>
+                same(other.registrationOpensAt, opensAt) && same(other.registrationClosesAt, closesAt),
+            ),
+          );
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, [seriesId, editedId]);
+  }, [seriesId, editedId, opensAt, closesAt]);
 
   const formRef = useRef<HTMLFormElement | null>(null);
   const [refusals, setRefusals] = useState(0);
@@ -282,7 +300,17 @@ export default function EventForm({
     try {
       const fields = toEventFields(values);
       if (event) {
-        saved = await updateEvent(String(event.id), fields, following);
+        saved = await updateEvent(
+          String(event.id),
+          {
+            ...fields,
+            // An edit that leaves registration alone leaves it alone on the later dates.
+            registrationPerDate: registrationChanged(values, before)
+              ? opensPerDate(values, perDateNow)
+              : null,
+          },
+          following,
+        );
       } else if (draftId !== null) {
         // Its photos go with it.
         saved = await publishEventDraft(await storeDraft());
@@ -312,7 +340,7 @@ export default function EventForm({
     // After the photos, which the new dates get too.
     if (event && (event.seriesId ? values.customDates.length > 0 && values.repeats === "CUSTOM" : values.repeats)) {
       try {
-        await addEventDates(saved.eventId, toMoreDates(values));
+        await addEventDates(saved.eventId, toMoreDates(values, perDateNow));
       } catch (err) {
         unsaved.push(`The new dates weren't added. ${parseApiError(err, "Try again in a moment.")}`);
       }
@@ -676,32 +704,6 @@ export default function EventForm({
             </div>
             {errors.price && <p className="mt-1.5 text-sm text-neon-red">{errors.price}</p>}
           </div>
-          {values.pricing !== null && (
-            <FormField
-              label={values.pricing === "paid" ? "Ticket link" : "Registration link"}
-              htmlFor="ticketUrl"
-              optional
-              error={errors.ticketUrl}
-              hint={
-                values.pricing === "paid"
-                  ? "Where you sell them, like Showpass or Zeffy. The event page sends people there, then asks if they got one."
-                  : "If people sign up on a page of yours, like a Google Form. Save your spot opens it, then asks if they registered."
-              }
-            >
-              <input
-                id="ticketUrl"
-                type="text"
-                inputMode="url"
-                autoComplete="off"
-                value={values.ticketUrl}
-                onChange={(e) => set({ ticketUrl: e.target.value })}
-                maxLength={500}
-                disabled={disabled}
-                aria-invalid={Boolean(errors.ticketUrl)}
-                className={inputClasses}
-              />
-            </FormField>
-          )}
           {shows("spots") ? (
             <FormField
               label="Number of spots"
@@ -709,7 +711,7 @@ export default function EventForm({
               optional
               error={errors.spots}
               hint={
-                values.ticketUrl.trim()
+                takesRegistration(values) && values.ticketUrl.trim()
                   ? `Set the limit on your ${values.pricing === "paid" ? "ticket" : "registration"} page too. Only it knows how many are left.`
                   : "The event page shows how many are left."
               }
@@ -735,6 +737,18 @@ export default function EventForm({
             </div>
           )}
         </FormSection>
+
+        <RegistrationFields
+          values={values}
+          isNew={!event}
+          severalDates={
+            event?.seriesId ? following || values.customDates.length > 0 : values.repeats !== ""
+          }
+          perDate={opensPerDate(values, perDateNow)}
+          onChange={set}
+          errors={errors}
+          disabled={disabled}
+        />
 
         <FormSection
           title="Good to know"

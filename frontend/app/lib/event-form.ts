@@ -35,6 +35,15 @@ export interface EventFormValues {
   price: string;
   /** Where people buy a ticket, or register when it is free. */
   ticketUrl: string;
+  /** For a free event: whether people have to register. */
+  registers: boolean;
+  /** When registration, or the ticket sale, opens and closes. Empty for no limit. */
+  opensDay: string;
+  opensTime: string;
+  closesDay: string;
+  closesTime: string;
+  /** Whether each date of a repeating event opens in turn. Null until somebody says. */
+  registrationPerDate: boolean | null;
   spots: string;
   notes: EventNote[];
   topics: string[];
@@ -56,6 +65,37 @@ function signUpLink(typed: string): string | null {
   const link = normaliseWebLink(typed);
   return link && new URL(link).hostname.includes(".") ? link : null;
 }
+
+/** Whether the event has registration at all: a paid one does, a free one when the club says so. */
+export const takesRegistration = ({ pricing, registers }: EventFormValues) =>
+  pricing === "paid" || (pricing === "free" && registers);
+
+/** When registration opens and closes, as the API takes it. */
+function registrationDates(values: EventFormValues) {
+  const at = (day: string, time: string) =>
+    (takesRegistration(values) && fromEventInputValue(joinDateTime(day, time))?.toISOString()) || null;
+  return {
+    registrationOpensAt: at(values.opensDay, values.opensTime),
+    registrationClosesAt: at(values.closesDay, values.closesTime),
+  };
+}
+
+/** Whether the edit changes who can register, where or when. */
+export function registrationChanged(values: EventFormValues, before: EventFormValues): boolean {
+  const now = registrationDates(values);
+  const was = registrationDates(before);
+  return (
+    values.registrationPerDate !== null ||
+    now.registrationOpensAt !== was.registrationOpensAt ||
+    now.registrationClosesAt !== was.registrationClosesAt
+  );
+}
+
+/** What was picked, else what the event's dates do now, else what suits the way it repeats. */
+export const opensPerDate = (
+  { registrationPerDate, repeats }: EventFormValues,
+  upNow?: boolean | null,
+): boolean => registrationPerDate ?? upNow ?? (repeats !== "" && repeats !== "CUSTOM");
 
 /** What goes in the amount box: `$15` and `15$` are both `15`. */
 const amountOf = (price: string) =>
@@ -81,7 +121,9 @@ export function eventFormValues(
 ): EventFormValues {
   const dayAndTime = (at: string | null | undefined) =>
     at ? toEventInputValue(new Date(at)).split("T") : ["", ""];
-    const [endDay, endTime] = dayAndTime(event?.endTime);
+  const [endDay, endTime] = dayAndTime(event?.endTime);
+  const [opensDay, opensTime] = dayAndTime(event?.registrationOpensAt);
+  const [closesDay, closesTime] = dayAndTime(event?.registrationClosesAt);
   const price = event?.price?.trim() ?? "";
   // A draft may have the ticket link before the price.
   const paid = price !== "" ? !isFree({ price }) : Boolean(event?.ticketUrl);
@@ -105,6 +147,12 @@ export function eventFormValues(
     pricing: paid ? "paid" : price === "" && imported ? null : "free",
     price: paid ? amountOf(price) : "",
     ticketUrl: event?.ticketUrl ?? "",
+    registers: Boolean(event?.ticketUrl || event?.registrationOpensAt || event?.registrationClosesAt),
+    opensDay,
+    opensTime,
+    closesDay,
+    closesTime,
+    registrationPerDate: draft?.registrationPerDate ?? null,
     spots: event?.capacity != null ? String(event.capacity) : "",
     notes: event?.goodToKnow ?? [],
     topics: event?.topics ?? [],
@@ -147,9 +195,10 @@ export function validateEventForm(
   if (times) errors.endDay = times;
   if (!values.place.trim()) errors.place = "Say where it is.";
   if (values.pricing === "paid" && !amountOf(values.price)) errors.price = "Say how much it costs.";
-  if (values.pricing !== null && values.ticketUrl.trim() && !signUpLink(values.ticketUrl)) {
+  if (takesRegistration(values) && values.ticketUrl.trim() && !signUpLink(values.ticketUrl)) {
     errors.ticketUrl = `That is not a web address. Copy it from your ${values.pricing === "paid" ? "ticket" : "registration"} page.`;
   }
+  Object.assign(errors, registrationErrors(values));
   if (values.spots.trim() && !/^[1-9]\d{0,5}$/.test(values.spots.trim())) {
     errors.spots = "Use a whole number, 1 or more.";
   }
@@ -167,6 +216,31 @@ export function validateEventForm(
       errors.repeatUntil = "Pick a later date, so it happens at least twice.";
     }
   }
+  return errors;
+}
+
+const HALF_A_DATE = "Pick both a day and a time, or clear it.";
+
+function registrationErrors(values: EventFormValues): EventFormErrors {
+  if (!takesRegistration(values)) return {};
+  const errors: EventFormErrors = halfRegistrationDates(values);
+  if (values.pricing === "free" && !values.ticketUrl.trim() && !values.opensDay && !values.closesDay) {
+    errors.ticketUrl = "Add the link or a date, so people know how to register.";
+  }
+  const opens = joinDateTime(values.opensDay, values.opensTime);
+  const closes = joinDateTime(values.closesDay, values.closesTime);
+  const end = joinDateTime(values.endDay, values.endTime);
+  if (opens && end && opens >= end) errors.opensDay = "It has to open before the event ends.";
+  if (opens && closes && closes <= opens) errors.closesDay = "It has to close after it opens.";
+  else if (closes && end && closes > end) errors.closesDay = "It has to close before the event ends.";
+  return errors;
+}
+
+function halfRegistrationDates(values: EventFormValues): EventFormErrors {
+  const errors: EventFormErrors = {};
+  if (!takesRegistration(values)) return errors;
+  if (Boolean(values.opensDay) !== Boolean(values.opensTime)) errors.opensDay = HALF_A_DATE;
+  if (Boolean(values.closesDay) !== Boolean(values.closesTime)) errors.closesDay = HALF_A_DATE;
   return errors;
 }
 
@@ -192,7 +266,7 @@ function customDatesError(
 /** Only what a draft could not keep: everything else can wait until it is published. */
 export function validateDraft(values: EventFormValues): EventFormErrors {
   const { clubId, spots } = validateEventForm(values);
-  const errors: EventFormErrors = {};
+  const errors: EventFormErrors = halfRegistrationDates(values);
   if (clubId) errors.clubId = clubId;
   if (spots) errors.spots = spots;
   if (values.startTime && !values.startDay) {
@@ -205,12 +279,16 @@ export function validateDraft(values: EventFormValues): EventFormErrors {
 }
 
 /** The dates besides the first, as the API takes them. */
-export function toMoreDates({ repeats, repeatUntil, customDates }: EventFormValues): MoreEventDates {
+export function toMoreDates(values: EventFormValues, perDateNow?: boolean | null): MoreEventDates {
+  const { repeats, repeatUntil, customDates } = values;
+  const { registrationOpensAt, registrationClosesAt } = registrationDates(values);
   const custom = repeats === "CUSTOM";
   return {
     repeats: repeats || null,
     repeatUntil: (!custom && repeatUntil) || null,
     customDates: custom ? customDates : null,
+    registrationPerDate:
+      repeats && (registrationOpensAt || registrationClosesAt) ? opensPerDate(values, perDateNow) : null,
   };
 }
 
@@ -231,7 +309,8 @@ export function toDraftFields(values: EventFormValues): EventDraftFields {
     directions: text(values.directions),
     price: text(priceText(values.pricing, values.price)),
     // Repaired when it can be, so that publishing sends a whole address.
-    ticketUrl: values.pricing !== null ? (signUpLink(values.ticketUrl) ?? text(values.ticketUrl)) : null,
+    ticketUrl: takesRegistration(values) ? (signUpLink(values.ticketUrl) ?? text(values.ticketUrl)) : null,
+    ...registrationDates(values),
     capacity: values.spots.trim() ? Number(values.spots) : null,
     goodToKnow: values.notes.filter((note) => note.title.trim() || note.text.trim()),
     topics: values.topics,
@@ -256,7 +335,9 @@ export function toEventFields(values: EventFormValues): EventFields {
     address: values.address,
     directions: values.directions,
     price: priceText(values.pricing, values.price),
-    ticketUrl: (values.pricing !== null && signUpLink(values.ticketUrl)) || "",
+    ticketUrl: (takesRegistration(values) && signUpLink(values.ticketUrl)) || "",
+    ...registrationDates(values),
+    registrationPerDate: opensPerDate(values),
     capacity: values.spots.trim() ? Number(values.spots) : null,
     goodToKnow: values.notes.filter((note) => note.title.trim() || note.text.trim()),
     topics: values.topics,
@@ -275,6 +356,7 @@ export function previewEvent(
   now: Date,
 ): EventInstance {
   const start = fromEventInputValue(joinDateTime(values.startDay, values.startTime)) ?? now;
+  const { registrationOpensAt, registrationClosesAt } = registrationDates(values);
   return {
     eventId: "",
     slug: "",
@@ -303,5 +385,8 @@ export function previewEvent(
     topics: values.topics,
     formats: values.formats,
     goodToKnow: values.notes.filter((note) => note.title.trim() && note.text.trim()),
+    ticketUrl: takesRegistration(values) ? signUpLink(values.ticketUrl) : null,
+    registrationOpensAt: registrationOpensAt ? new Date(registrationOpensAt) : null,
+    registrationClosesAt: registrationClosesAt ? new Date(registrationClosesAt) : null,
   };
 }

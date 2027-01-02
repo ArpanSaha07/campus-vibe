@@ -9,6 +9,7 @@ import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { isOngoing } from "@/app/lib/event-time";
 import { eventWhen, placeOf, titleSize } from "@/app/lib/event-text";
 import { normaliseWebLink } from "@/app/lib/links";
+import { registrationNote } from "@/app/lib/registration";
 import type { EventInstance } from "@/app/types";
 
 const pill = "flex h-8 min-w-0 items-center gap-1.5 rounded-lg px-3 text-sm";
@@ -42,6 +43,7 @@ export default function EventPhotoCard({
   className?: string;
 }) {
   const { place } = placeOf(event);
+  const note = size === "mini" ? null : registrationNote(event);
   // Titles are often a whole sentence, and this typeface is wide.
   const titleClass = {
     feature: titleSize(
@@ -81,6 +83,7 @@ export default function EventPhotoCard({
         <p className="text-base font-semibold text-neon-yellow">
           {isOngoing(event) ? "Happening now" : when}
         </p>
+        {note && <p className="text-base font-semibold text-neon-cyan">{note}</p>}
         <Heading className={`font-display leading-[1.12] font-black break-words ${titleClass}`}>
           <Link
             href={eventPath(event)}

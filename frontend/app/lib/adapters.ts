@@ -165,6 +165,9 @@ export function toEventInstance(api: ApiEvent): EventInstance {
     ticketUrl: normaliseWebLink(api.ticketUrl),
     seriesId: api.seriesId ?? null,
     repeats: api.repeats ?? null,
+    // Absent from a backend deployed before V65.
+    registrationOpensAt: api.registrationOpensAt ? new Date(api.registrationOpensAt) : null,
+    registrationClosesAt: api.registrationClosesAt ? new Date(api.registrationClosesAt) : null,
   };
 }
 

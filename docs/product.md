@@ -58,7 +58,8 @@ Google only — [`authentication.md`](architecture/authentication.md). Live sinc
 **Shipped.** Save (the heart) and Save your spot, from a card, the event page or the
 planner; for an event with tickets, a button to the club's own ticket page and
 then a question whether the person got one, since CampusVibe sells none, and the same for a free event whose club has its own
-registration page (2027-01-01); following a club, where a signed-out click raises a sign-up prompt and
+registration page (2027-01-01); the dates registration opens and closes, for an event that needs it, with no
+spot to take outside them (2027-01-01); following a club, where a signed-out click raises a sign-up prompt and
 writes nothing; `/my-events` with Upcoming and Past tabs and `/my-clubs`; `/my-calendar`, a month grid of the
 events the person is going to, never the ones they only saved (2027-01-01);
 Google Calendar export (client-side, no backend, with the event's real end

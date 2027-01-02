@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, ExternalLink, Ticket } from "lucide-react";
 import Button, { buttonClasses } from "@/app/components/ui/Button";
 import { isFree } from "@/app/lib/event-text";
+import { registrationWords } from "@/app/lib/registration";
 import type { EventInstance } from "@/app/types";
 
 const WORDS = {
@@ -33,11 +34,14 @@ const WORDS = {
 export default function SignUpLinkButton({
   event,
   going,
+  closed = false,
   onToggleGoing,
   className = "",
 }: {
   event: EventInstance & { ticketUrl: string };
   going: boolean;
+  /** Registration, or the sale, is over. Somebody who was in time can still say so. */
+  closed?: boolean;
   onToggleGoing: () => void;
   className?: string;
 }) {
@@ -65,7 +69,7 @@ export default function SignUpLinkButton({
     );
   }
 
-  if (asking) {
+  if (asking && !closed) {
     return (
       <div role="group" aria-label={words.question} className={`flex flex-col gap-2 ${className}`}>
         <p role="status" className="font-display text-lg font-bold">
@@ -85,10 +89,16 @@ export default function SignUpLinkButton({
 
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
-      <Button size="lg" href={event.ticketUrl} external onClick={() => setAsking(true)} className="w-full">
-        <Icon className="h-5 w-5" aria-hidden="true" />
-        {paid && event.price ? `${words.open}, ${event.price}` : words.open}
-      </Button>
+      {closed ? (
+        <Button size="lg" tone="ghost" disabled className="w-full">
+          {registrationWords(event).closed}
+        </Button>
+      ) : (
+        <Button size="lg" href={event.ticketUrl} external onClick={() => setAsking(true)} className="w-full">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+          {paid && event.price ? `${words.open}, ${event.price}` : words.open}
+        </Button>
+      )}
       <button
         type="button"
         onClick={onToggleGoing}

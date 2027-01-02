@@ -119,7 +119,7 @@ public class EventService {
         event.setSeriesId(UUID.randomUUID());
         event.setRepeats(dates.repeats());
         EventDTO first = create(event, organizerId, actor);
-        for (Span date : others) putUpOn(event, date);
+        for (Span date : others) putUpOn(event, date, dates.registrationPerDate());
         return first;
     }
 
@@ -153,17 +153,27 @@ public class EventService {
         // For the copies and the answer: the update above does not touch the loaded event.
         event.setSeriesId(seriesId);
         event.setRepeats(dates.repeats());
-        for (Span date : others) putUpOn(event, date);
+        for (Span date : others) putUpOn(event, date, dates.registrationPerDate());
         record(event, actor, ClubAuditAction.EVENT_CREATED);
         return eventMapper.apply(event);
     }
 
     private record Span(Instant start, Instant end) {}
 
-    private void putUpOn(Event event, Span date) {
+    private void putUpOn(Event event, Span date, Boolean registrationPerDate) {
         Event next = event.onAnotherDay(date.start(), date.end());
+        next.setRegistration(windowFor(event.registration(), event.getDateTime(), date.start(), registrationPerDate));
+        next.registration().requireOpensBefore(next.getEndTime());
         next.setSlug(allocateSlug(next.getTitle()));
         searchIndexService.indexEvent(eventRepository.saveAndFlush(next));
+    }
+
+    /** An event's registration dates as another of its dates has them. */
+    private static RegistrationWindow windowFor(RegistrationWindow window, Instant start, Instant otherStart,
+                                                Boolean perDate) {
+        if (!Boolean.TRUE.equals(perDate)) return window;
+        return window.plusDays(ChronoUnit.DAYS.between(
+                start.atZone(ZONE).toLocalDate(), otherStart.atZone(ZONE).toLocalDate()));
     }
 
     /** When the event is on each of its other dates, soonest first. At least one. */
@@ -233,6 +243,7 @@ public class EventService {
     public EventDTO create(Event event, String organizerId, User actor) {
         requireTitle(event.getTitle());
         requireValidTimes(event.getDateTime(), event.getEndTime());
+        event.registration().requireValid(event.getEndTime());
         Club club = clubRepository.findById(organizerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Club with id [%s] not found".formatted(organizerId)));
         event.setOrganizer(club);
@@ -270,6 +281,7 @@ public class EventService {
                            Set<String> topics, Set<String> formats, boolean following, User actor) {
         requireTitle(request.title());
         requireValidTimes(request.dateTime(), request.endTime());
+        request.registration().requireValid(request.endTime());
         EventExtras extras = request.extras();
         Event event = findEvent(id);
         ZonedDateTime oldStart = event.getDateTime().atZone(ZONE);
@@ -288,6 +300,13 @@ public class EventService {
             Instant start = date == event ? request.dateTime()
                     : was.toLocalDate().plusDays(days)
                             .atTime(ownStart ? was.toLocalTime() : newStart.toLocalTime()).atZone(ZONE).toInstant();
+            if (date == event) {
+                date.setRegistration(request.registration());
+            } else if (request.registrationPerDate() != null) {
+                date.setRegistration(windowFor(
+                        request.registration(), request.dateTime(), start, request.registrationPerDate()));
+                date.registration().requireOpensBefore(start.plus(lasted));
+            }
             Event changed = applyUpdate(date, request, extras, topics, formats, start, start.plus(ownLength ? lasted : length), now);
             if (date == event) saved = changed;
         }

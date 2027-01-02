@@ -107,6 +107,13 @@ public class Event {
     @Column(name = "ticket_url")
     private String ticketUrl;
 
+    /** When people can sign up, if the club set it (V65). Read through {@link #registration()}. */
+    @Column(name = "registration_opens_at")
+    private Instant registrationOpensAt;
+
+    @Column(name = "registration_closes_at")
+    private Instant registrationClosesAt;
+
     /** Shared by the dates of an event that repeats (V61). Null, with repeats, for one that does not.
      *  Changed only by {@link EventRepository#putInSeries}. */
     @Column(name = "series_id", updatable = false)
@@ -170,6 +177,15 @@ public class Event {
     @Column(name = "interest_slug")
     private Set<String> topicSlugs = new HashSet<>();
 
+    public RegistrationWindow registration() {
+        return new RegistrationWindow(registrationOpensAt, registrationClosesAt);
+    }
+
+    void setRegistration(RegistrationWindow window) {
+        registrationOpensAt = window.opensAt();
+        registrationClosesAt = window.closesAt();
+    }
+
     /** The same event, photos too, on another day of its series. The caller gives it a slug. */
     Event onAnotherDay(Instant start, Instant end) {
         Event copy = new Event();
@@ -187,6 +203,7 @@ public class Event {
         copy.organizer = organizer;
         copy.capacity = capacity;
         copy.ticketUrl = ticketUrl;
+        copy.setRegistration(registration());
         copy.seriesId = seriesId;
         copy.repeats = repeats;
         copy.images.addAll(images);
