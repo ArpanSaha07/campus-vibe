@@ -196,6 +196,7 @@ Sign up  over any page
 | `EmptyState` | Empty and missing states |
 | `Sheet` | A panel over the page: from the bottom on a phone, centred on desktop |
 | `Toast` | A short message after something worked or failed |
+| `Tooltip` | The name of an icon-only control, on hover and keyboard focus |
 
 ## Shell: `components/layout/`
 
