@@ -197,6 +197,7 @@ Sign up  over any page
 | `EmptyState` | Empty and missing states |
 | `Sheet` | A panel over the page: from the bottom on a phone, centred on desktop |
 | `Toast` | A short message after something worked or failed |
+| `Tooltip` | The name of an icon-only control, on hover and keyboard focus |
 
 ## Shell: `components/layout/`
 
@@ -225,7 +226,7 @@ Sign up  over any page
 | `event/SpotButton` | Save your spot, You're going, full, over; `SignUpLinkButton` when the event has a ticket or registration link | Home banner, event page |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
 | `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
-| `event/BrandIcons` | The two brand marks | `InvitePanel` |
+| `event/BrandIcons` | The brand marks Lucide does not carry: WhatsApp, Instagram, Linktree | `InvitePanel`, `ClubSocialLinks` |
 | `club/ClubTile` | A club to follow | Home, clubs |
 | `club/FollowButton` | Follow, Following | Club tiles, club page, event page, planner |
 | `event/EventPoster` | An Instagram poster shown whole | Event page, event cards |
