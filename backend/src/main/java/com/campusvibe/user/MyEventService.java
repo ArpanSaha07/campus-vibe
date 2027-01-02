@@ -125,6 +125,9 @@ public class MyEventService {
 	 *
 	 * <p>An event that signs people up elsewhere is never full here: the ticket is
 	 * what gets someone in, and this only records that they have one.
+	 *
+	 * <p>Closed registration refuses nobody: the event page then asks who already
+	 * registered, and only they know.
 	 */
 	@Transactional
 	public void rsvp(String email, Long eventId) {
@@ -135,8 +138,8 @@ public class MyEventService {
 		if (!event.getEndTime().isAfter(Instant.now())) {
 			throw new RequestValidationException("This event is over.");
 		}
-		// The club's own page decides when it is open, and people may have registered there in time.
-		if (event.getTicketUrl() == null) event.registration().requireOpen(Instant.now());
+		// The club's own page decides when it is open.
+		if (event.getTicketUrl() == null) event.registration().requireOpened(Instant.now());
 		if (isFull(event)) {
 			throw new RequestValidationException("This event is full.");
 		}

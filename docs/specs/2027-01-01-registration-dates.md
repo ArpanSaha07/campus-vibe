@@ -23,6 +23,8 @@ Arpan:
 - only for events that need registration, never for one anybody can walk into
 - the club sets and changes the registration and its dates on the edit event page too
 - openings stay out of My calendar
+- once registration has closed, a white button under Registration is closed says Already
+  registered? Set as going, on every event that is not full or over
 
 Implementing agent, for review:
 
@@ -31,8 +33,8 @@ Implementing agent, for review:
 - a closing date without a time closes at 11:59 PM
 - a repeating event has the same days for every date, or as long before each one. Weekly
   events start as the second, custom dates as the first
-- an event on the club's own page still takes I already registered after closing: the
-  student knows better than the site
+- the server takes a late spot once registration has closed: the student knows better
+  than the site. A ticketed event asks Already have a ticket? Set as going
 - a card says when registration opens, and when it closes only in the last two days
 - the status is worked out from the dates on every read, never stored
 

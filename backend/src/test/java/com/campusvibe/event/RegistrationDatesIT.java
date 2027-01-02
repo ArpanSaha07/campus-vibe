@@ -34,7 +34,7 @@ class RegistrationDatesIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aSpotIsOnlyKeptWhileRegistrationIsOpen() throws Exception {
+    void aSpotWaitsForRegistrationToOpenAndCanBeClaimedAfterItCloses() throws Exception {
         Event event = onlyEvent(window("2036-01-05T17:00:00Z", "2036-01-08T04:59:00Z"));
         rsvp(event).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", is("Registration opens Sat Jan 5, 12:00 PM.")));
@@ -43,12 +43,11 @@ class RegistrationDatesIT extends AbstractIntegrationTest {
         rsvp(event).andExpect(status().isNoContent());
 
         reopen(event, null, Instant.now().minus(Duration.ofMinutes(1)));
-        // Already in, so asking again changes nothing, and leaving is always allowed.
-        rsvp(event).andExpect(status().isNoContent());
+        // Leaving is always allowed, and whoever registered in time can say so late.
         mockMvc.perform(delete("/api/v1/users/me/rsvps/" + event.getId()).header("Authorization", bearer(uma)))
                 .andExpect(status().isNoContent());
-        rsvp(event).andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message", is("Registration is closed.")));
+        rsvp(event).andExpect(status().isNoContent());
+        myEvents().andExpect(jsonPath("$[0].going", is(true)));
     }
 
     @Test
