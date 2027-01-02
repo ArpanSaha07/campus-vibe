@@ -50,7 +50,7 @@ Mostly what no rule file will tell you in time. Code traps are in [`.claude/rule
 - **A backend from before V54 cannot be put back as it is:** its inserts leave out the event slug ([rollout](architecture/api-and-caching.md#event-url-slugs---adr-037)).
 - **`NEXT_PUBLIC_*` and the CSP `connect-src` change on Vercel only at the next build.**
 - **The Instagram import makes no clubs.** An account with no club page fills *Events to check* on the admin page; a lower account count there limits it ([ADR-042](decisions/ADR-042-the-import-drafts-what-it-is-not-sure-of.md)).
-- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-084.
+- **Bug ids have collided three times.** Grep both bug files first; the highest issued is BUG-085.
 - **ADR-004 has had two in-place amendments, the ceiling.** The next change supersedes it.
 - **The body of `aws-deployment.md` is the old 2026-08-18 plan**; only its dated sections at the top are current.
 
@@ -60,6 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2027-01-02 | The event page and its preview show every photo, not only the banner (BUG-085) |
 | 2027-01-01 | Registration dates: when it opens and closes, on create, edit and the event page (V65); backend first ([spec](specs/2027-01-01-registration-dates.md)) |
 | 2027-01-01 | My calendar in the account menu: a month grid of the events you are going to ([spec](specs/2027-01-01-my-calendar.md)) |
 | 2027-01-01 | Custom dates and times in the Repeats menu, on create and edit (V64); backend first ([spec](specs/2027-01-01-custom-dates-for-events.md)) |
