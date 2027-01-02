@@ -1,4 +1,7 @@
-import { Facebook, Globe, Instagram, Link, Linkedin, Mail, type LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import { Facebook, Globe, Instagram, Linkedin, Mail } from "lucide-react";
+import { LinktreeIcon } from "@/app/components/event/BrandIcons";
+import Tooltip from "@/app/components/ui/Tooltip";
 import { instagramHandle, isEmailShaped, normaliseWebLink } from "@/app/lib/links";
 import type { Club } from "@/app/types";
 
@@ -23,17 +26,16 @@ import type { Club } from "@/app/types";
 
 type Network = "instagram" | "facebook" | "linkedin" | "linktree" | "website" | "email";
 
-const NETWORKS: { key: Network; label: string; Icon: LucideIcon }[] = [
+type NetworkIcon = ComponentType<{ className?: string; "aria-hidden"?: "true" }>;
+
+const NETWORKS: { key: Network; label: string; tooltip?: string; Icon: NetworkIcon }[] = [
   { key: "instagram", label: "Instagram", Icon: Instagram },
   { key: "facebook", label: "Facebook", Icon: Facebook },
   { key: "linkedin", label: "LinkedIn", Icon: Linkedin },
-  // Lucide has no Linktree mark -- it dropped brand icons, and the service was
-  // never among them. A plain chain link reads as "the rest of their links",
-  // which is what a Linktree is, and stays true if a club moves to Beacons or
-  // Carrd later.
-  { key: "linktree", label: "Linktree", Icon: Link },
-  { key: "website", label: "website", Icon: Globe },
-  { key: "email", label: "email", Icon: Mail },
+  // Lucide has no Linktree mark, so this one comes from BrandIcons.
+  { key: "linktree", label: "Linktree", Icon: LinktreeIcon },
+  { key: "website", label: "website", tooltip: "Website", Icon: Globe },
+  { key: "email", label: "email", tooltip: "Email us", Icon: Mail },
 ];
 
 /**
@@ -92,36 +94,38 @@ export default function ClubSocialLinks({
   // Built with a loop rather than map().filter(): filtering does not narrow
   // `href` away from null, and a type predicate to say what the loop already
   // proves would be the longer way round. Same shape as ProfileSocialLinks.
-  const shown: { key: Network; label: string; Icon: LucideIcon; href: string }[] = [];
-  for (const { key, label, Icon } of NETWORKS) {
+  const shown: { key: Network; label: string; tooltip?: string; Icon: NetworkIcon; href: string }[] = [];
+  for (const { key, label, tooltip, Icon } of NETWORKS) {
     const href = hrefFor(key, links);
-    if (href) shown.push({ key, label, Icon, href });
+    if (href) shown.push({ key, label, tooltip, Icon, href });
   }
 
   if (shown.length === 0) return null;
 
   return (
     <ul className="flex flex-wrap items-center gap-2">
-      {shown.map(({ key, label, Icon, href }) => (
+      {shown.map(({ key, label, tooltip, Icon, href }) => (
         <li key={key}>
-          <a
-            href={href}
-            // No target on mailto: handing a mail client to a new tab leaves an
-            // empty one behind. The rest open away from the club page.
-            target={key === "email" ? undefined : "_blank"}
-            // noreferrer as well as noopener: the first stops the opened page
-            // reaching back through window.opener, the second stops it being
-            // told which club page sent it.
-            rel={key === "email" ? undefined : "noopener noreferrer"}
-            aria-label={
-              key === "email" || key === "website"
-                ? `${name} ${label}`
-                : `${name} on ${label}`
-            }
-            className="flex h-11 w-11 items-center justify-center rounded-control bg-night-600 text-white transition-colors hover:bg-night-500"
-          >
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </a>
+          <Tooltip text={tooltip ?? label}>
+            <a
+              href={href}
+              // No target on mailto: handing a mail client to a new tab leaves an
+              // empty one behind. The rest open away from the club page.
+              target={key === "email" ? undefined : "_blank"}
+              // noreferrer as well as noopener: the first stops the opened page
+              // reaching back through window.opener, the second stops it being
+              // told which club page sent it.
+              rel={key === "email" ? undefined : "noopener noreferrer"}
+              aria-label={
+                key === "email" || key === "website"
+                  ? `${name} ${label}`
+                  : `${name} on ${label}`
+              }
+              className="flex h-11 w-11 items-center justify-center rounded-control bg-night-600 text-white transition-colors hover:bg-night-500"
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </a>
+          </Tooltip>
         </li>
       ))}
     </ul>
