@@ -111,6 +111,128 @@ class NotificationJobsIT extends AbstractIntegrationTest {
         assertEquals(List.of(), mail().delivered());
     }
 
+    // ---------------------------------------------------------- registration
+
+    @Test
+    void whoeverAskedHearsAboutAnHourBeforeRegistrationOpens() {
+        Event event = event("Ski day", WEDNESDAY_NOON.plusDays(10));
+        registration(event, WEDNESDAY_NOON, WEDNESDAY_NOON.plusDays(5));
+        reminded(uma, event);
+        User registered = person("ben@campus.com");
+        reminded(registered, event);
+        going(registered, event);
+        saved(person("sam@campus.com"), event);
+
+        run(WEDNESDAY_NOON.minusMinutes(61));
+        assertEquals(List.of(), mail().delivered());
+        for (int minutes : List.of(-45, -30, 0, 15)) run(WEDNESDAY_NOON.plusMinutes(minutes));
+
+        assertEquals("uma@campus.com", only().to());
+        assertEquals("Registration opens at 12:00 PM: Ski day", only().subject());
+        assertTrue(only().text().contains("It closes Mon, Jan 18 at 12:00 PM."), only().text());
+    }
+
+    @Test
+    void registrationOpenedEarlyOrWithoutADateIsSaidAtOnce() {
+        Event early = event("Ski day", WEDNESDAY_NOON.plusDays(10));
+        registration(early, WEDNESDAY_NOON.plusHours(4), null);
+        Event cleared = event("Trip", WEDNESDAY_NOON.plusDays(11));
+        cleared.setTicketUrl("https://showpass.com/trip");
+        cleared.setPrice("$20");
+        registration(cleared, WEDNESDAY_NOON.plusHours(4), null);
+        reminded(uma, early);
+        reminded(uma, cleared);
+        opensChanged(early, WEDNESDAY_NOON.minusDays(1), WEDNESDAY_NOON);
+        opensChanged(cleared, null, WEDNESDAY_NOON);
+
+        run(WEDNESDAY_NOON.plusMinutes(2));
+        assertEquals(List.of(), mail().delivered(), "the club may still be editing");
+        run(WEDNESDAY_NOON.plusMinutes(15));
+        run(WEDNESDAY_NOON.plusMinutes(30));
+        assertEquals(2, mail().delivered().size());
+        assertEquals(java.util.Set.of("Registration is open: Ski day", "Tickets are on sale: Trip"), subjects());
+    }
+
+    @Test
+    void aNewOpeningIsToldOnceToPeopleWhoHadTheOldOne() {
+        Event event = event("Ski day", WEDNESDAY_NOON.plusDays(10));
+        registration(event, WEDNESDAY_NOON.plusDays(1), null);
+        reminded(uma, event);
+        opensChanged(event, WEDNESDAY_NOON.plusDays(2), WEDNESDAY_NOON);
+        User late = person("late@campus.com");
+        reminded(late, event);
+        jdbcTemplate.update("UPDATE user_registration_reminders SET created_at = ? WHERE user_id = ?",
+                WEDNESDAY_NOON.plusMinutes(1).toOffsetDateTime(), late.getId());
+
+        run(WEDNESDAY_NOON.plusMinutes(15));
+        run(WEDNESDAY_NOON.plusMinutes(30));
+        assertEquals("uma@campus.com", only().to());
+        assertEquals("Registration now opens Fri, Jan 15 at 12:00 PM: Ski day", only().subject());
+
+        mail().clear();
+        run(WEDNESDAY_NOON.plusDays(2).minusMinutes(30));
+        assertEquals(2, mail().delivered().size(), "and both again when it opens");
+    }
+
+    @Test
+    void theLastCallIsOnlyForWhoAskedAndCanStillGetIn() {
+        ZonedDateTime closes = WEDNESDAY_NOON.plusHours(24);
+        Event open = event("Ski day", WEDNESDAY_NOON.plusDays(10));
+        registration(open, WEDNESDAY_NOON.minusDays(3), closes);
+        Event full = event("Full", WEDNESDAY_NOON.plusDays(10));
+        full.setCapacity(1);
+        registration(full, WEDNESDAY_NOON.minusDays(3), closes);
+        Event brief = event("Brief", WEDNESDAY_NOON.plusDays(10));
+        registration(brief, WEDNESDAY_NOON.minusHours(4), closes);
+        User ben = person("ben@campus.com");
+        going(ben, full);
+        reminded(ben, open);
+        going(ben, open);
+        for (Event event : List.of(open, full, brief)) reminded(uma, event);
+        saved(person("sam@campus.com"), open);
+
+        run(WEDNESDAY_NOON);
+        run(WEDNESDAY_NOON.plusMinutes(15));
+        assertEquals("Registration closes Thu, Jan 14 at 12:00 PM: Ski day", only().subject());
+        assertEquals("uma@campus.com", only().to());
+    }
+
+    @Test
+    void datesThatOpenTogetherAreOneEmailAndTheSwitchStopsIt() throws Exception {
+        String series = java.util.UUID.randomUUID().toString();
+        for (int week = 1; week <= 3; week++) {
+            Event date = event("Blitz night", WEDNESDAY_NOON.plusWeeks(week));
+            registration(date, WEDNESDAY_NOON, null);
+            jdbcTemplate.update("UPDATE events SET series_id = CAST(? AS uuid), repeats = 'WEEKLY' WHERE id = ?",
+                    series, date.getId());
+            reminded(uma, date);
+        }
+        mockMvc.perform(put("/api/v1/users/me/notification-preferences")
+                        .header("Authorization", bearer(uma))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"registrationReminders\": false}"))
+                .andExpect(status().isOk());
+        run(WEDNESDAY_NOON.minusMinutes(30));
+        assertEquals(List.of(), mail().delivered());
+
+        jdbcTemplate.update("DELETE FROM user_notification_preferences");
+        run(WEDNESDAY_NOON.minusMinutes(15));
+        assertEquals("Registration opens at 12:00 PM: Blitz night", only().subject());
+    }
+
+    @Test
+    void theTeamIsToldWhenTicketsGoOnSaleTomorrowWithoutALink() {
+        makeClubOwner(chess, uma);
+        for (String price : List.of("$20", "Free")) {
+            Event event = event("Trip " + price, WEDNESDAY_NOON.plusDays(10));
+            event.setPrice(price);
+            registration(event, WEDNESDAY_NOON.plusHours(20), null);
+        }
+        run(WEDNESDAY_NOON);
+        run(WEDNESDAY_NOON.plusMinutes(15));
+        assertEquals("Add the ticket link: Trip $20", only().subject());
+    }
+
     // --------------------------------------------------------------- changes
 
     @Test
@@ -495,6 +617,23 @@ class NotificationJobsIT extends AbstractIntegrationTest {
     private void going(User user, Event event) {
         jdbcTemplate.update("INSERT INTO user_event_rsvps (user_id, event_id) VALUES (?, ?)",
                 user.getId(), event.getId());
+    }
+
+    private void registration(Event event, ZonedDateTime opens, ZonedDateTime closes) {
+        eventRepository.save(event);
+        jdbcTemplate.update("UPDATE events SET registration_opens_at = ?, registration_closes_at = ? WHERE id = ?",
+                opens.toOffsetDateTime(), closes == null ? null : closes.toOffsetDateTime(), event.getId());
+    }
+
+    private void opensChanged(Event event, ZonedDateTime opens, ZonedDateTime when) {
+        jdbcTemplate.update(
+                "UPDATE events SET registration_opens_at = ?, registration_opens_changed_at = ? WHERE id = ?",
+                opens == null ? null : opens.toOffsetDateTime(), when.toOffsetDateTime(), event.getId());
+    }
+
+    private void reminded(User user, Event event) {
+        jdbcTemplate.update("INSERT INTO user_registration_reminders (user_id, event_id, created_at) VALUES (?, ?, ?)",
+                user.getId(), event.getId(), WEDNESDAY_NOON.minusDays(7).toOffsetDateTime());
     }
 
     private void saved(User user, Event event) {

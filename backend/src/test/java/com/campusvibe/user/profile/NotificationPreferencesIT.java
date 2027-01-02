@@ -55,7 +55,8 @@ class NotificationPreferencesIT extends AbstractIntegrationTest {
 				.andExpect(jsonPath("$.productNews", is(false)))
 				.andExpect(jsonPath("$.eventChanges", is(true)))
 				.andExpect(jsonPath("$.clubTeamUpdates", is(true)))
-				.andExpect(jsonPath("$.teamUpdateFrequency", is("WEEKLY")));
+				.andExpect(jsonPath("$.teamUpdateFrequency", is("WEEKLY")))
+				.andExpect(jsonPath("$.registrationReminders", is(true)));
 	}
 
 	@Test

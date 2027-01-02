@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import RemindButton from "@/app/components/event/RemindButton";
 import SignUpLinkButton from "@/app/components/event/SignUpLinkButton";
 import { buttonClasses } from "@/app/components/ui/Button";
 import Toast from "@/app/components/ui/Toast";
@@ -14,16 +15,19 @@ import type { EventInstance } from "@/app/types";
  * Save your spot, or You're going. Pressing it again gives the spot back. A full
  * event still lets the people who are going leave. An event whose club signs
  * people up on its own page gets a button that opens it instead. Before
- * registration opens the button says when it does, and becomes one by itself.
+ * registration opens it is Remind me, and it changes by itself.
  */
 export default function SpotButton({
   event,
   note,
+  sayWhen = true,
   className = "",
 }: {
   event: EventInstance;
   /** A second line, such as how many spots are left. */
   note?: string;
+  /** Whether Remind me also says when registration opens. */
+  sayWhen?: boolean;
   className?: string;
 }) {
   const { on, toggle, error, clearError } = useEventFlag(event, "going");
@@ -37,15 +41,18 @@ export default function SpotButton({
     ? "This event is over"
     : on
       ? "You're going"
-      : notYet
-        ? `Opens ${registrationWhen(event.registrationOpensAt!)}`
-        : full
-          ? "Event is full"
-          : registration === "closed"
-            ? registrationWords(event).closed
-            : "Save your spot";
+      : full
+        ? "Event is full"
+        : registration === "closed"
+          ? registrationWords(event).closed
+          : "Save your spot";
 
-  if (event.ticketUrl && !ended && !notYet) {
+  if (notYet && !ended) {
+    const opens = `Opens ${registrationWhen(event.registrationOpensAt!)}`;
+    return <RemindButton event={event} note={sayWhen ? opens : undefined} className={className} />;
+  }
+
+  if (event.ticketUrl && !ended) {
     return (
       <>
         <SignUpLinkButton

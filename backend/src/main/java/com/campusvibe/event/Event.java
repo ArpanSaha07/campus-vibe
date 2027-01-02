@@ -177,6 +177,10 @@ public class Event {
     @Column(name = "interest_slug")
     private Set<String> topicSlugs = new HashSet<>();
 
+    /** When an opening people could be waiting for last changed (V66). Null: never. */
+    @Column(name = "registration_opens_changed_at")
+    private Instant registrationOpensChangedAt;
+
     public RegistrationWindow registration() {
         return new RegistrationWindow(registrationOpensAt, registrationClosesAt);
     }
@@ -184,6 +188,16 @@ public class Event {
     void setRegistration(RegistrationWindow window) {
         registrationOpensAt = window.opensAt();
         registrationClosesAt = window.closesAt();
+    }
+
+    /** Also stamps a new opening, unless it was past before and still is, which is news to nobody. */
+    void changeRegistration(RegistrationWindow window, Instant now) {
+        RegistrationWindow before = registration();
+        if (before.opensAt() != null && !before.opensAt().equals(window.opensAt())
+                && (before.opensAfter(now) || window.opensAfter(now))) {
+            registrationOpensChangedAt = now;
+        }
+        setRegistration(window);
     }
 
     /** The same event, photos too, on another day of its series. The caller gives it a slug. */

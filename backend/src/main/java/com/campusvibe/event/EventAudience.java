@@ -30,7 +30,8 @@ public class EventAudience {
                        (SELECT COUNT(*) FROM user_event_rsvps r WHERE r.event_id = e.id) AS going,
                        (SELECT COUNT(*) FROM user_saved_events s WHERE s.event_id = e.id) AS saved,
                        (SELECT COUNT(*) FROM user_event_rsvps r
-                        WHERE r.event_id = e.id AND r.created_at > ?) AS new_going
+                        WHERE r.event_id = e.id AND r.created_at > ?) AS new_going,
+                       (SELECT COUNT(*) FROM user_registration_reminders m WHERE m.event_id = e.id) AS reminders
                 FROM events e
                 WHERE e.organizer_id = ?
                 ORDER BY e.date_time, e.id
@@ -38,7 +39,8 @@ public class EventAudience {
                 (rs, row) -> new EventCountsDTO(rs.getLong("id"), rs.getString("slug"), rs.getString("title"),
                         rs.getObject("date_time", OffsetDateTime.class).toInstant(),
                         rs.getObject("end_time", OffsetDateTime.class).toInstant(),
-                        rs.getInt("going"), rs.getInt("saved"), rs.getInt("new_going")),
+                        rs.getInt("going"), rs.getInt("saved"), rs.getInt("new_going"),
+                        rs.getInt("reminders")),
                 now.minus(NEW).atOffset(ZoneOffset.UTC), clubId);
     }
 

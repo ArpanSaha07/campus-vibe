@@ -10,15 +10,16 @@ const FAILED = "That did not go through. Check your connection and try again.";
 const TITLES = {
   saved: (title: string) => `Sign up to save ${title}`,
   going: (title: string) => `Sign up to save your spot at ${title}`,
+  reminder: (title: string) => `Sign up to be reminded about ${title}`,
 };
 
 /**
- * One event's heart (`saved`) or spot (`going`): whether it is on, and a toggle
+ * One event's heart (`saved`), spot (`going`) or registration `reminder`: whether it is on, and a toggle
  * that asks for an account first when there is none.
  */
 export function useEventFlag(
   event: Pick<EventInstance, "eventId" | "title">,
-  flag: "saved" | "going",
+  flag: keyof typeof TITLES,
 ) {
   const { flagsOf, setFlag, refresh } = useMyEvents();
   const runSignedIn = useSignedInAction();

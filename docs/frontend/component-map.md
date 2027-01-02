@@ -222,6 +222,7 @@ Sign up  over any page
 | `event/EventRows` | A list of `EventRow`, each with a heart, for a phone | Events, search, my clubs |
 | `event/SaveHeart` | The heart | Event cards, event page |
 | `event/SpotButton` | Save your spot, You're going, full, over; `SignUpLinkButton` when the event has a ticket or registration link | Home banner, event page |
+| `event/RemindButton` | Remind me, Reminder set | `SpotButton`, before registration opens |
 | `event/RegistrationPanel` | When registration opens and closes, and a line from one to the other to the event | Event page, `EventPagePreview` |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
 | `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
@@ -246,7 +247,7 @@ Sign up  over any page
 | Folder | Components |
 |---|---|
 | `home/` | `HomeEvents` server data · `HomeHero` banner · `Slideshow` its slides, dots and swiping · `HomeFilter` the chosen filter · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
-| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
+| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `CalendarButton` the event, or the opening · `SpotNote` the line under the button · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
 | `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `club-page/` | `ClubHero` · `ClubCover` · `ShareClubButton` · `ClubPhotos` · `MoreClubs` |
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |
@@ -270,7 +271,7 @@ Sign up  over any page
 |---|---|
 | `useSignedInAction` | Runs an action, after signing up if needed |
 | `useEventCounts` | How many are going to and saved each of a club's events |
-| `useEventFlag` | One event's heart or spot: is it on, and a toggle |
+| `useEventFlag` | One event's heart, spot or reminder: is it on, and a toggle |
 | `useClubFollow` | One club's follow: is it on, and a toggle |
 | `useCanManageClub` | Whether to show an edit link |
 | `useDeleteEvent` | Deletes an event, wherever the button is |

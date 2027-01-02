@@ -1,6 +1,6 @@
 # Email notifications
 
-**Code as of:** `2dc4eae`, 2026-12-31, plus the registration count (PR 140), 2027-01-01.
+**Code as of:** `2dc4eae`, 2026-12-31, plus the registration count (PR 140) and registration reminders (V66), 2027-01-01.
 **Code:** `backend/.../notification/`, `backend/.../mail/`,
 `clubadmin/ClubRequestMailer.java`, `club/ClubDeletionMailer.java`, `V51__create_email_deliveries.sql`,
 `frontend/app/components/unsubscribe/`
@@ -16,6 +16,10 @@
 | Event reminder | Everyone going | About 24 hours before, once per start time | Event reminders |
 | New events from your clubs | Followers | 17:00, at most one a day | New events from your clubs |
 | Weekly digest | Everyone, until they turn it off | Sunday 17:00, up to 8 events | Weekly digest |
+| Registration opens, or tickets go on sale | Who pressed Remind me and is not going yet | About an hour before, or within minutes when the club opens it early | Registration reminders |
+| Registration now opens at another time | The same | 5 minutes after the club saves it | Registration reminders |
+| Registration closes tomorrow | The same, unless the event is full or was open for less than 36 hours | About 24 hours before | Registration reminders |
+| Tickets go on sale tomorrow, with no link to buy one | The club's owner and admins | About 24 hours before | Events you run |
 | An event you saved or are going to moved | Everyone who had it before the change | 5 minutes after the club saves a new start or place | Changes to your events |
 | An event you run is close | The club's owner and admins | 24 hours and 2 hours before | Events you run |
 | How your events are doing | The club's owner and admins | Monday 09:00, or every day at 09:00 when somebody new joined, or never | Events you run, and how often |
@@ -91,6 +95,25 @@ date that person has.
 
 *Example.* The chess club moves Blitz night from Room 5 to Room 9 at 14:00 and to
 Room 7 at 14:03. Everyone going gets one email at about 14:15 that says Room 7.
+
+### Registration reminders
+
+Remind me writes a row in `user_registration_reminders` (V66) and saves the event.
+Saving alone never sends one of these emails (Arpan, 2027-01-01); the bell tells both.
+Four rules in `NotificationJobs` are easy to undo by accident:
+
+- **They run first.** A place can be gone minutes after registration opens, and the
+  other emails can take a while.
+- **The key holds the moment it opens**, so the email before and a late one after are
+  the same email, and a new opening is a new one.
+- **`registration_opens_changed_at` is stamped only when somebody could be waiting**
+  (`Event.changeRegistration`): the old or the new opening is ahead. Taking the opening
+  away opens registration at once, and that is told as open.
+- **Dates of a repeating event that open together are one email**, about the first.
+
+*Example.* Ski day opens on Friday at 12:00. Sam pressed Remind me and gets one email
+at about 11:00. On Wednesday the club moves it to Saturday: Sam is told within 20
+minutes, and gets the opening email on Saturday instead.
 
 ### The club's team
 

@@ -52,7 +52,8 @@
     "endTime",
     "going",
     "saved",
-    "newGoing"
+    "newGoing",
+    "reminders"
   ],
   "EventParticipantsDTO": [
     "going",
@@ -74,7 +75,9 @@
 
   "MyEventDTO": ["event", "going", "saved",
     "timeChangedAt",
-    "placeChangedAt"
+    "placeChangedAt",
+    "reminder",
+    "registrationOpensChangedAt"
   ],
 
   "AuthenticationResponse": ["token", "expiresInSeconds", "user"],
@@ -131,7 +134,8 @@
     "productNews",
     "eventChanges",
     "clubTeamUpdates",
-    "teamUpdateFrequency"
+    "teamUpdateFrequency",
+    "registrationReminders"
   ],
 
   "InterestDTO": ["slug", "label", "parentSlug"],

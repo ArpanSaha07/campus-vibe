@@ -1,6 +1,9 @@
 import { signUpOf, turnout } from "@/app/lib/event-text";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import CalendarButton from "@/app/components/event-page/CalendarButton";
+import SpotNote from "@/app/components/event-page/SpotNote";
+import SaveHeart from "@/app/components/event/SaveHeart";
 import EventFacts from "@/app/components/event-page/EventFacts";
 import EventPhotoCard from "@/app/components/event/EventPhotoCard";
 import InvitePanel from "@/app/components/event/InvitePanel";
@@ -18,7 +21,11 @@ jest.mock("@/app/lib/event", () => ({
   unsaveEvent: jest.fn(),
   rsvpToEvent: jest.fn(),
   cancelRsvp: jest.fn(),
+  remindOfRegistration: jest.fn(),
+  cancelRegistrationReminder: jest.fn(),
 }));
+const mockPreferences = jest.fn();
+jest.mock("@/app/lib/profile", () => ({ getNotificationPreferences: () => mockPreferences() }));
 const api = eventApi as jest.Mocked<typeof eventApi>;
 
 let authenticated = true;
@@ -45,6 +52,8 @@ beforeEach(() => {
   api.unsaveEvent.mockResolvedValue(undefined);
   api.rsvpToEvent.mockResolvedValue(undefined);
   api.cancelRsvp.mockResolvedValue(undefined);
+  api.remindOfRegistration.mockResolvedValue(undefined);
+  mockPreferences.mockResolvedValue({ registrationReminders: true });
 });
 
 describe("an imported event that names no price", () => {
@@ -217,14 +226,66 @@ describe("an event with registration dates", () => {
   const from = (ms: number) => new Date(Date.now() + ms);
   const link = "https://forms.gle/chess";
 
-  it("keeps the button shut until it opens, with or without a page of the club's", () => {
-    const opens = { ...event, registrationOpensAt: from(hour) };
-    const { unmount } = renderWith(<SpotButton event={opens} />);
-    expect(screen.getByRole("button", { name: /^Opens / })).toBeDisabled();
-    unmount();
-    renderWith(<SpotButton event={{ ...opens, ticketUrl: link }} />);
-    expect(screen.getByRole("button", { name: /^Opens / })).toBeDisabled();
+  const opens = { ...event, registrationOpensAt: from(hour) };
+
+  it("is Remind me until it opens, with or without a page of the club's", async () => {
+    const { unmount } = renderWith(<SpotButton event={{ ...opens, ticketUrl: link }} />);
+    expect(screen.getByRole("button", { name: /^Remind me/ })).toHaveTextContent(/Opens /);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    unmount();
+
+    renderWith(
+      <>
+        <SpotButton event={opens} sayWhen={false} />
+        <SpotNote event={opens} />
+        <SaveHeart event={opens} />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Remind me" }));
+    expect(api.remindOfRegistration).toHaveBeenCalledWith("5");
+    expect(screen.getByRole("button", { name: "Reminder set" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/We will email you/)).toBeInTheDocument();
+    // It saved the event, and letting go of the event lets go of the reminder.
+    const heart = screen.getByRole("button", { name: "Save Chess Night" });
+    expect(heart).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(heart);
+    expect(screen.getByRole("button", { name: "Remind me" })).toBeInTheDocument();
+  });
+
+  it("leaves a saved event saved when the reminder is refused", async () => {
+    api.getMyEvents.mockResolvedValue([mine(opens, true, false)]);
+    api.remindOfRegistration.mockRejectedValue(new Error("500"));
+    renderWith(
+      <>
+        <SpotButton event={opens} sayWhen={false} />
+        <SaveHeart event={opens} />
+      </>,
+    );
+    const heart = screen.getByRole("button", { name: "Save Chess Night" });
+    await waitFor(() => expect(heart).toHaveAttribute("aria-pressed", "true"));
+    await userEvent.click(screen.getByRole("button", { name: "Remind me" }));
+    expect(await screen.findByText(/did not go through/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remind me" })).toBeInTheDocument();
+    expect(heart).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("says when Settings would stop the email", async () => {
+    mockPreferences.mockResolvedValue({ registrationReminders: false });
+    api.getMyEvents.mockResolvedValue([{ ...mine(opens, true, false), reminder: true }]);
+    renderWith(<SpotNote event={opens} />);
+    expect(await screen.findByRole("link", { name: "Turn them on in Settings" })).toHaveAttribute(
+      "href",
+      "/profile/edit/notifications",
+    );
+  });
+
+  it("offers the opening for the calendar, and the event once it is open", () => {
+    const { unmount } = render(<CalendarButton event={opens} />);
+    const link = screen.getByRole("link", { name: "Add opening to Google Calendar" });
+    expect(link.getAttribute("href")).toContain("text=Registration%20opens%3A%20Chess%20Night");
+    unmount();
+    render(<CalendarButton event={{ ...opens, registrationOpensAt: from(-hour) }} />);
+    expect(screen.getByRole("link", { name: "Add to Google Calendar" })).toBeInTheDocument();
   });
 
   it("closes it, but lets somebody who registered elsewhere in time say so", async () => {

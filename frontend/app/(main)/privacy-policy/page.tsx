@@ -123,7 +123,7 @@ export default function PrivacyPolicyPage() {
             "Authenticate users;",
             "Provide CampusVibe's features and services;",
             "Personalize event recommendations and search results;",
-            "Remember your interests, followed clubs, bookmarks, and preferences;",
+            "Remember your interests, followed clubs, bookmarks, reminders, and preferences;",
             "Tell the clubs whose events you go to who is coming;",
             "Email you about events, such as reminders and a weekly digest, unless you turn those emails off;",
             "Improve the functionality and user experience of the platform;",
@@ -150,7 +150,7 @@ export default function PrivacyPolicyPage() {
         <p>
           When you say you are going to an event, or have a ticket for it, the people who run that event&apos;s
           club can see your name and count you. They do not see your email address or your profile. If you only
-          save an event, they are told how many people saved it, not who.
+          save an event, or ask to be reminded when registration opens, they are told how many people did, not who.
         </p>
         <p>
           Some technical services may necessarily process limited information to provide functionality you

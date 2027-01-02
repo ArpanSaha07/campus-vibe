@@ -60,7 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
-| 2027-01-01 | Registration dates: when it opens and closes, on create, edit and the event page (V65); backend first ([spec](specs/2027-01-01-registration-dates.md)) |
+| 2027-01-01 | Registration dates on create, edit and the event page (V65), and Remind me with its emails (V66); backend first ([spec](specs/2027-01-01-registration-dates.md), [spec](specs/2027-01-01-registration-reminders.md)) |
 | 2027-01-01 | My calendar in the account menu: a month grid of the events you are going to ([spec](specs/2027-01-01-my-calendar.md)) |
 | 2027-01-01 | Custom dates and times in the Repeats menu, on create and edit (V64); backend first ([spec](specs/2027-01-01-custom-dates-for-events.md)) |
 | 2027-01-01 | Links in event details, notes and club descriptions open in a new tab |

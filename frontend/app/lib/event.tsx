@@ -138,6 +138,22 @@ export function cancelRsvp(eventId: string): Promise<void> {
 	});
 }
 
+/** Asks for an email when registration opens. Saves the event too. */
+export async function remindOfRegistration(eventId: string): Promise<void> {
+	await apiFetch(`/api/v1/users/me/registration-reminders`, {
+		method: "POST",
+		body: JSON.stringify({ eventId }),
+		auth: true,
+	});
+}
+
+export function cancelRegistrationReminder(eventId: string): Promise<void> {
+	return apiFetch(`/api/v1/users/me/registration-reminders/${eventId}`, {
+		method: "DELETE",
+		auth: true,
+	});
+}
+
 /** What the create-event form collects. Mirrors the backend EventCreateRequest. */
 export interface NewEvent {
   title: string;

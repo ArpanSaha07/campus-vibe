@@ -56,6 +56,10 @@ public class NotificationPreferences {
 	@Column(name = "event_changes", nullable = false)
 	private boolean eventChanges = true;
 
+	/** When registration opens, moves or is about to close, for events they asked about (V66). */
+	@Column(name = "registration_reminders", nullable = false)
+	private boolean registrationReminders = true;
+
 	/** Emails about the events of the clubs this person runs. */
 	@Column(name = "club_team_updates", nullable = false)
 	private boolean clubTeamUpdates = true;

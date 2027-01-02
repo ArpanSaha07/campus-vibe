@@ -9,8 +9,8 @@ package com.campusvibe.user.profile;
  * null-means-untouched — would let a truncated body silently leave someone
  * subscribed to something they had just turned off.
  *
- * <p>The last three came later (V59) and are the exception: a page loaded before
- * that release does not send them, and must not turn them off. Null leaves them.
+ * <p>The last four came later (V59, V66) and are the exception: a page loaded before
+ * their release does not send them, and must not turn them off. Null leaves them.
  */
 public record NotificationPreferencesUpdateRequest(
 		boolean eventReminders,
@@ -20,5 +20,6 @@ public record NotificationPreferencesUpdateRequest(
 		boolean productNews,
 		Boolean eventChanges,
 		Boolean clubTeamUpdates,
-		TeamUpdateFrequency teamUpdateFrequency
+		TeamUpdateFrequency teamUpdateFrequency,
+		Boolean registrationReminders
 ) {}

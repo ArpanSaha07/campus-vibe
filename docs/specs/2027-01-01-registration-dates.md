@@ -12,7 +12,7 @@ cannot take a spot before or after.
 
 ## Out of scope
 
-- Remind me: the button, the emails and the bell come in the next pull request
+- Remind me: the button, the emails and the bell have [their own spec](2027-01-01-registration-reminders.md)
 - Reading the dates from Instagram posts
 - Changing the dates of a whole series at once from the edit page
 

@@ -20,6 +20,7 @@ const ALL_ON = {
   productNews: true,
   eventChanges: true,
   clubTeamUpdates: true,
+  registrationReminders: true,
   teamUpdateFrequency: "WEEKLY",
 };
 
@@ -62,7 +63,7 @@ it("offers only the emails that exist, and keeps the others as they were stored"
   mockGet.mockResolvedValue({ ...ALL_ON, clubAnnouncements: false });
   render(<NotificationsPage />);
   await userEvent.click(await digest());
-  expect(screen.getAllByRole("switch")).toHaveLength(4);
+  expect(screen.getAllByRole("switch")).toHaveLength(5);
   expect(mockSave).toHaveBeenCalledWith({ ...ALL_ON, clubAnnouncements: false, weeklyDigest: false });
 });
 

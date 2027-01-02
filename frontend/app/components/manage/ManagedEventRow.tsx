@@ -8,6 +8,7 @@ import Button from "@/app/components/ui/Button";
 import { useDeleteEvent } from "@/app/hooks/useDeleteEvent";
 import { repeatText } from "@/app/lib/event-repeat";
 import { eventWhen, signUpOf, turnout } from "@/app/lib/event-text";
+import { waitingFor } from "@/app/lib/registration";
 import type { EventCounts, EventInstance } from "@/app/types";
 
 /**
@@ -30,7 +31,7 @@ export default function ManagedEventRow({
   const [asking, setAsking] = useState(false);
   const { remove, deleting, error } = useDeleteEvent(event.eventId, onDeleted);
   const repeats = event.seriesId ? event.repeats : null;
-  const count = turnout(counts ?? { going: event.registered }, {
+  const count = turnout({ ...(counts ?? { going: event.registered }), waiting: waitingFor(event, counts) }, {
     past,
     signUp: signUpOf(event),
   });

@@ -21,6 +21,10 @@ export function registrationOf(event: Registered, now: Date = new Date()): Regis
 export const hasRegistrationDates = (event: Registered) =>
   Boolean(event.registrationOpensAt || event.registrationClosesAt);
 
+/** How many asked for a reminder, while it is still to come. */
+export const waitingFor = (event: Registered, counts?: { reminders?: number }) =>
+  registrationOf(event) === "upcoming" ? (counts?.reminders ?? 0) : 0;
+
 /** `Fri Jan 15, 12 PM` */
 export const registrationWhen = (at: Date) => `${formatEventDay(at)}, ${formatEventClock(at)}`;
 

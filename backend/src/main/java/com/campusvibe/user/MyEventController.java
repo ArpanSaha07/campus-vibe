@@ -41,6 +41,18 @@ public class MyEventController {
 		myEventService.unsaveEvent(authentication.getName(), eventId);
 	}
 
+	@PostMapping("/registration-reminders")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void remindOfRegistration(Authentication authentication, @RequestBody EventIdRequest request) {
+		myEventService.remindOfRegistration(authentication.getName(), request.eventId());
+	}
+
+	@DeleteMapping("/registration-reminders/{eventId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void cancelRegistrationReminder(Authentication authentication, @PathVariable Long eventId) {
+		myEventService.cancelRegistrationReminder(authentication.getName(), eventId);
+	}
+
 	@PostMapping("/rsvps")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	public void rsvp(Authentication authentication, @RequestBody EventIdRequest request) {

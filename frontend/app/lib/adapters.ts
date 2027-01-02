@@ -179,6 +179,11 @@ export function toMyEvent(api: ApiMyEvent): MyEvent {
     saved: api.saved,
     timeChangedAt: api.timeChangedAt ? new Date(api.timeChangedAt) : null,
     placeChangedAt: api.placeChangedAt ? new Date(api.placeChangedAt) : null,
+    // Both absent from a backend deployed before V66.
+    reminder: api.reminder ?? false,
+    registrationOpensChangedAt: api.registrationOpensChangedAt
+      ? new Date(api.registrationOpensChangedAt)
+      : null,
   };
 }
 

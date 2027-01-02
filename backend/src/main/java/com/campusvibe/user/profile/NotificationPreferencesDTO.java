@@ -15,5 +15,6 @@ public record NotificationPreferencesDTO(
 		boolean productNews,
 		boolean eventChanges,
 		boolean clubTeamUpdates,
-		TeamUpdateFrequency teamUpdateFrequency
+		TeamUpdateFrequency teamUpdateFrequency,
+		boolean registrationReminders
 ) {}

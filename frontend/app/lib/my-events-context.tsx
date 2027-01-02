@@ -10,7 +10,15 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "@/app/lib/auth-context";
-import { cancelRsvp, getMyEvents, rsvpToEvent, saveEvent, unsaveEvent } from "@/app/lib/event";
+import {
+  cancelRegistrationReminder,
+  cancelRsvp,
+  getMyEvents,
+  remindOfRegistration,
+  rsvpToEvent,
+  saveEvent,
+  unsaveEvent,
+} from "@/app/lib/event";
 import type { MyEvent } from "@/app/types";
 
 // Which events the signed-in user saved or is going to, held once for the app.
@@ -19,15 +27,23 @@ import type { MyEvent } from "@/app/types";
 // lit, only the server does, and asking per card would be one request each.
 // Until this existed every heart started empty, saved event or not.
 
-type Flag = "saved" | "going";
+type Flag = "saved" | "going" | "reminder";
 type Flags = Record<Flag, boolean>;
 
-const NONE: Flags = { saved: false, going: false };
+const NONE: Flags = { saved: false, going: false, reminder: false };
 
 const REQUESTS: Record<Flag, { on: (id: string) => Promise<void>; off: (id: string) => Promise<void> }> = {
   saved: { on: saveEvent, off: unsaveEvent },
   going: { on: rsvpToEvent, off: cancelRsvp },
+  reminder: { on: remindOfRegistration, off: cancelRegistrationReminder },
 };
+
+/** What the server changes along with a flag: a reminder is for a saved event. */
+function changes(flag: Flag, on: boolean): Partial<Flags> {
+  if (flag === "reminder" && on) return { reminder: true, saved: true };
+  if (flag === "saved" && !on) return { saved: false, reminder: false };
+  return { [flag]: on };
+}
 
 interface MyEventsContextType {
   /** False while the list is on its way, so a heart does not flash the wrong state. */
@@ -64,7 +80,9 @@ export function MyEventsProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setEvents(list);
         setFlags(
-          Object.fromEntries(list.map((e) => [e.event.eventId, { saved: e.saved, going: e.going }])),
+          Object.fromEntries(
+            list.map(({ event, saved, going, reminder = false }) => [event.eventId, { saved, going, reminder }]),
+          ),
         );
       })
       // Every heart then reads empty, which is the safe way round: saving twice
@@ -83,13 +101,17 @@ export function MyEventsProvider({ children }: { children: ReactNode }) {
   const flagsOf = useCallback((eventId: string) => flags[eventId] ?? NONE, [flags]);
 
   const setFlag = useCallback(async (eventId: string, flag: Flag, on: boolean) => {
-    const write = (value: boolean) =>
-      setFlags((all) => ({ ...all, [eventId]: { ...(all[eventId] ?? NONE), [flag]: value } }));
-    write(on);
+    const changed = changes(flag, on);
+    const old: Partial<Flags> = {};
+    setFlags((all) => {
+      const before = all[eventId] ?? NONE;
+      for (const key of Object.keys(changed) as Flag[]) old[key] = before[key];
+      return { ...all, [eventId]: { ...before, ...changed } };
+    });
     try {
       await REQUESTS[flag][on ? "on" : "off"](eventId);
     } catch (error) {
-      write(!on);
+      setFlags((all) => ({ ...all, [eventId]: { ...(all[eventId] ?? NONE), ...old } }));
       throw error;
     }
   }, []);

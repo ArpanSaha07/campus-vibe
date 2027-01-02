@@ -27,6 +27,11 @@ const ROWS: { key: Switch; title: string; description: string }[] = [
     description: "The day before an event you said you are going to.",
   },
   {
+    key: "registrationReminders",
+    title: "Registration reminders",
+    description: "About an hour before it opens, and a day before it closes, for events where you pressed Remind me.",
+  },
+  {
     key: "eventChanges",
     title: "Changes to your events",
     description: "When an event you saved or are going to gets a new time or place.",

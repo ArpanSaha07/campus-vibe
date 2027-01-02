@@ -19,6 +19,7 @@ public class NotificationPreferencesMapper
 				preferences.isProductNews(),
 				preferences.isEventChanges(),
 				preferences.isClubTeamUpdates(),
-				preferences.getTeamUpdateFrequency());
+				preferences.getTeamUpdateFrequency(),
+				preferences.isRegistrationReminders());
 	}
 }

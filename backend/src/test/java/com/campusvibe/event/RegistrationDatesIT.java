@@ -61,6 +61,50 @@ class RegistrationDatesIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void aReminderSavesTheEventAndLeavesWithIt() throws Exception {
+        Event event = onlyEvent(window("2036-01-05T17:00:00Z", null));
+        remind(event).andExpect(status().isNoContent());
+        remind(event).andExpect(status().isNoContent());
+        myEvents().andExpect(jsonPath("$[0].saved", is(true)))
+                .andExpect(jsonPath("$[0].reminder", is(true)))
+                .andExpect(jsonPath("$[0].registrationOpensChangedAt", nullValue()));
+        mockMvc.perform(get("/api/v1/clubs/ski/event-counts").header("Authorization", bearer(owner)))
+                .andExpect(jsonPath("$[0].reminders", is(1)));
+
+        // A closing date is no news to somebody waiting for the opening. A new opening is.
+        edit(event, window("2036-01-05T17:00:00Z", "2036-01-07T17:00:00Z"), owner).andExpect(status().isOk());
+        myEvents().andExpect(jsonPath("$[0].registrationOpensChangedAt", nullValue()));
+        edit(event, window("2036-01-06T17:00:00Z", null), owner).andExpect(status().isOk());
+        myEvents().andExpect(jsonPath("$[0].registrationOpensChangedAt", notNullValue()));
+
+        mockMvc.perform(delete("/api/v1/users/me/registration-reminders/" + event.getId())
+                .header("Authorization", bearer(uma))).andExpect(status().isNoContent());
+        myEvents().andExpect(jsonPath("$[0].saved", is(true))).andExpect(jsonPath("$[0].reminder", is(false)));
+
+        remind(event);
+        mockMvc.perform(delete("/api/v1/users/me/saved-events/" + event.getId())
+                .header("Authorization", bearer(uma))).andExpect(status().isNoContent());
+        myEvents().andExpect(jsonPath("$", empty()));
+    }
+
+    @Test
+    void thereIsNothingToWaitForOnceRegistrationIsOpen() throws Exception {
+        Event event = onlyEvent(window(null, "2036-01-08T04:59:00Z"));
+        remind(event).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message", is("Registration has already opened.")));
+    }
+
+    private ResultActions remind(Event event) throws Exception {
+        return mockMvc.perform(post("/api/v1/users/me/registration-reminders")
+                .header("Authorization", bearer(uma)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"eventId\": " + event.getId() + "}"));
+    }
+
+    private ResultActions myEvents() throws Exception {
+        return mockMvc.perform(get("/api/v1/users/me/events").header("Authorization", bearer(uma)));
+    }
+
+    @Test
     void theClubCanChangeAndRemoveTheDates() throws Exception {
         Event event = onlyEvent(window("2036-01-05T17:00:00Z", "2036-01-08T04:59:00Z"));
         edit(event, window("2036-01-06T17:00:00Z", null), owner).andExpect(status().isOk())

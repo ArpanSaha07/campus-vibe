@@ -7,7 +7,8 @@ import {
   fromEventInputValue,
   toEventInputValue,
 } from "@/app/lib/event-zone";
-import { placeOf, turnout } from "@/app/lib/event-text";
+import { placeOf, signUpOf, turnout } from "@/app/lib/event-text";
+import { registrationOf, registrationWhen } from "@/app/lib/registration";
 import { nextOfEach } from "@/app/lib/event-repeat";
 import type {
   ClubCreationRequest,
@@ -26,6 +27,7 @@ import type {
 export type NotificationKind = 
   | "reminder"
   | "event-moved"
+  | "registration"
   | "team-reminder"
   | "new-event"
   | "invitation"
@@ -53,18 +55,21 @@ const TEAM_SOON_MS = 2 * 3_600_000;
 const SAME_SITTING_MS = 3_600_000;
 const MAX_NOTIFICATIONS = 20;
 
+/** A day before, but never older than this morning, or tonight's event would sit under Earlier. */
+function dayBefore(at: Date, now: Date): Date {
+  const midnight = fromEventInputValue(`${toEventInputValue(now).slice(0, 10)}T00:00`);
+  return new Date(Math.max(at.getTime() - DAY_MS, midnight?.getTime() ?? 0));
+}
+
 function reminder({ event }: MyEvent, now: Date): AppNotification | null {
   const untilStart = event.dateTime.getTime() - now.getTime();
   if (hasEnded(event, now) || untilStart > DAY_MS) return null;
   const day = eventDaysBetween(now, event.dateTime) === 0 ? "today" : "tomorrow";
-  const dayBefore = event.dateTime.getTime() - DAY_MS;
-  // Never older than this morning, or tonight's event would sit under Earlier.
-  const midnight = fromEventInputValue(`${toEventInputValue(now).slice(0, 10)}T00:00`);
   return {
     id: `reminder-${event.eventId}`,
     kind: "reminder",
     href: eventPath(event),
-    at: new Date(Math.max(dayBefore, midnight?.getTime() ?? 0)),
+    at: dayBefore(event.dateTime, now),
     subject: event.title,
     after: isOngoing(event, now)
       ? "is happening now"
@@ -99,6 +104,64 @@ function moved({ event, timeChangedAt, placeChangedAt }: MyEvent, now: Date): Ap
     image: event.images[0],
     tileName: event.title,
   };
+}
+
+/**
+ * Registration for an event you saved and are not going to yet: its opening
+ * moved, it opens or opened within a day, or it closes within one.
+ */
+function registration(mine: MyEvent, now: Date): AppNotification | null {
+  const { event, going, registrationOpensChangedAt: changed } = mine;
+  if (going || hasEnded(event, now)) return null;
+  const { registrationOpensAt: opens, registrationClosesAt: closes } = event;
+  const tickets = signUpOf(event) === "ticket";
+  const news = (id: string, at: Date, after: string): AppNotification => ({
+    id: `registration-${id}-${event.eventId}`,
+    kind: "registration",
+    href: eventPath(event),
+    at,
+    before: tickets ? "Tickets for" : "Registration for",
+    subject: event.title,
+    after,
+    image: event.images[0],
+    tileName: event.title,
+  });
+  const isNear = (at: Date) => at.getTime() - now.getTime() <= DAY_MS;
+  const when = (at: Date) =>
+    `${eventDaysBetween(now, at) === 0 ? "today" : "tomorrow"} at ${formatEventClock(at)}`;
+
+  const status = registrationOf(event, now);
+  if (status === "closed") return null;
+  if (status === "upcoming") {
+    if (isNear(opens!)) {
+      return news("opens", dayBefore(opens!, now), `${tickets ? "go on sale" : "opens"} ${when(opens!)}`);
+    }
+    return changed
+      ? news("moved", changed, `now ${tickets ? "go on sale" : "opens"} ${registrationWhen(opens!)}`)
+      : null;
+  }
+  // A short one is still news that it opened, rather than that it closes.
+  if (opens && now.getTime() - opens.getTime() < DAY_MS) {
+    return news("open", opens, tickets ? "are on sale" : "is open");
+  }
+  return closes && isNear(closes)
+    ? news("closes", dayBefore(closes, now), `${tickets ? "stop selling" : "closes"} ${when(closes)}`)
+    : null;
+}
+
+/** Dates of a repeating event that open together are one piece of news. */
+function onceForEachSeries(myEvents: MyEvent[], now: Date): AppNotification[] {
+  const seen = new Set<string>();
+  return [...myEvents]
+    .sort((a, b) => a.event.dateTime.getTime() - b.event.dateTime.getTime())
+    .flatMap((mine) => {
+      const item = registration(mine, now);
+      if (!item) return [];
+      const key = [mine.event.seriesId ?? mine.event.eventId, item.after].join();
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [item];
+    });
 }
 
 /** A change to several dates of a repeating event is one piece of news, about the first of them. */
@@ -171,6 +234,7 @@ export function buildNotifications({
   const all: AppNotification[] = [
     ...myEvents.map((e) => reminder(e, now)).filter((n) => n !== null),
     ...movedOnce(myEvents, now).map((e) => moved(e, now)).filter((n) => n !== null),
+    ...onceForEachSeries(myEvents, now),
     ...teamEvents
       .map(({ clubId, counts }) => teamReminder(clubId, counts, now))
       .filter((n) => n !== null),

@@ -54,6 +54,9 @@ public class NotificationPreferencesService {
 		preferences.setProductNews(request.productNews());
 		if (request.eventChanges() != null) preferences.setEventChanges(request.eventChanges());
 		if (request.clubTeamUpdates() != null) preferences.setClubTeamUpdates(request.clubTeamUpdates());
+		if (request.registrationReminders() != null) {
+			preferences.setRegistrationReminders(request.registrationReminders());
+		}
 		if (request.teamUpdateFrequency() != null) {
 			preferences.setTeamUpdateFrequency(request.teamUpdateFrequency());
 		}
