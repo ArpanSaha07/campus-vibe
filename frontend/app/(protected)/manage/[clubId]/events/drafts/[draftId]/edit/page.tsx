@@ -12,10 +12,14 @@ import type { EventDraft } from "@/app/types";
 /** Working on an event that is not up yet, and publishing it. */
 export default function EditDraftPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ clubId: string; draftId: string }>;
+  searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const { clubId, draftId } = use(params);
+  // Opened from the drafts of every club, which is then the way back.
+  const fromAllClubs = use(searchParams).from === "all";
   const { club } = useManageClub();
   const [loaded, setLoaded] = useState<{ draft: EventDraft; photos: string[] } | null>();
   const [failed, setFailed] = useState(false);
@@ -32,7 +36,14 @@ export default function EditDraftPage({
   }, [draftId]);
 
   if (loaded && loaded.draft.clubId === clubId) {
-    return <EventForm clubs={[club]} draft={loaded.draft} draftPhotos={loaded.photos} />;
+    return (
+      <EventForm
+        clubs={[club]}
+        draft={loaded.draft}
+        draftPhotos={loaded.photos}
+        backTo={fromAllClubs ? "/manage?tab=drafts" : undefined}
+      />
+    );
   }
 
   return (

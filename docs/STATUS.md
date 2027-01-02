@@ -61,6 +61,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | Date | What landed |
 |---|---|
 | 2027-01-02 | Platform admins choose the events the homepage shows first, five at most; a phone scrolls on through the rest; backend first ([spec](specs/2027-01-02-choose-homepage-events.md)) |
+| 2027-01-02 | The drafts of every club you run, in one Drafts tab on Clubs you manage; backend first ([spec](specs/2027-01-02-drafts-of-all-your-clubs.md)) |
 | 2027-01-02 | The event page and its preview show every photo, not only the banner (BUG-085) |
 | 2027-01-01 | Registration dates on create, edit and the event page (V65), and Remind me with its emails (V66); backend first ([spec](specs/2027-01-01-registration-dates.md), [spec](specs/2027-01-01-registration-reminders.md)) |
 | 2027-01-01 | My calendar in the account menu: a month grid of the events you are going to ([spec](specs/2027-01-01-my-calendar.md)) |
