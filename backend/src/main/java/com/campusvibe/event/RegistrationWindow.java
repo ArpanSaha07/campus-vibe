@@ -29,12 +29,11 @@ public record RegistrationWindow(Instant opensAt, Instant closesAt) {
         return closesAt != null && !closesAt.isAfter(now);
     }
 
-    /** Refuses a spot on CampusVibe before registration opens and once it has closed. */
-    public void requireOpen(Instant now) {
+    /** Refuses a spot on CampusVibe before registration opens. */
+    public void requireOpened(Instant now) {
         if (opensAfter(now)) {
             throw new RequestValidationException("Registration opens " + DAY_AND_TIME.format(opensAt) + ".");
         }
-        if (closedBy(now)) throw new RequestValidationException("Registration is closed.");
     }
 
     void requireValid(Instant eventEnd) {

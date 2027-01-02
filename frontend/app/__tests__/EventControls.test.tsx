@@ -288,15 +288,29 @@ describe("an event with registration dates", () => {
     expect(screen.getByRole("link", { name: "Add to Google Calendar" })).toBeInTheDocument();
   });
 
-  it("closes it, but lets somebody who registered elsewhere in time say so", async () => {
-    const over = { ...event, registrationClosesAt: from(-hour) };
-    const { unmount } = renderWith(<SpotButton event={over} />);
+  const over = { ...event, registrationClosesAt: from(-hour) };
+  const already = "Already registered? Set as going";
+
+  it.each([undefined, link])("closes it, but lets whoever registered in time say so (%s)", async (ticketUrl) => {
+    renderWith(<SpotButton event={{ ...over, ticketUrl }} />);
     expect(screen.getByRole("button", { name: "Registration is closed" })).toBeDisabled();
-    unmount();
-    renderWith(<SpotButton event={{ ...over, ticketUrl: link }} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "I already registered" }));
+    await userEvent.click(screen.getByRole("button", { name: already }));
     expect(api.rsvpToEvent).toHaveBeenCalledWith("5");
+    expect(screen.getByRole("button", { name: "You're going" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("asks about a ticket when tickets were sold, and nothing when the event is full or over", () => {
+    const { unmount } = renderWith(<SpotButton event={{ ...over, ticketUrl: link, price: "$10" }} />);
+    expect(screen.getByRole("button", { name: "Already have a ticket? Set as going" })).toBeInTheDocument();
+    unmount();
+    const full = renderWith(<SpotButton event={{ ...over, capacity: 2, registered: 2 }} />);
+    expect(screen.getByRole("button", { name: "Event is full" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: already })).not.toBeInTheDocument();
+    full.unmount();
+    renderWith(<SpotButton event={{ ...over, endTime: from(-hour) }} />);
+    expect(screen.getByRole("button", { name: "This event is over" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: already })).not.toBeInTheDocument();
   });
 });
 
