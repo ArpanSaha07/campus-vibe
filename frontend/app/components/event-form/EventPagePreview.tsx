@@ -7,6 +7,7 @@ import EventDetails from "@/app/components/event-page/EventDetails";
 import EventFacts from "@/app/components/event-page/EventFacts";
 import EventHero from "@/app/components/event-page/EventHero";
 import EventLocation from "@/app/components/event-page/EventLocation";
+import EventPhotos from "@/app/components/event-page/EventPhotos";
 import EventTags from "@/app/components/event-page/EventTags";
 import GoodToKnow from "@/app/components/event-page/GoodToKnow";
 import { useDialog } from "@/app/hooks/useDialog";
@@ -51,6 +52,7 @@ export default function EventPagePreview({
           <EventDetails text={event.details} />
           <GoodToKnow notes={event.goodToKnow ?? []} />
           <EventLocation location={event.location} />
+          <EventPhotos images={event.images} title={event.title} />
           <EventTags tags={tags} preview />
         </div>
       </div>

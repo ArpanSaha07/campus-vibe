@@ -39,6 +39,7 @@ Event  (main)/events/[eventId]/page.tsx
 ├── event-page/EventHero           event/InviteButton · event/SaveHeart
 ├── EventFacts                     day, time, place with its map link, price
 ├── EventDetails · EventLocation · GoodToKnow · EventTags
+├── EventPhotos                    every photo but the first, which is the banner
 ├── EventActionsCard               desktop · event/SpotButton
 ├── OrganizerCard                  club/FollowButton
 ├── EventManageLink                only for people who run the club
@@ -196,6 +197,7 @@ Sign up  over any page
 | `EmptyState` | Empty and missing states |
 | `Sheet` | A panel over the page: from the bottom on a phone, centred on desktop |
 | `Toast` | A short message after something worked or failed |
+| `Tooltip` | The name of an icon-only control, on hover and keyboard focus |
 
 ## Shell: `components/layout/`
 
@@ -226,7 +228,7 @@ Sign up  over any page
 | `event/RegistrationPanel` | When registration opens and closes, and a line from one to the other to the event | Event page, `EventPagePreview` |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
 | `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
-| `event/BrandIcons` | The two brand marks | `InvitePanel` |
+| `event/BrandIcons` | The brand marks Lucide does not carry: WhatsApp, Instagram, Linktree | `InvitePanel`, `ClubSocialLinks` |
 | `club/ClubTile` | A club to follow | Home, clubs |
 | `club/FollowButton` | Follow, Following | Club tiles, club page, event page, planner |
 | `event/EventPoster` | An Instagram poster shown whole | Event page, event cards |
@@ -247,7 +249,7 @@ Sign up  over any page
 | Folder | Components |
 |---|---|
 | `home/` | `HomeEvents` server data · `HomeHero` banner · `Slideshow` its slides, dots and swiping · `HomeFilter` the chosen filter · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
-| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `CalendarButton` the event, or the opening · `SpotNote` the line under the button · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
+| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventPhotos` hidden with one photo · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `CalendarButton` the event, or the opening · `SpotNote` the line under the button · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
 | `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `club-page/` | `ClubHero` · `ClubCover` · `ShareClubButton` · `ClubPhotos` · `MoreClubs` |
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |

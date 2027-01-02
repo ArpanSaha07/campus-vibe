@@ -2,10 +2,11 @@
 
 Resolved issues, kept for history. Open issues live in [`bugs.md`](bugs.md).
 
-Last updated: **2027-01-01**
+Last updated: **2027-01-02**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-085](#bug-085) | Medium | 2027-01-02 | The event page showed only the banner: a club could upload ten photos and nine were drawn nowhere |
 | [BUG-084](#bug-084) | Medium | 2027-01-01 | The planner introduced two cultural events with the total of all three: *all the cultural events* was read as all events |
 | [BUG-083](#bug-083) | Medium | 2026-12-31 | A planner answer could show its first sentence twice: the text written before a tool call was streamed, then the answer after it |
 | [BUG-082](#bug-082) | High | 2026-12-31 | The planner followed clubs, saved and RSVPed without being asked: every message offered the model every tool |
@@ -77,6 +78,14 @@ Last updated: **2027-01-01**
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
 
 ---
+
+### BUG-085
+**The event page shows only the banner** - Medium - FIXED 2027-01-02
+
+Found by Arpan. Uploading, storing and serving all ten photos worked; the page read
+`event.images[0]` for the banner and nothing read the rest. `event-page/EventPhotos` now
+draws them after the location, on the event page and in the form's preview. Covered by
+`EventPhotos.test.tsx`.
 
 ### BUG-084
 **The planner gives the total of every event above some of them** - Medium - FIXED 2027-01-01
