@@ -1,4 +1,6 @@
-import { Facebook, Globe, Instagram, Link, Linkedin, Mail, type LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import { Facebook, Globe, Instagram, Linkedin, Mail } from "lucide-react";
+import { LinktreeIcon } from "@/app/components/event/BrandIcons";
 import { instagramHandle, isEmailShaped, normaliseWebLink } from "@/app/lib/links";
 import type { Club } from "@/app/types";
 
@@ -23,15 +25,14 @@ import type { Club } from "@/app/types";
 
 type Network = "instagram" | "facebook" | "linkedin" | "linktree" | "website" | "email";
 
-const NETWORKS: { key: Network; label: string; Icon: LucideIcon }[] = [
+type NetworkIcon = ComponentType<{ className?: string; "aria-hidden"?: "true" }>;
+
+const NETWORKS: { key: Network; label: string; Icon: NetworkIcon }[] = [
   { key: "instagram", label: "Instagram", Icon: Instagram },
   { key: "facebook", label: "Facebook", Icon: Facebook },
   { key: "linkedin", label: "LinkedIn", Icon: Linkedin },
-  // Lucide has no Linktree mark -- it dropped brand icons, and the service was
-  // never among them. A plain chain link reads as "the rest of their links",
-  // which is what a Linktree is, and stays true if a club moves to Beacons or
-  // Carrd later.
-  { key: "linktree", label: "Linktree", Icon: Link },
+  // Lucide has no Linktree mark, so this one comes from BrandIcons.
+  { key: "linktree", label: "Linktree", Icon: LinktreeIcon },
   { key: "website", label: "website", Icon: Globe },
   { key: "email", label: "email", Icon: Mail },
 ];
@@ -92,7 +93,7 @@ export default function ClubSocialLinks({
   // Built with a loop rather than map().filter(): filtering does not narrow
   // `href` away from null, and a type predicate to say what the loop already
   // proves would be the longer way round. Same shape as ProfileSocialLinks.
-  const shown: { key: Network; label: string; Icon: LucideIcon; href: string }[] = [];
+  const shown: { key: Network; label: string; Icon: NetworkIcon; href: string }[] = [];
   for (const { key, label, Icon } of NETWORKS) {
     const href = hrefFor(key, links);
     if (href) shown.push({ key, label, Icon, href });
