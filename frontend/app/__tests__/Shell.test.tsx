@@ -122,7 +122,7 @@ describe("AccountMenu", () => {
     menu.getAllByRole("link").map((link) => link.getAttribute("href"));
 
   it("keeps a student's menu to what every student has", async () => {
-    expect(labels(await open())).toEqual(["/profile", "/my-events", "/my-clubs", "/profile/settings"]);
+    expect(labels(await open())).toEqual(["/profile", "/my-events", "/my-calendar", "/my-clubs", "/profile/settings"]);
   });
 
   it("adds club, invitation and admin links only for those who have them", async () => {
@@ -131,6 +131,7 @@ describe("AccountMenu", () => {
     expect(labels(await open())).toEqual([
       "/profile",
       "/my-events",
+      "/my-calendar",
       "/my-clubs",
       "/invitations",
       "/manage",

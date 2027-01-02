@@ -16,6 +16,7 @@ const tabClasses = (active: boolean) =>
 const YOU_PAGES = [
   "/you",
   "/my-events",
+  "/my-calendar",
   "/my-clubs",
   "/profile",
   "/manage",

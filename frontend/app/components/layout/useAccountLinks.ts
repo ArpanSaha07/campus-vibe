@@ -1,4 +1,5 @@
 import {
+  CalendarDays,
   CirclePlus,
   LayoutDashboard,
   MailOpen,
@@ -48,6 +49,7 @@ export function useAccountLinks(): AccountLinks {
   return {
     own: [
       { label: "My events", href: "/my-events", icon: Ticket },
+      { label: "My calendar", href: "/my-calendar", icon: CalendarDays },
       { label: "My clubs", href: "/my-clubs", icon: UsersRound },
     ],
     invitations:

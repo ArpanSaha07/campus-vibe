@@ -17,6 +17,7 @@ describe("which bars a page shows on a phone", () => {
     ["/planner/c-1", true, false],
     ["/you", true, false],
     ["/my-events", true, false],
+    ["/my-calendar", true, false],
     ["/my-clubs", true, false],
     ["/profile", true, false],
     ["/profile/edit/interests", true, false],

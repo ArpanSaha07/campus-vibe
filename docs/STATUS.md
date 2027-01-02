@@ -60,6 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2027-01-01 | My calendar in the account menu: a month grid of the events you are going to ([spec](specs/2027-01-01-my-calendar.md)) |
 | 2027-01-01 | Custom dates and times in the Repeats menu, on create and edit (V64); backend first ([spec](specs/2027-01-01-custom-dates-for-events.md)) |
 | 2027-01-01 | Links in event details, notes and club descriptions open in a new tab |
 | 2027-01-01 | Free events can have a registration link that Save your spot opens (PR 140); backend first ([spec](specs/2026-12-31-club-event-management.md)) |
@@ -69,4 +70,3 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62, PR 135); no suggestions without the Google key ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
 | 2026-12-31 | Drafts and repeating events (V60, V61, PR 134) ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
 | 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails (PR 132) ([spec](specs/2026-12-31-club-event-management.md)) |
-| 2026-12-31 | Every remaining page rebuilt in design C, with place details for events (V55) and club edits in the activity log, PR #131, merged ([spec](specs/2026-12-31-remaining-design-c-pages.md)) |

@@ -8,7 +8,7 @@ const isFormPage = (pathname: string) =>
 /**
  * Pages that bring their own top bar on a phone: the event, club and about pages have
  * a back button over their photo; notifications, the planner, the legal pages, my events,
- * my clubs, the club dashboard, admin, the profile and the settings have a title row.
+ * my calendar, my clubs, the club dashboard, admin, the profile and the settings have a title row.
  */
 export function hidesPhoneHeader(pathname: string): boolean {
   return (
@@ -20,6 +20,7 @@ export function hidesPhoneHeader(pathname: string): boolean {
     pathname === "/privacy-policy" ||
     pathname === "/you" ||
     pathname === "/my-events" ||
+    pathname === "/my-calendar" ||
     pathname === "/my-clubs" ||
     pathname === "/invitations" ||
     pathname === "/admin" ||
