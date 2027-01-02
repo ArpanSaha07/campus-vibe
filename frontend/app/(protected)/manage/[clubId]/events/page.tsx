@@ -4,7 +4,7 @@ import { use, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import ClubEventTabButton, { type EventTab } from "@/app/components/club/ClubEventTabButtons";
-import DraftRow from "@/app/components/manage/DraftRow";
+import DraftList from "@/app/components/manage/DraftList";
 import ManagedEventRow from "@/app/components/manage/ManagedEventRow";
 import Button from "@/app/components/ui/Button";
 import EmptyState from "@/app/components/ui/EmptyState";
@@ -95,34 +95,14 @@ export default function ClubEventsPage({
       />
 
       {tab === "drafts" ? (
-        draftsFailed ? (
-          <EmptyState
-            title="Drafts didn't load"
-            body="The server didn't answer. Refresh to try again."
-          />
-        ) : drafts === null ? (
-          <p role="status" className="text-haze-200">
-            Loading drafts…
-          </p>
-        ) : drafts.length === 0 ? (
-          <EmptyState
-            title="No drafts"
-            body="Start an event and save it as a draft. Only your team sees it until you publish it."
-          />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {drafts.map((draft) => (
-              <li key={draft.id}>
-                <DraftRow
-                  draft={draft}
-                  onDeleted={() =>
-                    setDrafts((prev) => prev?.filter(({ id }) => id !== draft.id) ?? null)
-                  }
-                />
-              </li>
-            ))}
-          </ul>
-        )
+        <DraftList
+          drafts={drafts}
+          failed={draftsFailed}
+          emptyBody="Start an event and save it as a draft. Only your team sees it until you publish it."
+          onDeleted={(deleted) =>
+            setDrafts((prev) => prev?.filter(({ id }) => id !== deleted) ?? null)
+          }
+        />
       ) : events === null ? (
         <p role="status" className="text-haze-200">
           Loading events…

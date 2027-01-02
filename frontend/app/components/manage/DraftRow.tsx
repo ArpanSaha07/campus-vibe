@@ -69,7 +69,7 @@ export default function DraftRow({
               From @{draft.importedFrom} on Instagram{clubName && `, for ${clubName}`}
             </span>
           ) : (
-            `Last changed: ${pastDay(new Date(draft.updatedAt))}`
+            `${clubName ? `For ${clubName}. ` : ""}Last changed: ${pastDay(new Date(draft.updatedAt))}`
           )}
         </p>
         {draft.reviewReasons.length > 0 && (

@@ -60,6 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2027-01-02 | The drafts of every club you run, in one Drafts tab on Clubs you manage; backend first ([spec](specs/2027-01-02-drafts-of-all-your-clubs.md)) |
 | 2027-01-02 | The event page and its preview show every photo, not only the banner (BUG-085) |
 | 2027-01-01 | Registration dates on create, edit and the event page (V65), and Remind me with its emails (V66); backend first ([spec](specs/2027-01-01-registration-dates.md), [spec](specs/2027-01-01-registration-reminders.md)) |
 | 2027-01-01 | My calendar in the account menu: a month grid of the events you are going to ([spec](specs/2027-01-01-my-calendar.md)) |
@@ -70,4 +71,3 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-31 | Instagram events go only to existing clubs, or to drafts when unsure (V63, PR 137) ([spec](specs/2026-12-31-instagram-review-drafts.md)) |
 | 2026-12-31 | The planner answers *all the events*, offers four or more clubs, and knows your profile and events (PR 136); all 108 asked of the real model ([spec](specs/2026-12-31-planner-answers.md)) |
 | 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62, PR 135); no suggestions without the Google key ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
-| 2026-12-31 | Drafts and repeating events (V60, V61, PR 134) ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
