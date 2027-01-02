@@ -39,6 +39,7 @@ Event  (main)/events/[eventId]/page.tsx
 ├── event-page/EventHero           event/InviteButton · event/SaveHeart
 ├── EventFacts                     day, time, place with its map link, price
 ├── EventDetails · EventLocation · GoodToKnow · EventTags
+├── EventPhotos                    every photo but the first, which is the banner
 ├── EventActionsCard               desktop · event/SpotButton
 ├── OrganizerCard                  club/FollowButton
 ├── EventManageLink                only for people who run the club
@@ -246,7 +247,7 @@ Sign up  over any page
 | Folder | Components |
 |---|---|
 | `home/` | `HomeEvents` server data · `HomeHero` banner · `Slideshow` its slides, dots and swiping · `HomeFilter` the chosen filter · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
-| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
+| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventPhotos` hidden with one photo · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
 | `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `club-page/` | `ClubHero` · `ClubCover` · `ShareClubButton` · `ClubPhotos` · `MoreClubs` |
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |
