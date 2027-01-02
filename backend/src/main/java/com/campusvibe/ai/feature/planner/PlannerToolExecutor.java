@@ -171,6 +171,12 @@ public class PlannerToolExecutor {
         if (!event.get().getEndTime().isAfter(now)) {
             return event(type, id, name, PlannerAction.ENDED);
         }
+        if (PlannerAction.RSVP.equals(type) && event.get().registration().opensAfter(now)) {
+            return event(type, id, name, PlannerAction.NOT_OPEN);
+        }
+        if (PlannerAction.RSVP.equals(type) && event.get().registration().closedBy(now)) {
+            return event(type, id, name, PlannerAction.REGISTRATION_CLOSED);
+        }
         SignUp signUp = SignUp.of(event.get().getTicketUrl(), event.get().getPrice());
         if (PlannerAction.RSVP.equals(type) && signUp != SignUp.HERE) {
             return event(type, id, name, signUp == SignUp.TICKET

@@ -36,6 +36,10 @@ public record PlannerAction(String type, String targetKind, String id, String na
     public static final String ENDED = "ended";
     /** Every spot is taken. */
     public static final String FULL = "full";
+    /** Registration, or the ticket sale, has not opened. */
+    public static final String NOT_OPEN = "not_open";
+    /** It has closed. */
+    public static final String REGISTRATION_CLOSED = "registration_closed";
     /** Tickets are sold elsewhere, so only the student can get one. */
     public static final String NEEDS_TICKET = "needs_ticket";
     /** A free event people register for elsewhere, so only the student can. */

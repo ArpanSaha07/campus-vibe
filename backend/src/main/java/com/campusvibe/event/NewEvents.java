@@ -36,6 +36,7 @@ public class NewEvents {
         event.setPrice(request.price());
         event.setCapacity(request.capacity());
         request.extras().applyTo(event);
+        event.setRegistration(request.registration());
         event.getTopicSlugs().addAll(
                 taxonomyService.requireKnownInterests(request.topics(), MAX_EVENT_TAGS, "topic"));
         event.getFormatSlugs().addAll(

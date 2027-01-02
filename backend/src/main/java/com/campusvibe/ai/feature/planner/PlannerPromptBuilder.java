@@ -4,6 +4,7 @@ import com.campusvibe.ai.client.LlmRequest;
 import com.campusvibe.ai.prompt.PromptTemplateService;
 import com.campusvibe.club.ClubDTO;
 import com.campusvibe.event.EventDTO;
+import com.campusvibe.event.RegistrationWindow;
 import com.campusvibe.event.SignUp;
 import com.campusvibe.taxonomy.ClubCategory;
 import com.campusvibe.taxonomy.ClubCategoryRepository;
@@ -148,6 +149,19 @@ public class PlannerPromptBuilder {
         } else if (event.capacity() != null && event.capacity() > 0) {
             int left = event.capacity() - (event.registered() == null ? 0 : event.registered());
             line.append(left > 0 ? " | " + left + (left == 1 ? " place left" : " places left") : " | full");
+        }
+        RegistrationWindow registration =
+                new RegistrationWindow(event.registrationOpensAt(), event.registrationClosesAt());
+        String sale = signUp == SignUp.TICKET ? " | ticket sale " : " | registration ";
+        if (registration.closedBy(now)) {
+            line.append(sale).append("closed");
+        } else {
+            if (registration.opensAfter(now)) {
+                line.append(sale).append("opens ").append(DAY_AND_TIME.format(registration.opensAt()));
+            }
+            if (registration.closesAt() != null) {
+                line.append(sale).append("closes ").append(DAY_AND_TIME.format(registration.closesAt()));
+            }
         }
         if (event.repeats() != null) {
             line.append(" | repeats ").append(event.repeats().name().toLowerCase(Locale.ROOT).replace('_', ' '))

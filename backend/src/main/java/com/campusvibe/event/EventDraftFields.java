@@ -30,11 +30,15 @@ public record EventDraftFields(
         // The day, for a draft that has no start time yet. Null once dateTime is set.
         LocalDate startDay,
         // Null in a draft from before V64.
-        List<EventDate> customDates
+        List<EventDate> customDates,
+        // Null in a draft from before V65.
+        Instant registrationOpensAt,
+        Instant registrationClosesAt,
+        Boolean registrationPerDate
 ) {
     EventCreateRequest toRequest(String clubId) {
         return new EventCreateRequest(title, description, dateTime, endTime, location, price, clubId, capacity,
                 topics, formats, room, address, directions, goodToKnow, ticketUrl, repeats, repeatUntil,
-                customDates, placeId);
+                customDates, placeId, registrationOpensAt, registrationClosesAt, registrationPerDate);
     }
 }

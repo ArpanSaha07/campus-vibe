@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { placeOf } from "@/app/lib/event-text";
+import { registrationNote } from "@/app/lib/registration";
 import type { EventInstance } from "@/app/types";
 
 /**
@@ -31,6 +32,7 @@ export default function EventRow({
   /** For an event that is over. */
   dimmed?: boolean;
 }) {
+  const note = registrationNote(event);
   return (
     <article className={`relative flex items-center gap-3.5 rounded-card bg-night-800 p-2.5 transition-colors hover:bg-night-700 lg:gap-6 lg:p-3 ${stacked ? "max-lg:flex-wrap" : ""}`}>
       <div
@@ -59,6 +61,7 @@ export default function EventRow({
         <p className="truncate text-sm text-haze-200 lg:text-[17px]">
           {detail ?? [placeOf(event).place, event.price].filter(Boolean).join(", ")}
         </p>
+        {note && <p className="text-sm font-semibold text-neon-cyan lg:text-base">{note}</p>}
       </div>
       {actions && (
         <div

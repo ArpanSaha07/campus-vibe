@@ -160,6 +160,11 @@ export interface NewEvent {
   capacity: number | null;
   /** Where people buy a ticket, or register when it is free. Empty to sign up here. */
   ticketUrl: string;
+  /** ISO-8601, or null for no limit. */
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+  /** Whether the other dates each open in turn. In an edit, null leaves them as they are. */
+  registrationPerDate: boolean | null;
   /** `interest_catalogue` slugs: what the event is about. */
   topics: string[];
   /** `event_formats` slugs: what kind of thing it is. */
@@ -173,7 +178,7 @@ export interface NewEvent {
 }
 
 /** The dates an event is on besides its own. */
-export type MoreEventDates = Pick<NewEvent, "repeats" | "repeatUntil" | "customDates">;
+export type MoreEventDates = Pick<NewEvent, "repeats" | "repeatUntil" | "customDates" | "registrationPerDate">;
 
 /** Makes a change reach the later dates of a repeating event as well. */
 const scope = (following: boolean) => (following ? "?following=true" : "");
@@ -208,7 +213,7 @@ export async function createEvent(event: NewEvent): Promise<EventInstance> {
 }
 
 /** What the edit form sends: everything but the club, which an event cannot change, and its other dates. */
-export type EventFields = Omit<NewEvent, "organizerId" | keyof MoreEventDates>;
+export type EventFields = Omit<NewEvent, "organizerId" | "repeats" | "repeatUntil" | "customDates">;
 
 /**
  * An event exactly as the API holds it, bypassing Next's data cache.

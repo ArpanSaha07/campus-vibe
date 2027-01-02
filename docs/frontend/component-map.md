@@ -121,7 +121,7 @@ You  (main)/you/page.tsx, a phone's account menu
 Create and edit an event  (protected)/create-event, manage/[clubId]/events/[eventId]/edit, …/drafts/[draftId]/edit
 └── event-form/EventForm           CreateEvent picks the club first
     ├── ui/PreviewForm             the form beside EventCardPreview
-    ├── ui/FormSection             EventDateTimeField · RepeatField · PlaceField · EventFormatPicker · GoodToKnowFields · ui/EditablePhotos
+    ├── ui/FormSection             EventDateTimeField · RepeatField · RegistrationFields · PlaceField · EventFormatPicker · GoodToKnowFields · ui/EditablePhotos
     ├── EventPagePreview           the whole page, before it exists
     └── DeleteEvent                edit only
 
@@ -222,6 +222,7 @@ Sign up  over any page
 | `event/EventRows` | A list of `EventRow`, each with a heart, for a phone | Events, search, my clubs |
 | `event/SaveHeart` | The heart | Event cards, event page |
 | `event/SpotButton` | Save your spot, You're going, full, over; `SignUpLinkButton` when the event has a ticket or registration link | Home banner, event page |
+| `event/RegistrationPanel` | When registration opens and closes, and a line from one to the other to the event | Event page, `EventPagePreview` |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |
 | `event/InvitePanel` | WhatsApp, Instagram and Copy link | Both of the above |
 | `event/BrandIcons` | The two brand marks | `InvitePanel` |
@@ -251,7 +252,7 @@ Sign up  over any page
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |
 | `events-page/` | `EventsAgenda` · `DayTiles` · `AgendaDays` |
 | `search-page/` | `SearchResults` · `ResultMosaic` |
-| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventDayField` · `EventTimeSelect` · `RepeatField` · `CustomDates` · `PlaceField` Google's suggestions · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
+| `event-form/` | `EventForm` · `CreateEvent` · `EventCardPreview` · `EventPagePreview` · `EventDateTimeField` · `EventDayField` · `EventTimeSelect` · `RepeatField` · `CustomDates` · `RegistrationFields` the link and the two dates · `PlaceField` Google's suggestions · `EventFormatPicker` · `GoodToKnowFields` · `DeleteEvent` |
 | `you/` | `YouScreen` |
 | `notifications/` | `NotificationBell` · `NotificationsScreen` · `NotificationList` · `NotificationItem` · `MarkAllRead` |
 | `auth-components/` | `AuthModal` the prompt · `AuthTiles` its row of tiles · `SignInFlow` Google or an emailed code · `AuthTextField` · `AuthDivider` · `GoogleAuthButton` · `GoogleProvider` · `AuthModalUrlTrigger` opens the prompt from a link |
@@ -275,6 +276,7 @@ Sign up  over any page
 | `useDeleteEvent` | Deletes an event, wherever the button is |
 | `useFormPhotos` | Photos chosen, kept, removed and made the banner, in a form |
 | `useFeaturedFull` | Whether the homepage has no place left for a club |
+| `useNowPast` | Renders again when a moment passes, so a page left open sees registration open |
 | `useDialog` | Focus, Escape and scroll lock for anything modal |
 | `usePopover` | Closes a small panel on Escape or a press outside |
 
@@ -286,6 +288,7 @@ Sign up  over any page
 | `event-filters.ts` | What each home filter means |
 | `club-directory.ts` | Grouping and filtering the clubs page |
 | `agenda.ts` | Events by day, and the ten days of the floor |
+| `registration.ts` | Whether registration is open, and the words for it |
 | `event-form.ts` | The event form as values: from the API, back to it, and what is missing |
 | `event-repeat.ts` | The dates of a repeating event, in words, and only its next one for a list |
 | `event-drafts.ts` | Reading, saving and publishing drafts |

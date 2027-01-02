@@ -48,6 +48,10 @@ export type EventInstance = {
   goodToKnow?: EventNote[];
   /** Where people buy a ticket, or register when it is free, on the club's own page. */
   ticketUrl?: string | null;
+  /** When people can register or buy a ticket. Null for from the start. */
+  registrationOpensAt?: Date | null;
+  /** Null for until the event is over. */
+  registrationClosesAt?: Date | null;
   /** The same on every date of a repeating event. */
   seriesId?: string | null;
   repeats?: Repeat | null;
@@ -184,7 +188,7 @@ export type PlannerActionType =
  * actually happened: `done` changed the account, `offered` is a calendar link
  * for the student to click, the rest changed nothing.
  */
-export type PlannerActionOutcome = "done" | "unchanged" | "offered" | "ended" | "full" | "needs_ticket" | "needs_registration" | "not_found" | "not_allowed";
+export type PlannerActionOutcome = "done" | "unchanged" | "offered" | "ended" | "full" | "not_open" | "registration_closed" | "needs_ticket" | "needs_registration" | "not_found" | "not_allowed";
 
 export interface ApiPlannerAction {
   type: PlannerActionType;
@@ -491,6 +495,9 @@ export interface ApiEvent {
   repeats: Repeat | null;
   /** The Google place the club picked. Null when it typed the place itself. */
   placeId: string | null;
+  /** When people can register or buy a ticket. Null for no limit. */
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
 }
 
 export type Repeat = "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "CUSTOM";
@@ -529,6 +536,10 @@ export interface EventDraftFields {
   startDay: string | null;
   /** The dates after the first, for `CUSTOM`. */
   customDates: EventDate[] | null;
+  registrationOpensAt: string | null;
+  registrationClosesAt: string | null;
+  /** Whether each date of a repeating event opens in turn. */
+  registrationPerDate: boolean | null;
 }
 
 /** A place Google suggests. Mirrors the backend PlaceSuggestionDTO. */

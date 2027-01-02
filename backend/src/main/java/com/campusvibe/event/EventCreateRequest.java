@@ -25,13 +25,23 @@ public record EventCreateRequest(
         LocalDate repeatUntil,
         // Only for CUSTOM: the dates after the first.
         List<EventDate> customDates,
-        String placeId
+        String placeId,
+        // When people can register or buy a ticket (RegistrationWindow). Null for no limit.
+        Instant registrationOpensAt,
+        Instant registrationClosesAt,
+        // For an event on several dates: true moves the window along with each date,
+        // false gives every date the same one. Null is false.
+        Boolean registrationPerDate
 ) {
     EventDatesRequest dates() {
-        return new EventDatesRequest(repeats, repeatUntil, customDates);
+        return new EventDatesRequest(repeats, repeatUntil, customDates, registrationPerDate);
     }
 
     EventExtras extras() {
         return EventExtras.of(room, address, directions, goodToKnow, ticketUrl, placeId);
+    }
+
+    RegistrationWindow registration() {
+        return new RegistrationWindow(registrationOpensAt, registrationClosesAt);
     }
 }

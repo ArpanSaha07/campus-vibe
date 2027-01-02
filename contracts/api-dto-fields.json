@@ -27,7 +27,8 @@
     "capacity", "registered", "topics", "formats",
     "sourceUrl", "slug", "room", "address", "directions", "goodToKnow",
     "ticketUrl",
-    "seriesId", "repeats", "placeId"
+    "seriesId", "repeats", "placeId",
+    "registrationOpensAt", "registrationClosesAt"
   ],
 
   "EventDraftDTO": [
@@ -37,7 +38,8 @@
   "EventDraftFields": [
     "title", "description", "dateTime", "endTime", "location", "price", "capacity",
     "topics", "formats", "room", "address", "directions", "goodToKnow", "ticketUrl",
-    "repeats", "repeatUntil", "placeId", "startDay", "customDates"
+    "repeats", "repeatUntil", "placeId", "startDay", "customDates",
+    "registrationOpensAt", "registrationClosesAt", "registrationPerDate"
   ],
 
   "PlaceSuggestionDTO": ["placeId", "name", "address"],

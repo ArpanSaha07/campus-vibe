@@ -8,6 +8,7 @@ import FormField from "@/app/components/ui/FormField";
 export default function EventDateTimeField({
   id,
   label,
+  optional = false,
   day,
   time,
   onChange,
@@ -18,6 +19,7 @@ export default function EventDateTimeField({
 }: {
   id: string;
   label: string;
+  optional?: boolean;
   /** `2027-01-15`, or empty. */
   day: string;
   /** `22:00`, or empty. */
@@ -29,7 +31,7 @@ export default function EventDateTimeField({
   disabled?: boolean;
 }) {
   return (
-    <FormField label={label} htmlFor={id} required="star" error={error}>
+    <FormField label={label} htmlFor={id} required={optional ? false : "star"} optional={optional} error={error}>
       <div className="relative grid grid-cols-[1.35fr_1fr] gap-2">
         <EventDayField
           id={id}

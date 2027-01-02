@@ -356,6 +356,8 @@ what a tool is for; nothing in them is a permission.
 | `full` | every spot is taken |
 | `needs_ticket` | the club sells tickets elsewhere, so only the student can say they have one |
 | `needs_registration` | a free event people register for on the club's own page |
+| `not_open` | registration for a spot on CampusVibe has not opened yet |
+| `registration_closed` | and it has closed |
 | `not_found` | no such club or event |
 | `not_allowed` | outside the fence |
 

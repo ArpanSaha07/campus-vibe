@@ -95,6 +95,8 @@ export function actionSentence(action: PlannerAction): string {
   const { type, name, outcome } = action;
   if (outcome === "ended") return `${name} has already ended`;
   if (outcome === "full") return `${name} is full`;
+  if (outcome === "not_open") return `${name} has not opened yet. Its page says when it does`;
+  if (outcome === "registration_closed") return `Registration for ${name} is closed`;
   if (outcome === "needs_ticket") return `${name} needs a ticket. Get it from the event's page`;
   if (outcome === "needs_registration") {
     return `${name} has its own registration page. Register from the event's page`;

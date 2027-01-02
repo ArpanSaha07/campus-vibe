@@ -30,9 +30,19 @@ public record EventUpdateRequest(
         String directions,
         List<EventNote> goodToKnow,
         String ticketUrl,
-        String placeId
+        String placeId,
+        // When people can register or buy a ticket (RegistrationWindow). Null for no limit.
+        Instant registrationOpensAt,
+        Instant registrationClosesAt,
+        // For an event on several dates: true moves the window along with each date,
+        // false gives every date the same one. Null leaves the other dates as they are.
+        Boolean registrationPerDate
 ) {
     EventExtras extras() {
         return EventExtras.of(room, address, directions, goodToKnow, ticketUrl, placeId);
+    }
+
+    RegistrationWindow registration() {
+        return new RegistrationWindow(registrationOpensAt, registrationClosesAt);
     }
 }

@@ -60,6 +60,7 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 
 | Date | What landed |
 |---|---|
+| 2027-01-01 | Registration dates: when it opens and closes, on create, edit and the event page (V65); backend first ([spec](specs/2027-01-01-registration-dates.md)) |
 | 2027-01-01 | My calendar in the account menu: a month grid of the events you are going to ([spec](specs/2027-01-01-my-calendar.md)) |
 | 2027-01-01 | Custom dates and times in the Repeats menu, on create and edit (V64); backend first ([spec](specs/2027-01-01-custom-dates-for-events.md)) |
 | 2027-01-01 | Links in event details, notes and club descriptions open in a new tab |
@@ -69,4 +70,3 @@ The most recent; write-ups are in [`tasks-completed.md`](TODO/tasks-completed.md
 | 2026-12-31 | The planner answers *all the events*, offers four or more clubs, and knows your profile and events (PR 136); all 108 asked of the real model ([spec](specs/2026-12-31-planner-answers.md)) |
 | 2026-12-31 | Place suggestions on the event form and *View on Google Maps* (V62, PR 135); no suggestions without the Google key ([spec](specs/2026-09-17-event-location-autocomplete.md)) |
 | 2026-12-31 | Drafts and repeating events (V60, V61, PR 134) ([spec](specs/2026-12-31-drafts-and-repeating-events.md)) |
-| 2026-12-31 | Club event management: who is coming, ticket links, team and event-change emails (PR 132) ([spec](specs/2026-12-31-club-event-management.md)) |

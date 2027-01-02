@@ -5,13 +5,16 @@ import SignUpLinkButton from "@/app/components/event/SignUpLinkButton";
 import { buttonClasses } from "@/app/components/ui/Button";
 import Toast from "@/app/components/ui/Toast";
 import { useEventFlag } from "@/app/hooks/useEventFlag";
+import { useNowPast } from "@/app/hooks/useNowPast";
 import { hasEnded } from "@/app/lib/event-time";
+import { registrationOf, registrationWhen, registrationWords } from "@/app/lib/registration";
 import type { EventInstance } from "@/app/types";
 
 /**
  * Save your spot, or You're going. Pressing it again gives the spot back. A full
  * event still lets the people who are going leave. An event whose club signs
- * people up on its own page gets a button that opens it instead.
+ * people up on its own page gets a button that opens it instead. Before
+ * registration opens the button says when it does, and becomes one by itself.
  */
 export default function SpotButton({
   event,
@@ -24,23 +27,31 @@ export default function SpotButton({
   className?: string;
 }) {
   const { on, toggle, error, clearError } = useEventFlag(event, "going");
-  const ended = hasEnded(event);
-  const full = event.capacity > 0 && event.registered >= event.capacity;
-  const closed = ended || (full && !on);
+  const now = useNowPast(event.registrationOpensAt, event.registrationClosesAt, event.endTime);
+  const ended = hasEnded(event, now);
+  const registration = registrationOf(event, now);
+  const notYet = registration === "upcoming" && !on;
+  const full = !event.ticketUrl && event.capacity > 0 && event.registered >= event.capacity;
+  const closed = ended || (!on && (full || registration !== "open"));
   const label = ended
     ? "This event is over"
     : on
       ? "You're going"
-      : full
-        ? "Event is full"
-        : "Save your spot";
+      : notYet
+        ? `Opens ${registrationWhen(event.registrationOpensAt!)}`
+        : full
+          ? "Event is full"
+          : registration === "closed"
+            ? registrationWords(event).closed
+            : "Save your spot";
 
-  if (event.ticketUrl && !ended) {
+  if (event.ticketUrl && !ended && !notYet) {
     return (
       <>
         <SignUpLinkButton
           event={{ ...event, ticketUrl: event.ticketUrl }}
           going={on}
+          closed={registration === "closed"}
           onToggleGoing={toggle}
           className={className}
         />

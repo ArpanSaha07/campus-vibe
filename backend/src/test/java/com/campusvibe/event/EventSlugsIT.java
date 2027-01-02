@@ -49,7 +49,7 @@ class EventSlugsIT extends AbstractIntegrationTest {
         EventDTO edited = service.update(created.id(), new EventUpdateRequest(
                 "New title", null, Instant.parse("2027-02-10T18:00:00Z"),
                 Instant.parse("2027-02-10T20:00:00Z"), null, null, null,
-                java.util.List.of(), java.util.List.of(), null, null, null, null, null, null), Set.of(), Set.of(), false, null);
+                java.util.List.of(), java.util.List.of(), null, null, null, null, null, null, null, null, null), Set.of(), Set.of(), false, null);
         assertThat(edited.slug()).isEqualTo(created.slug());
         assertThat(service.getBySlug(created.slug()).title()).isEqualTo("New title");
         mockMvc.perform(get("/api/v1/events/" + created.id())).andExpect(status().isOk());

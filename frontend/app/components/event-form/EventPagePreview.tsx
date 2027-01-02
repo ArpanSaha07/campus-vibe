@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
+import RegistrationPanel from "@/app/components/event/RegistrationPanel";
 import EventDetails from "@/app/components/event-page/EventDetails";
 import EventFacts from "@/app/components/event-page/EventFacts";
 import EventHero from "@/app/components/event-page/EventHero";
@@ -46,6 +47,7 @@ export default function EventPagePreview({
         <EventHero event={event} imported={false} preview />
         <EventFacts event={event} />
         <div className="flex max-w-[900px] flex-col gap-9 px-4 pt-9 lg:gap-12 lg:px-0 lg:pt-16">
+          <RegistrationPanel event={event} className="rounded-card bg-night-800 p-5 lg:p-6" />
           <EventDetails text={event.details} />
           <GoodToKnow notes={event.goodToKnow ?? []} />
           <EventLocation location={event.location} />

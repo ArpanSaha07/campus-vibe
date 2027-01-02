@@ -1,3 +1,4 @@
+import RegistrationPanel from "@/app/components/event/RegistrationPanel";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { eventPath } from "@/app/lib/event-path";
@@ -71,6 +72,8 @@ export default async function EventPage({ params }: EventPageProps) {
 
         <div className="grid items-start gap-9 px-4 pt-9 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-[72px] lg:px-0 lg:pt-16">
           <div className="flex min-w-0 flex-col gap-9 lg:gap-12">
+            {/* On a wide screen it is in the card beside this. */}
+            <RegistrationPanel event={event} className="rounded-card bg-night-800 p-5 lg:hidden" />
             <div className="flex flex-col items-start gap-5">
               <EventDetails text={event.details} />
               <EventManageLink eventId={event.eventId} clubId={event.organizer} />

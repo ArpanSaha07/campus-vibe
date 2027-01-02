@@ -177,7 +177,7 @@ public class InstagramPublishService {
                 null, null, null,
                 c.getGoodToKnow().stream().map(n -> new EventNote(n.title(), n.text())).toList(),
                 null, null, null, null,
-                start == null || timed ? null : start.toLocalDate(), null);
+                start == null || timed ? null : start.toLocalDate(), null, null, null, null);
     }
 
     /**

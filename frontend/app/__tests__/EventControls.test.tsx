@@ -212,6 +212,33 @@ describe("a free event with a registration page", () => {
   });
 });
 
+describe("an event with registration dates", () => {
+  const hour = 3_600_000;
+  const from = (ms: number) => new Date(Date.now() + ms);
+  const link = "https://forms.gle/chess";
+
+  it("keeps the button shut until it opens, with or without a page of the club's", () => {
+    const opens = { ...event, registrationOpensAt: from(hour) };
+    const { unmount } = renderWith(<SpotButton event={opens} />);
+    expect(screen.getByRole("button", { name: /^Opens / })).toBeDisabled();
+    unmount();
+    renderWith(<SpotButton event={{ ...opens, ticketUrl: link }} />);
+    expect(screen.getByRole("button", { name: /^Opens / })).toBeDisabled();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("closes it, but lets somebody who registered elsewhere in time say so", async () => {
+    const over = { ...event, registrationClosesAt: from(-hour) };
+    const { unmount } = renderWith(<SpotButton event={over} />);
+    expect(screen.getByRole("button", { name: "Registration is closed" })).toBeDisabled();
+    unmount();
+    renderWith(<SpotButton event={{ ...over, ticketUrl: link }} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "I already registered" }));
+    expect(api.rsvpToEvent).toHaveBeenCalledWith("5");
+  });
+});
+
 it("says why the server refused a spot", async () => {
   api.rsvpToEvent.mockRejectedValue(new ApiError(400, JSON.stringify({ message: "This event is full." })));
   renderWith(<SpotButton event={event} />);

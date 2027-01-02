@@ -43,6 +43,8 @@ const event = (id: number, title: string, dateTime: string) =>
     directions: null,
     goodToKnow: [],
     ticketUrl: null,
+    registrationOpensAt: null,
+    registrationClosesAt: null,
     placeId: null,
     seriesId: null,
     repeats: null,

@@ -111,6 +111,8 @@ public class MyEventService {
 		if (!event.getEndTime().isAfter(Instant.now())) {
 			throw new RequestValidationException("This event is over.");
 		}
+		// The club's own page decides when it is open, and people may have registered there in time.
+		if (event.getTicketUrl() == null) event.registration().requireOpen(Instant.now());
 		if (isFull(event)) {
 			throw new RequestValidationException("This event is full.");
 		}

@@ -199,6 +199,7 @@ it("says when the new dates were refused, though the event saved", async () => {
     repeats: "CUSTOM",
     repeatUntil: null,
     customDates: [{ day: "2032-01-15", startTime: null, endTime: null }],
+    registrationPerDate: null,
   });
   expect(mockPush).not.toHaveBeenCalled();
 });
