@@ -2,6 +2,7 @@ import { apiFetch, ApiError } from "@/app/lib/api";
 import { toEventCounts, toEventInstance, toMyEvent } from "@/app/lib/adapters";
 import { PUBLIC_READ_CACHE } from "@/app/lib/cache";
 import { nextOfEach } from "@/app/lib/event-repeat";
+import { hasEnded } from "@/app/lib/event-time";
 import type {
   ApiEvent,
   ApiEventCounts,
@@ -26,7 +27,10 @@ export async function listEvents(): Promise<EventInstance[]> {
  */
 export async function listUpcomingEvents(): Promise<EventInstance[]> {
 	const events = await apiFetch<ApiEvent[]>(`/api/v1/events?upcoming=true`, PUBLIC_READ_CACHE.events);
-	return events.map(toEventInstance);
+	// The backend left out what was over when it answered. That answer is cached,
+	// and on a quiet site it can be much older than five minutes (BUG-086).
+	const now = new Date();
+	return events.map(toEventInstance).filter((event) => !hasEnded(event, now));
 }
 
 /**

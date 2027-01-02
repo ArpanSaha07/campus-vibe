@@ -6,6 +6,7 @@ Last updated: **2027-01-02**
 
 | ID | Severity | Fixed | Summary |
 |---|---|---|---|
+| [BUG-086](#bug-086) | Medium | 2027-01-02 | Events that had ended stayed on the homepage and the Events page: the list is cached, and nothing checked it again when a page was drawn |
 | [BUG-085](#bug-085) | Medium | 2027-01-02 | The event page showed only the banner: a club could upload ten photos and nine were drawn nowhere |
 | [BUG-084](#bug-084) | Medium | 2027-01-01 | The planner introduced two cultural events with the total of all three: *all the cultural events* was read as all events |
 | [BUG-083](#bug-083) | Medium | 2026-12-31 | A planner answer could show its first sentence twice: the text written before a tool call was streamed, then the answer after it |
@@ -78,6 +79,15 @@ Last updated: **2027-01-02**
 | [BUG-013](#bug-013) | Medium | 2026-08-02 | `compose watch` synced into a production image, so edits never appeared |
 
 ---
+
+### BUG-086
+**Events that are over still show on the homepage and the Events page** - Medium - FIXED 2027-01-02
+
+Found by Arpan. The backend's `upcoming=true` list was right, but Next keeps its answer for
+five minutes, and after that serves the old one once more while it fetches a new one. So on a
+quiet site the first visitor could get a list from hours before. `listUpcomingEvents` now drops
+what has ended each time a page is drawn. An event still running stays, as *Happening now*
+(V35). Covered by `event.test.ts`.
 
 ### BUG-085
 **The event page shows only the banner** - Medium - FIXED 2027-01-02

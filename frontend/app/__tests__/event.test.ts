@@ -7,6 +7,7 @@ import {
   setEventBanner,
   getEvent,
   getEventForEdit,
+  listUpcomingEvents,
   updateEvent,
   uploadEventImages,
 } from "@/app/lib/event";
@@ -251,4 +252,19 @@ describe("rsvpToEvent / cancelRsvp", () => {
       expect.objectContaining({ method: "DELETE", auth: true }),
     );
   });
+});
+
+// The list comes from a cache that can be older than the end of an event in it.
+it("leaves out an upcoming event that ended after the list was cached", async () => {
+  jest.useFakeTimers({ now: new Date("2026-10-01T20:00:00Z") });
+  mockApiFetch.mockResolvedValueOnce([
+    { ...apiEvent, id: 1, endTime: "2026-10-01T20:00:00Z" },
+    { ...apiEvent, id: 2, endTime: "2026-10-01T20:01:00Z" },
+    { ...apiEvent, id: 3, dateTime: "2026-10-02T18:00:00Z", endTime: "2026-10-02T20:00:00Z" },
+  ]);
+  try {
+    expect((await listUpcomingEvents()).map((event) => event.eventId)).toEqual(["2", "3"]);
+  } finally {
+    jest.useRealTimers();
+  }
 });

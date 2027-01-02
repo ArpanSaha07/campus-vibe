@@ -315,6 +315,11 @@ deleted, after its photos are added, removed or reordered, and after a club is
 renamed, since every event carries its organizer's name. One coarse tag covers
 the list, each club's list and each event; nothing finer exists to evict.
 
+**A cached list can outlive what it says.** Once the five minutes pass, the next
+visitor still gets the old answer while a new one is fetched, however old it is.
+So `listUpcomingEvents` checks each event's end against the clock again
+([BUG-086](../bugs/fixed_bugs.md#bug-086)).
+
 Search is deliberately absent (`cache.ts:30`): its query space is unbounded, so
 caching it fills the store with entries nobody asks for twice, and results are
 ranked per query rather than being a stable resource.
