@@ -52,8 +52,21 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @EntityGraph(attributePaths = "organizer")
     List<Event> findByOrganizerId(String organizerId);
 
-    @EntityGraph(attributePaths = "organizer")
-    List<Event> findByPromotedTrue();
+    /** Makes whoever chooses an event for the homepage wait for the one before, until that commits. */
+    @Query(value = "SELECT 1 FROM pg_advisory_xact_lock(56)", nativeQuery = true)
+    Integer lockPromoted();
+
+    /** Events on the homepage by choice that are not over. The dates of a repeating event are one. */
+    @Query(value = """
+            SELECT COUNT(DISTINCT COALESCE(CAST(series_id AS text), CAST(id AS text)))
+            FROM events WHERE promoted AND end_time > :now
+            """, nativeQuery = true)
+    long countPromoted(Instant now);
+
+    /** One event, or every date of its series when it has one. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("update Event e set e.promoted = :promoted where e.id = :id or e.seriesId = :seriesId")
+    void setPromoted(Long id, UUID seriesId, boolean promoted);
 
     /**
      * Events that have not ended -- running now or still to come -- soonest

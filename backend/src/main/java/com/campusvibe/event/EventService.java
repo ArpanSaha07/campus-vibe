@@ -5,6 +5,7 @@ import com.campusvibe.club.ClubRepository;
 import com.campusvibe.clubadmin.AuditEntityType;
 import com.campusvibe.clubadmin.ClubAuditAction;
 import com.campusvibe.clubadmin.ClubAuditService;
+import com.campusvibe.exception.DuplicateResourceException;
 import com.campusvibe.exception.RequestValidationException;
 import com.campusvibe.exception.ResourceNotFoundException;
 import com.campusvibe.search.SearchIndexService;
@@ -32,6 +33,9 @@ public class EventService {
 
     /** The most dates one event may have: a year of weeks, and a few. */
     static final int MAX_DATES = 60;
+
+    /** As many as the homepage shows: {@code MOSAIC_SIZE} in the frontend. */
+    private static final int MAX_PROMOTED_EVENTS = 5;
 
     /** Where every event takes place, so where a weekday and a clock time are read. */
     private static final ZoneId ZONE = ZoneId.of("America/Toronto");
@@ -373,6 +377,29 @@ public class EventService {
         Event event = findEvent(id);
         record(event, actor, ClubAuditAction.EVENT_DELETED);
         eventRepository.deleteAll(fromHereOn(event, following));
+    }
+
+    /**
+     * Puts an event among those the homepage shows first, or takes it off. All
+     * dates of a repeating event go together, and hold one place. A place is
+     * free again once the event is over.
+     */
+    @Transactional
+    public EventDTO setPromoted(Long id, boolean promoted) {
+        eventRepository.lockPromoted();
+        Event event = findEvent(id);
+        if (promoted && !event.getPromoted()) {
+            Instant now = Instant.now();
+            boolean over = event.getSeriesId() == null ? !event.getEndTime().isAfter(now)
+                    : eventRepository.findBySeriesIdAndEndTimeAfterOrderByDateTimeAsc(event.getSeriesId(), now).isEmpty();
+            if (over) throw new RequestValidationException("This event is over");
+            if (eventRepository.countPromoted(now) >= MAX_PROMOTED_EVENTS) {
+                throw new DuplicateResourceException("The homepage already has %d chosen events. Take one off first."
+                        .formatted(MAX_PROMOTED_EVENTS));
+            }
+        }
+        eventRepository.setPromoted(id, event.getSeriesId(), promoted);
+        return eventMapper.apply(findEvent(id));
     }
 
     /** One line in the club's activity log, in the transaction it describes. */

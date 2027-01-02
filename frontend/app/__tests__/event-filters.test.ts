@@ -1,4 +1,4 @@
-import { filterEvents, heroEvents, type FilterKey } from "@/app/lib/event-filters";
+import { featuredFirst, filterEvents, heroEvents, type FilterKey } from "@/app/lib/event-filters";
 import { makeEvent } from "@/app/test-utils/fixtures";
 import type { EventInstance } from "@/app/types";
 
@@ -80,5 +80,22 @@ describe("heroEvents", () => {
     ];
     expect(ids(heroEvents(events, 3))).toEqual([1, 2, 3]);
     expect(ids(heroEvents(events, 2))).toEqual([2, 3]);
+  });
+
+  it("puts events chosen for the homepage before any other", () => {
+    const events = [
+      makeEvent(1, "2026-09-17T16:00:00Z", { images: ["/a.jpg"] }),
+      makeEvent(2, "2026-09-18T16:00:00Z", { images: ["/b.jpg"] }),
+      makeEvent(3, "2026-09-19T16:00:00Z", { promoted: true }),
+    ];
+    expect(ids(heroEvents(events, 2))).toEqual([1, 3]);
+  });
+});
+
+describe("featuredFirst", () => {
+  it("starts with the chosen ones and keeps date order in both halves", () => {
+    const at = "2026-09-17T16:00:00Z";
+    const events = [1, 2, 3, 4].map((id) => makeEvent(id, at, { promoted: id === 2 || id === 4 }));
+    expect(ids(featuredFirst(events))).toEqual([2, 4, 1, 3]);
   });
 });

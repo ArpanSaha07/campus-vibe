@@ -625,6 +625,12 @@ list must not make the app believe the user manages nothing.
 
 ## Change log
 
+- 2027-01-02 — **a platform admin chooses the homepage's events.** `PUT` and `DELETE
+  /api/v1/events/{id}/homepage`, `hasRole('ADMIN')`, set `events.promoted`. Every date of
+  a repeating event is set together and holds one of the five places; one that is over
+  holds none. `EventRepository.setPromoted` is the only writer: the column is not
+  updatable through the entity, so a club saving its event cannot undo the choice.
+  Spec: [`2027-01-02-choose-homepage-events.md`](../specs/2027-01-02-choose-homepage-events.md). Implementing agent.
 - 2027-01-02 — **the drafts of every club you run are in one list.** `GET /api/v1/users/me/event-drafts`
   feeds the Drafts tab on `/manage`. It goes by the caller's active assignments, so a platform
   admin gets the drafts of their own clubs, not of all.

@@ -9,6 +9,7 @@ import type { EventInstance } from "@/app/types";
 
 export type FilterKey =
   | "all"
+  | "featured"
   | "week"
   | "tonight"
   | "tomorrow"
@@ -61,6 +62,8 @@ const FILTERS: Record<
   { title: string; empty: string; test: (e: EventInstance, now: Date, interests: string[]) => boolean }
 > = {
   all: { title: "What's on", empty: "Nothing coming up yet.", test: () => true },
+  // Everything, in the order of `featuredFirst`.
+  featured: { title: "What's your vibe?", empty: "No events yet", test: () => true },
   week: {
     title: "Up this week",
     empty: "Nothing this week yet.",
@@ -120,13 +123,18 @@ const hasPhoto = (event: EventInstance) =>
   // toEventInstance puts the placeholder in when a club added no picture.
   Number(event.images.length > 0 && event.images[0] !== FALLBACK_EVENT_IMAGE);
 
+/** The ones a platform admin chose, then the rest. Both keep the order they came in. */
+export function featuredFirst(events: EventInstance[]): EventInstance[] {
+  return [...events].sort((a, b) => Number(b.promoted) - Number(a.promoted));
+}
+
 /**
- * The hero's events, soonest first. Ones with a photo come before ones without,
- * because the hero is mostly photo.
+ * The hero's events, soonest first. Ones chosen for the homepage go before the
+ * others, then ones with a photo, because the hero is mostly photo.
  */
 export function heroEvents(events: EventInstance[], count = 3): EventInstance[] {
   return [...events]
-    .sort((a, b) => hasPhoto(b) - hasPhoto(a))
+    .sort((a, b) => Number(b.promoted) - Number(a.promoted) || hasPhoto(b) - hasPhoto(a))
     .slice(0, count)
     .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime());
 }

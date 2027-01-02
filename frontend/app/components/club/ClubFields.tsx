@@ -1,4 +1,5 @@
-import { Check, Facebook, Globe, Instagram, Link, Linkedin, Mail, type LucideIcon } from 'lucide-react';
+import { Facebook, Globe, Instagram, Link, Linkedin, Mail, type LucideIcon } from 'lucide-react';
+import CheckboxField from '@/app/components/ui/CheckboxField';
 import FormField, { IconInput, selectClasses } from '@/app/components/ui/FormField';
 import { useClubCategories } from '@/app/hooks/useClubCategories';
 import type { ClubSocialLinks } from '@/app/types';
@@ -22,35 +23,19 @@ export function FeaturedField({
 }) {
   return (
     <div className="border-t border-night-600 pt-5">
-      <label
-        htmlFor="featured"
-        className={`flex min-h-6 items-center gap-3.5 font-semibold ${
-          full && !checked ? 'cursor-not-allowed text-haze-200' : 'cursor-pointer'
-        }`}
-      >
-        <span className="relative h-6 w-6 flex-none">
-          <input
-            type="checkbox"
-            id="featured"
-            checked={checked}
-            onChange={(event) => onChange(event.target.checked)}
-            disabled={disabled || (full && !checked)}
-            aria-describedby="featured-hint"
-            className="peer block h-6 w-6 cursor-pointer appearance-none rounded-md border-2 border-neon-lavender bg-night-700 checked:border-neon-yellow checked:bg-neon-yellow disabled:cursor-not-allowed disabled:opacity-50"
-          />
-          <Check
-            aria-hidden="true"
-            strokeWidth={3}
-            className="pointer-events-none absolute inset-1 h-4 w-4 text-night-900 opacity-0 peer-checked:opacity-100"
-          />
-        </span>
-        Promoted
-      </label>
-      <p id="featured-hint" className="mt-1 pl-[38px] text-haze-200">
-        {full
-          ? 'Maximum reached. Contact the platform admin if you want to show your club on the homepage.'
-          : 'Show this club under Featured clubs on the homepage.'}
-      </p>
+      <CheckboxField
+        id="featured"
+        label="Promoted"
+        checked={checked}
+        onChange={onChange}
+        disabled={disabled}
+        full={full}
+        hint={
+          full
+            ? 'Maximum reached. Contact the platform admin if you want to show your club on the homepage.'
+            : 'Show this club under Featured clubs on the homepage.'
+        }
+      />
     </div>
   );
 }

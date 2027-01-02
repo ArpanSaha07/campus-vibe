@@ -1,6 +1,7 @@
 import { apiFetch, ApiError } from "@/app/lib/api";
 import { toEventCounts, toEventInstance, toMyEvent } from "@/app/lib/adapters";
 import { PUBLIC_READ_CACHE } from "@/app/lib/cache";
+import { nextOfEach } from "@/app/lib/event-repeat";
 import type {
   ApiEvent,
   ApiEventCounts,
@@ -26,6 +27,23 @@ export async function listEvents(): Promise<EventInstance[]> {
 export async function listUpcomingEvents(): Promise<EventInstance[]> {
 	const events = await apiFetch<ApiEvent[]>(`/api/v1/events?upcoming=true`, PUBLIC_READ_CACHE.events);
 	return events.map(toEventInstance);
+}
+
+/**
+ * The events a platform admin chose for the homepage, soonest first, a repeating
+ * one once. Uncached, so a place just freed is seen.
+ */
+export async function listHomepageEvents(): Promise<EventInstance[]> {
+	const events = await apiFetch<ApiEvent[]>("/api/v1/events?upcoming=true");
+	return nextOfEach(events.map(toEventInstance).filter((event) => event.promoted));
+}
+
+/** Platform admins only. Every date of a repeating event goes together. */
+export async function setOnHomepage(eventId: string, show: boolean): Promise<void> {
+	await apiFetch<ApiEvent>(`/api/v1/events/${eventId}/homepage`, {
+		method: show ? "PUT" : "DELETE",
+		auth: true,
+	});
 }
 
 /**

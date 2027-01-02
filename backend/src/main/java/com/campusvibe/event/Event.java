@@ -90,7 +90,9 @@ public class Event {
     @Setter(AccessLevel.NONE)
     private List<EventNote> goodToKnow = new ArrayList<>();
 
-    @Column(nullable = false)
+    /** Chosen for the homepage by a platform admin, on every date of its series.
+     *  Changed only by {@link EventRepository#setPromoted}. */
+    @Column(nullable = false, updatable = false)
     private Boolean promoted = false;
 
     private Integer capacity;
@@ -220,6 +222,7 @@ public class Event {
         copy.setRegistration(registration());
         copy.seriesId = seriesId;
         copy.repeats = repeats;
+        copy.promoted = promoted;
         copy.images.addAll(images);
         copy.goodToKnow.addAll(goodToKnow);
         copy.topicSlugs.addAll(topicSlugs);

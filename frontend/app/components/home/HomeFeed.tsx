@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import EventMosaic from "@/app/components/home/EventMosaic";
+import EventMosaic, { MOSAIC_SIZE } from "@/app/components/home/EventMosaic";
+import MoreAsYouScroll from "@/app/components/home/MoreAsYouScroll";
 import { useHomeFilter } from "@/app/components/home/HomeFilter";
 import FilterChip, { ChipRow } from "@/app/components/ui/FilterChip";
 import Button from "@/app/components/ui/Button";
@@ -15,6 +16,7 @@ import type { EventInstance } from "@/app/types";
 
 /** The phone's row is shorter: its four floor tiles cover the rest. */
 const CHIPS: { key: FilterKey; label: string; show?: "phone" | "desktop" }[] = [
+  { key: "featured", label: "Featured" },
   { key: "week", label: "This week" },
   { key: "tonight", label: "Tonight" },
   { key: "tomorrow", label: "Tomorrow", show: "desktop" },
@@ -64,13 +66,10 @@ export default function HomeFeed({
   const { filter, setFilter } = useHomeFilter();
   const interests = useInterests();
 
-  const matching = useMemo(
+  const shown = useMemo(
     () => filterEvents(events, filter, new Date(now), interests),
     [events, filter, now, interests],
   );
-  // A quiet week, such as over a break, shows what is next rather than nothing.
-  const quietWeek = filter === "week" && matching.length === 0 && events.length > 0;
-  const shown = quietWeek ? events : matching;
 
   return (
     <section
@@ -78,7 +77,7 @@ export default function HomeFeed({
       className="flex flex-col gap-4 px-4 pt-7 lg:gap-7 lg:px-0 lg:pt-20"
     >
       <SectionTitle id="feed-title" moreHref="/events" moreLabel="See all events">
-        {quietWeek ? "What's your vibe?" : filterTitle(filter)}
+        {filterTitle(filter)}
       </SectionTitle>
       <ChipRow label="Filter events">
         {CHIPS.map(({ key, label, show }) => (
@@ -105,17 +104,20 @@ export default function HomeFeed({
           action={<Button onClick={() => router.refresh()}>Try again</Button>}
         />
       ) : shown.length > 0 ? (
-        <EventMosaic events={shown} />
+        <>
+          <EventMosaic events={shown} />
+          {filter === "featured" && <MoreAsYouScroll events={shown.slice(MOSAIC_SIZE)} />}
+        </>
       ) : (
         <EmptyState
           headingLevel="h3"
           title={events.length === 0 ? "No events yet" : filterEmpty(filter)}
           body="New events are added every day. Clubs are a good place to look meanwhile."
           action={
-            filter === "week" ? (
+            filter === "featured" ? (
               <Button href="/clubs">Find clubs to follow</Button>
             ) : (
-              <Button onClick={() => setFilter("week")}>Show this week</Button>
+              <Button onClick={() => setFilter("featured")}>Show featured</Button>
             )
           }
         />

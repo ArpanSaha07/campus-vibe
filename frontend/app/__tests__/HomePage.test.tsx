@@ -37,6 +37,17 @@ const thursday = makeEvent(1, "2026-09-17T16:00:00Z", { title: "Bake Sale", topi
 const saturday = makeEvent(2, "2026-09-19T16:00:00Z", { title: "Big Hike", topics: ["hiking"], price: "$5" });
 const nextMonth = makeEvent(3, "2026-10-19T16:00:00Z", { title: "Gala", price: "$50" });
 
+let reachEnd: () => void;
+beforeAll(() => {
+  window.IntersectionObserver = class {
+    constructor(callback: IntersectionObserverCallback) {
+      reachEnd = () => callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+    }
+    observe() {}
+    disconnect() {}
+  } as unknown as typeof IntersectionObserver;
+});
+
 const renderFeed = (feed: ReactElement) =>
   render(
     <HomeFilterProvider>
@@ -57,8 +68,16 @@ beforeEach(() => {
 });
 
 describe("HomeFeed", () => {
-  it("opens on this week and narrows on a tap", async () => {
+  it("opens on the featured events, in the order they come", () => {
+    renderFeed(<HomeFeed events={[nextMonth, thursday]} now={NOW} />);
+    expect(screen.getByRole("heading", { name: "What's your vibe?" })).toBeInTheDocument();
+    expect(chip("Featured")).toHaveAttribute("aria-pressed", "true");
+    expect(titles()).toEqual(["Gala", "Bake Sale"]);
+  });
+
+  it("keeps This week to this week, and narrows on a tap", async () => {
     renderFeed(<HomeFeed events={[thursday, saturday, nextMonth]} now={NOW} />);
+    await userEvent.click(chip("This week"));
     expect(screen.getByRole("heading", { name: "Up this week" })).toBeInTheDocument();
     expect(titles()).toEqual(["Bake Sale", "Big Hike"]);
 
@@ -73,17 +92,24 @@ describe("HomeFeed", () => {
     expect(titles()).toEqual(["Bake Sale"]);
   });
 
-  it("shows what is next in a week with nothing on", () => {
-    renderFeed(<HomeFeed events={[nextMonth]} now={NOW} />);
-    expect(screen.getByRole("heading", { name: "What's your vibe?" })).toBeInTheDocument();
-    expect(titles()).toEqual(["Gala"]);
+  it("adds the rest as a phone scrolls, under Featured only", async () => {
+    const events = Array.from({ length: 13 }, (_, i) => makeEvent(i + 10, "2026-09-17T16:00:00Z"));
+    renderFeed(<HomeFeed events={events} now={NOW} />);
+    expect(titles()).toHaveLength(5);
+    act(() => reachEnd());
+    expect(titles()).toHaveLength(10);
+    act(() => reachEnd());
+    expect(titles()).toEqual(events.map((event) => event.title));
+
+    await userEvent.click(chip("This week"));
+    expect(titles()).toHaveLength(5);
   });
 
   it("offers the way back when a filter finds nothing", async () => {
     renderFeed(<HomeFeed events={[thursday]} now={NOW} />);
     await userEvent.click(chip("Tonight"));
     expect(screen.getByText("Nothing left tonight.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Show this week" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show featured" }));
     expect(titles()).toEqual(["Bake Sale"]);
   });
 
