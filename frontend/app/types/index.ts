@@ -73,6 +73,9 @@ export type MyEvent = {
   timeChangedAt?: Date | null;
   /** The same for the place. */
   placeChangedAt?: Date | null;
+  /** Asked for an email when registration opens. */
+  reminder?: boolean;
+  registrationOpensChangedAt?: Date | null;
 };
 
 /** How one event of a club is doing. Only the club's team can read it. */
@@ -86,6 +89,8 @@ export interface ApiEventCounts {
   saved: number;
   /** How many of `going` joined in the last seven days. */
   newGoing: number;
+  /** How many asked to be told when registration opens. Absent before V66. */
+  reminders: number;
 }
 
 export type EventCounts = Omit<ApiEventCounts, "eventId" | "dateTime" | "endTime"> & {
@@ -386,6 +391,8 @@ export interface NotificationPreferences {
   /** About the events of a club you help run. */
   clubTeamUpdates: boolean;
   teamUpdateFrequency: TeamUpdateFrequency;
+  /** When registration opens, for an event you asked about. */
+  registrationReminders: boolean;
 }
 
 /** The emails a day and two hours before an event always come; this adds to them. */
@@ -571,6 +578,8 @@ export interface ApiMyEvent {
   saved: boolean;
   timeChangedAt: string | null;
   placeChangedAt: string | null;
+  reminder: boolean;
+  registrationOpensChangedAt: string | null;
 }
 
 export interface ApiClub {

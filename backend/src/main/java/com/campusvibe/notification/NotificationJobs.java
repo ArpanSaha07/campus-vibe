@@ -21,12 +21,17 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -47,6 +52,13 @@ public class NotificationJobs {
     private static final Duration REMIND_BEFORE = Duration.ofHours(24);
     /** Closer than this and a reminder is no use to anyone. */
     private static final Duration TOO_LATE_TO_REMIND = Duration.ofHours(3);
+
+    private static final Duration OPENS_SOON = Duration.ofHours(1);
+    /** How late somebody may still hear that registration is open. */
+    private static final Duration OPENED_GRACE = Duration.ofHours(3);
+    private static final Duration CLOSES_SOON = Duration.ofHours(24);
+    /** Open for less than this, one email is enough. */
+    private static final Duration WORTH_A_LAST_CALL = Duration.ofHours(36);
 
     private static final LocalTime SEND_AT = LocalTime.of(17, 0);
     /** How late the day's new events may still go out: 22:00. */
@@ -107,10 +119,19 @@ public class NotificationJobs {
         this.properties = properties;
     }
 
+    private DateTimeFormatter format(String pattern) {
+        return DateTimeFormatter.ofPattern(pattern, Locale.US).withZone(properties.zone());
+    }
+
     private record Person(long id, String email) {}
 
     /** Sends everything due at {@code now}. One kind failing does not stop the next. */
     public void run(Instant now) {
+        // First, because a place can be gone minutes after registration opens.
+        attempt("registration opening", () -> sendRegistrationOpens(now));
+        attempt("registration changes", () -> sendRegistrationMoves(now));
+        attempt("registration closing", () -> sendRegistrationCloses(now));
+        attempt("club team, ticket links", () -> sendMissingTicketLinks(now));
         attempt("event changes", () -> sendChanges(now));
         attempt("club team, before events", () -> sendTeamBeforeEvents(now));
         attempt("event reminders", () -> sendReminders(now));
@@ -125,6 +146,158 @@ public class NotificationJobs {
         } catch (RuntimeException e) {
             log.error("Sending {} stopped early; the next run carries on", name, e);
         }
+    }
+
+    // ---------------------------------------------------------- registration
+
+    /**
+     * About an hour before registration opens. Or just after: when the club opened
+     * it early, when a run was missed, or when the club took the opening away,
+     * which opens it at once.
+     */
+    private void sendRegistrationOpens(Instant now) {
+        Batch batch = new Batch(EmailKind.REGISTRATION);
+        once(registrations("""
+                ((e.registration_opens_at > ? AND e.registration_opens_at <= ?)
+                 OR (COALESCE(e.registration_opens_at, '-infinity') <= ?
+                     AND GREATEST(e.registration_opens_at, e.registration_opens_changed_at) > ?))
+                AND COALESCE(e.registration_opens_changed_at, '-infinity') <= ?
+                """, now, utc(now), utc(now.plus(OPENS_SOON)), utc(now), utc(now.minus(OPENED_GRACE)),
+                utc(now.minus(CHANGE_SETTLES))),
+                r -> r.openedAt(now))
+                .forEach(r -> {
+                    boolean ahead = r.opensAt() != null && r.opensAt().isAfter(now);
+                    String news = ahead
+                            ? (r.tickets() ? "Tickets go on sale at " : "Registration opens at ")
+                                    + format("h:mm a").format(r.opensAt())
+                            : r.tickets() ? "Tickets are on sale" : "Registration is open";
+                    String closes = r.closesAt() == null ? null
+                            : (r.tickets() ? "The sale ends " : "It closes ") + onDay(r.closesAt()) + ".";
+                    send(batch, r, "opens", r.openedAt(now), news, closes);
+                });
+        batch.report();
+    }
+
+    /** The club changed an opening people are waiting for. */
+    private void sendRegistrationMoves(Instant now) {
+        Batch batch = new Batch(EmailKind.REGISTRATION);
+        once(registrations("""
+                e.registration_opens_at > ?
+                AND e.registration_opens_changed_at > ? AND e.registration_opens_changed_at <= ?
+                AND m.created_at <= e.registration_opens_changed_at
+                """, now, utc(now.plus(OPENS_SOON)), utc(now.minus(CHANGE_GRACE)), utc(now.minus(CHANGE_SETTLES))),
+                Registration::opensAt)
+                .forEach(r -> send(batch, r, "moved", r.changedAt(),
+                        (r.tickets() ? "Tickets now go on sale " : "Registration now opens ") + onDay(r.opensAt()),
+                        "We will email you again when it is time. If you put the opening in your calendar, "
+                                + "change it there too."));
+        batch.report();
+    }
+
+    /** One last call the day before it closes, to people who have not said they are going. */
+    private void sendRegistrationCloses(Instant now) {
+        Batch batch = new Batch(EmailKind.REGISTRATION);
+        once(registrations("""
+                COALESCE(e.registration_opens_at, '-infinity') <= ?
+                AND e.registration_closes_at > ? AND e.registration_closes_at <= ?
+                """, now, utc(now), utc(now.plus(OPENS_SOON)), utc(now.plus(CLOSES_SOON))),
+                Registration::closesAt).stream()
+                .filter(r -> !r.full() && (r.opensAt() == null
+                        || Duration.between(r.opensAt(), r.closesAt()).compareTo(WORTH_A_LAST_CALL) >= 0))
+                .forEach(r -> send(batch, r, "closes", r.closesAt(),
+                        (r.tickets() ? "Ticket sale ends " : "Registration closes ") + onDay(r.closesAt()),
+                        r.signUp() == SignUp.HERE ? null
+                                : (r.tickets() ? "Already have a ticket?" : "Already registered?")
+                                        + " Say so on the event page."));
+        batch.report();
+    }
+
+    private void send(Batch batch, Registration r, String news, Instant at, String title, String intro) {
+        batch.send(r.person(), news + ":" + r.event().id() + "@" + at.getEpochSecond(),
+                "You are getting this because you asked to be reminded of it.",
+                new Content(title + ": " + r.event().title(), title, r.event().title(), intro,
+                        List.of(r.event()), new Button("See the event", "/events/" + r.event().slug())));
+    }
+
+    private String onDay(Instant at) {
+        return format("EEE, MMM d 'at' h:mm a").format(at);
+    }
+
+    /** Everyone waiting for an event that is not over or closed, and who is not going yet. */
+    private List<Registration> registrations(String due, Instant now, Object... dueArgs) {
+        List<Object> args = new ArrayList<>(List.of(utc(now), utc(now)));
+        args.addAll(List.of(dueArgs));
+        return jdbc.query("SELECT u.id AS user_id, u.email, " + EVENT_COLUMNS + """
+                , e.series_id, e.ticket_url, e.price, e.registration_opens_at, e.registration_closes_at,
+                  e.registration_opens_changed_at,
+                  (COALESCE(e.ticket_url, '') = '' AND e.capacity > 0
+                   AND (SELECT COUNT(*) FROM user_event_rsvps r WHERE r.event_id = e.id) >= e.capacity) AS is_full
+                FROM user_registration_reminders m
+                JOIN users u ON u.id = m.user_id
+                JOIN events e ON e.id = m.event_id
+                JOIN clubs c ON c.id = e.organizer_id
+                WHERE e.end_time > ?
+                  AND COALESCE(e.registration_closes_at, 'infinity') > ?
+                  AND NOT EXISTS (SELECT 1 FROM user_event_rsvps r WHERE r.event_id = e.id AND r.user_id = u.id)
+                  AND (""" + due + ") ORDER BY e.date_time, u.id",
+                (rs, row) -> new Registration(person(rs), eventLine(rs), rs.getString("series_id"),
+                        SignUp.of(rs.getString("ticket_url"), rs.getString("price")),
+                        instant(rs, "registration_opens_at"), instant(rs, "registration_closes_at"),
+                        instant(rs, "registration_opens_changed_at"), rs.getBoolean("is_full")),
+                args.toArray());
+    }
+
+    /** Dates of one repeating event that open together are one email, about the first of them. */
+    private static List<Registration> once(List<Registration> due, Function<Registration, Instant> at) {
+        Map<List<Object>, Registration> first = new LinkedHashMap<>();
+        for (Registration r : due) {
+            Object event = r.seriesId() == null ? r.event().id() : r.seriesId();
+            first.putIfAbsent(List.of(r.person().id(), event, at.apply(r)), r);
+        }
+        return List.copyOf(first.values());
+    }
+
+    private record Registration(Person person, EventLine event, String seriesId, SignUp signUp,
+                                Instant opensAt, Instant closesAt, Instant changedAt, boolean full) {
+        boolean tickets() {
+            return signUp == SignUp.TICKET;
+        }
+
+        /** When it opens, or the moment the club opened it by changing the date. */
+        Instant openedAt(Instant now) {
+            return opensAt == null || (!opensAt.isAfter(now) && isAfter(changedAt, opensAt)) ? changedAt : opensAt;
+        }
+    }
+
+    /** A day before tickets go on sale, when the event still has no link to buy one. */
+    private void sendMissingTicketLinks(Instant now) {
+        Batch batch = new Batch(EmailKind.CLUB_TEAM);
+        Set<List<Object>> told = new HashSet<>();
+        jdbc.query("SELECT u.id AS user_id, u.email, e.series_id, e.registration_opens_at, "
+                        + EVENT_COLUMNS + ", " + TEAM_COLUMNS + TEAM_OF_EVENT + """
+                        WHERE COALESCE(e.ticket_url, '') = ''
+                          AND e.registration_opens_at > ? AND e.registration_opens_at <= ?
+                        ORDER BY e.date_time, u.id
+                        """,
+                (rs, row) -> {
+                    // Free, so people save a spot here and no link is needed.
+                    if (SignUp.of("a link", rs.getString("price")) != SignUp.TICKET) return null;
+                    EventLine event = eventLine(rs);
+                    Instant opens = instant(rs, "registration_opens_at");
+                    Person person = person(rs);
+                    String series = rs.getString("series_id");
+                    if (!told.add(List.of(person.id(), series == null ? event.id() : series, opens))) return null;
+                    return new Due(person, "link:" + event.id() + "@" + opens.getEpochSecond(),
+                            new Content("Add the ticket link: " + event.title(),
+                                    "Tickets go on sale " + onDay(opens), event.title(),
+                                    "The event has no ticket link yet, so people cannot buy one when the sale starts.",
+                                    List.of(event),
+                                    new Button("Add the link", "/manage/" + rs.getString("club_id")
+                                            + "/events/" + event.id() + "/edit")));
+                },
+                utc(now), utc(now.plus(REMIND_BEFORE))).stream().filter(Objects::nonNull)
+                .forEach(due -> batch.send(due.person(), due.key(), TEAM_REASON, due.content()));
+        batch.report();
     }
 
     // ------------------------------------------------------------- reminders

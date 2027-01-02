@@ -18,6 +18,7 @@ jest.mock("@/app/components/event-page/EventManageLink", () => ({ __esModule: tr
 jest.mock("@/app/components/event-page/OrganizerCard", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/app/components/event-page/MoreThatWeek", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/app/components/event/SpotButton", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/app/components/event-page/SpotNote", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/app/lib/event", () => ({
   ...jest.requireActual("@/app/lib/event"),
   getEvent: jest.fn(),

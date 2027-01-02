@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CalendarClock, CalendarPlus, ClipboardCheck, Clock, Megaphone, UsersRound } from "lucide-react";
+import { CalendarClock, CalendarPlus, ClipboardCheck, Clock, Megaphone, Ticket, UsersRound } from "lucide-react";
 import InitialsTile from "@/app/components/ui/InitialsTile";
 import { timeAgo, type AppNotification, type NotificationKind } from "@/app/lib/notifications";
 
 const BADGES: Record<NotificationKind, { Icon: typeof Clock; colour: string }> = {
   reminder: { Icon: Clock, colour: "bg-neon-yellow" },
   "event-moved": { Icon: CalendarClock, colour: "bg-neon-pink" },
+  registration: { Icon: Ticket, colour: "bg-neon-cyan" },
   "team-reminder": { Icon: UsersRound, colour: "bg-neon-lavender" },
   "new-event": { Icon: CalendarPlus, colour: "bg-neon-cyan" },
   invitation: { Icon: Megaphone, colour: "bg-white" },

@@ -54,6 +54,8 @@ public class MyEventService {
 		Set<Long> saved = user.getSavedEventIds();
 		Set<Long> going = user.getGoingEventIds();
 
+		Set<Long> reminders = user.getRegistrationReminderIds();
+
 		Set<Long> linkedIds = new HashSet<>(saved);
 		linkedIds.addAll(going);
 		if (linkedIds.isEmpty()) {
@@ -70,7 +72,9 @@ public class MyEventService {
 						going.contains(event.getId()),
 						saved.contains(event.getId()),
 						ifHadBefore(event.getTimeChangedAt(), since.get(event.getId())),
-						ifHadBefore(event.getPlaceChangedAt(), since.get(event.getId()))))
+						ifHadBefore(event.getPlaceChangedAt(), since.get(event.getId())),
+						reminders.contains(event.getId()),
+						ifHadBefore(event.getRegistrationOpensChangedAt(), since.get(event.getId()))))
 				.sorted(Comparator.comparing((MyEventDTO dto) -> dto.event().dateTime(),
 						Comparator.nullsLast(Comparator.<Instant>naturalOrder())))
 				.toList();
@@ -90,9 +94,29 @@ public class MyEventService {
 		requireUser(email).addSavedEvent(eventId);
 	}
 
+	/** Lets go of the event, so the registration reminder goes too. */
 	@Transactional
 	public void unsaveEvent(String email, Long eventId) {
-		requireUser(email).removeSavedEvent(eventId);
+		User user = requireUser(email);
+		user.removeSavedEvent(eventId);
+		user.removeRegistrationReminder(eventId);
+	}
+
+	/** Asks to be told when registration opens. It saves the event too, so My events has it. */
+	@Transactional
+	public void remindOfRegistration(String email, Long eventId) {
+		Event event = eventRepository.findById(eventId).orElseThrow(() -> noEvent(eventId));
+		User user = requireUser(email);
+		if (!event.registration().opensAfter(Instant.now())) {
+			throw new RequestValidationException("Registration has already opened.");
+		}
+		user.addSavedEvent(eventId);
+		user.addRegistrationReminder(eventId);
+	}
+
+	@Transactional
+	public void cancelRegistrationReminder(String email, Long eventId) {
+		requireUser(email).removeRegistrationReminder(eventId);
 	}
 
 	/**

@@ -18,5 +18,9 @@ public record MyEventDTO(
 		// When the club last moved the start or the place, if this person had the
 		// event before that. Null when there is nothing to tell them.
 		Instant timeChangedAt,
-		Instant placeChangedAt
+		Instant placeChangedAt,
+		// Asked to be told when registration opens. Always a saved event too.
+		boolean reminder,
+		// The same rule as the two above, for when registration opens.
+		Instant registrationOpensChangedAt
 ) {}

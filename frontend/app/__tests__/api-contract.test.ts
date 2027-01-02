@@ -163,6 +163,7 @@ const eventCountsFields: Record<keyof ApiEventCounts, true> = {
   going: true,
   saved: true,
   newGoing: true,
+  reminders: true,
 };
 
 const eventParticipantsFields: Record<keyof EventParticipants, true> = {
@@ -204,6 +205,8 @@ const myEventFields: Record<keyof ApiMyEvent, true> = {
   saved: true,
   timeChangedAt: true,
   placeChangedAt: true,
+  reminder: true,
+  registrationOpensChangedAt: true,
 };
 
 const loginCodeFields: Record<keyof LoginCodeResponse, true> = {
@@ -393,6 +396,7 @@ const notificationPreferencesFields: Record<keyof NotificationPreferences, true>
   productNews: true,
   eventChanges: true,
   clubTeamUpdates: true,
+  registrationReminders: true,
   teamUpdateFrequency: true,
 };
 

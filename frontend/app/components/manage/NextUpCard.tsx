@@ -4,6 +4,7 @@ import { InviteIconButton } from "@/app/components/event/InviteButton";
 import Button, { buttonClasses } from "@/app/components/ui/Button";
 import { FALLBACK_EVENT_IMAGE } from "@/app/lib/adapters";
 import { eventWhen, spotsLeft, titleSize, signUpOf, turnout } from "@/app/lib/event-text";
+import { waitingFor } from "@/app/lib/registration";
 import type { EventCounts, EventInstance } from "@/app/types";
 
 /** The club's next event as its team sees it: who is coming, Edit and Share. */
@@ -46,7 +47,10 @@ export default function NextUpCard({
             {event.title}
           </h2>
           <p className="mt-2 text-haze-100 lg:text-[17px]">
-            {turnout({ going, saved: counts?.saved }, { signUp: signUpOf(event) })}
+            {turnout(
+              { going, saved: counts?.saved, waiting: waitingFor(event, counts) },
+              { signUp: signUpOf(event) },
+            )}
             {left !== null && `, ${left} ${left === 1 ? "spot" : "spots"} left`}
           </p>
         </div>

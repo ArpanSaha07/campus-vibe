@@ -1,3 +1,6 @@
+import { eventPath } from "@/app/lib/event-path";
+import { SITE_URL } from "@/app/lib/link-preview";
+import { registrationWords } from "@/app/lib/registration";
 import type { EventInstance } from "@/app/types";
 
 // Builds a Google Calendar "template" link — the prefilled new-event form that
@@ -47,16 +50,30 @@ export function buildGoogleCalendarUrl(
   // `ctz` stays absent unless a caller asks for it: the stamps above are UTC,
   // and naming a second timezone alongside them is what makes these links land
   // an hour off.
-  const query = [
-    "action=TEMPLATE",
-    `text=${encodeURIComponent(text)}`,
-    `dates=${toUtcStamp(start)}/${toUtcStamp(end)}`,
-    event.details ? `details=${encodeURIComponent(event.details)}` : null,
-    location ? `location=${encodeURIComponent(location)}` : null,
-    timeZone ? `ctz=${encodeURIComponent(timeZone)}` : null,
-  ]
-    .filter(Boolean)
-    .join("&");
+  return templateUrl([
+    ["text", text],
+    ["dates", `${toUtcStamp(start)}/${toUtcStamp(end)}`],
+    ["details", event.details],
+    ["location", location],
+    ["ctz", timeZone],
+  ]);
+}
 
-  return `${GOOGLE_CALENDAR_TEMPLATE}?${query}`;
+const OPENING_MS = 15 * 60_000;
+
+/** A quarter of an hour for when registration opens, with the link to the event in it. */
+export function buildOpeningCalendarUrl(event: EventInstance): string {
+  const opens = event.registrationOpensAt!;
+  return templateUrl([
+    ["text", `${registrationWords(event).opens}: ${event.title}`],
+    ["dates", `${toUtcStamp(opens)}/${toUtcStamp(new Date(opens.getTime() + OPENING_MS))}`],
+    ["details", `${SITE_URL}${eventPath(event)}`],
+  ]);
+}
+
+function templateUrl(fields: [name: string, value: string | undefined][]): string {
+  const query = fields
+    .filter(([, value]) => value)
+    .map(([name, value]) => `${name}=${name === "dates" ? value : encodeURIComponent(value!)}`);
+  return [`${GOOGLE_CALENDAR_TEMPLATE}?action=TEMPLATE`, ...query].join("&");
 }

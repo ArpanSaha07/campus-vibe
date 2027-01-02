@@ -301,10 +301,10 @@ public class EventService {
                     : was.toLocalDate().plusDays(days)
                             .atTime(ownStart ? was.toLocalTime() : newStart.toLocalTime()).atZone(ZONE).toInstant();
             if (date == event) {
-                date.setRegistration(request.registration());
+                date.changeRegistration(request.registration(), now);
             } else if (request.registrationPerDate() != null) {
-                date.setRegistration(windowFor(
-                        request.registration(), request.dateTime(), start, request.registrationPerDate()));
+                date.changeRegistration(windowFor(
+                        request.registration(), request.dateTime(), start, request.registrationPerDate()), now);
                 date.registration().requireOpensBefore(start.plus(lasted));
             }
             Event changed = applyUpdate(date, request, extras, topics, formats, start, start.plus(ownLength ? lasted : length), now);

@@ -38,9 +38,18 @@ const SAID = { ticket: "have a ticket", registration: "registered" };
 export const spotsLeft = (event: Pick<EventInstance, "capacity" | "registered" | "ticketUrl">) =>
   event.capacity > 0 && !event.ticketUrl ? Math.max(0, event.capacity - event.registered) : null;
 
-/** `47 going, 12 saved`. For an event with its own page to sign up on, how many say they did. */
+/** `47 going, 12 saved, 5 want a reminder`. For an event with its own page to sign up on, how many say they did. */
 export function turnout(
-  { going, saved }: { going: number; saved?: number },
+  {
+    going,
+    saved,
+    waiting = 0,
+  }: {
+    going: number;
+    saved?: number;
+    /** How many asked to be told when registration opens. */
+    waiting?: number;
+  },
   { past = false, signUp = "here" }: { past?: boolean; signUp?: SignUp } = {},
 ): string {
   const verb =
@@ -51,6 +60,7 @@ export function turnout(
         : "going";
   const parts = [`${going.toLocaleString("en-US")} ${verb}`];
   if (saved !== undefined) parts.push(`${saved.toLocaleString("en-US")} saved`);
+  if (waiting > 0) parts.push(`${waiting.toLocaleString("en-US")} ${waiting === 1 ? "wants" : "want"} a reminder`);
   return parts.join(", ");
 }
 

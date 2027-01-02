@@ -435,6 +435,12 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### Remind me when registration opens — 2027-01-01
+
+Remind me takes the button's place until registration opens, and sends an email about an
+hour before ([spec](../specs/2027-01-01-registration-reminders.md)). The rules of the
+emails are in [`email-notifications.md`](../architecture/email-notifications.md#registration-reminders).
+
 ### Registration dates — 2027-01-01
 
 An event people register for, or buy tickets to, can say when that opens and closes

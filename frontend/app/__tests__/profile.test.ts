@@ -56,6 +56,7 @@ describe("profile API calls", () => {
       newFollowerEvents: false,
       eventChanges: true,
       clubTeamUpdates: true,
+      registrationReminders: true,
       teamUpdateFrequency: "WEEKLY" as const,
       productNews: false,
     };

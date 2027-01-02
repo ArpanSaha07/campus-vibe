@@ -51,6 +51,37 @@ describe("buildNotifications", () => {
     ]);
   });
 
+  it("tells of registration opening, moving and closing, to people not going yet", () => {
+    const saved = (id: number, title: string, opens: string | null, closes: string | null, more = {}) => ({
+      ...mine(
+        makeEvent(id, "2026-10-01T16:00:00Z", {
+          title,
+          registrationOpensAt: opens,
+          registrationClosesAt: closes,
+        }),
+      ),
+      ...more,
+    });
+    const changed = { registrationOpensChangedAt: new Date("2026-09-16T10:00:00Z") };
+    const list = build({
+      myEvents: [
+        saved(1, "Ski", "2026-09-17T15:00:00Z", null),
+        saved(2, "Chess", "2026-09-16T15:00:00Z", "2026-09-17T15:00:00Z"),
+        saved(3, "Trip", "2026-09-20T16:00:00Z", null, changed),
+        saved(4, "Ball", null, "2026-09-16T22:00:00Z"),
+        saved(5, "Joined", null, "2026-09-16T22:00:00Z", { going: true }),
+        saved(6, "Far", "2026-09-25T16:00:00Z", null),
+        saved(7, "Shut", null, "2026-09-16T12:00:00Z"),
+      ],
+    });
+    expect(list.map(sentence).sort()).toEqual([
+      "Registration for Ball closes today at 6 PM",
+      "Registration for Chess is open",
+      "Registration for Ski opens tomorrow at 11 AM",
+      "Registration for Trip now opens Sun Sep 20, 12 PM",
+    ]);
+  });
+
   it("dates today's reminder today, so it is not filed under Earlier", () => {
     const [reminder] = build({ myEvents: [mine(makeEvent(1, "2026-09-16T17:00:00Z"))] });
     expect(timeAgo(reminder.at, NOW)).not.toBe("Yesterday");
@@ -98,7 +129,7 @@ describe("buildNotifications", () => {
       clubId: "chess",
       counts: {
         eventId: "9", slug: "s", title: "Blitz", dateTime: new Date(dateTime),
-        endTime: new Date("2026-09-19T00:00:00Z"), going: 47, saved: 12, newGoing: 3,
+        endTime: new Date("2026-09-19T00:00:00Z"), going: 47, saved: 12, newGoing: 3, reminders: 0,
       },
     });
     const [dayBefore] = build({ teamEvents: [team("2026-09-17T15:00:00Z")] });

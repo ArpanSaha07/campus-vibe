@@ -75,8 +75,16 @@ public class User implements UserDetails {
 	@Setter(AccessLevel.NONE)
 	private Set<Long> goingEventIds = new HashSet<>();
 
+	/** Events this person asked to be reminded of when registration opens (V66). */
+	@ElementCollection(fetch = FetchType.LAZY)
+	@CollectionTable(name = "user_registration_reminders", joinColumns = @JoinColumn(name = "user_id"))
+	@Column(name = "event_id")
+	@Getter(AccessLevel.NONE)
+	@Setter(AccessLevel.NONE)
+	private Set<Long> registrationReminderIds = new HashSet<>();
+
 	/*
-	 * The three collections above are handed out as unmodifiable views, and every
+	 * The collections above are handed out as unmodifiable views, and every
 	 * change goes through a named mutator. Lombok generates no accessor for them.
 	 *
 	 * Two reasons, and the second is why the first one's obvious fix is wrong:
@@ -116,6 +124,18 @@ public class User implements UserDetails {
 
 	public void removeSavedEvent(Long eventId) {
 		savedEventIds.remove(eventId);
+	}
+
+	public Set<Long> getRegistrationReminderIds() {
+		return Collections.unmodifiableSet(registrationReminderIds);
+	}
+
+	public void addRegistrationReminder(Long eventId) {
+		registrationReminderIds.add(eventId);
+	}
+
+	public void removeRegistrationReminder(Long eventId) {
+		registrationReminderIds.remove(eventId);
 	}
 
 	public Set<Long> getGoingEventIds() {

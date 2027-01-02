@@ -1,13 +1,9 @@
-import { CalendarPlus } from "lucide-react";
 import SpotButton from "@/app/components/event/SpotButton";
 import RegistrationPanel from "@/app/components/event/RegistrationPanel";
-import Button from "@/app/components/ui/Button";
+import CalendarButton from "@/app/components/event-page/CalendarButton";
+import SpotNote from "@/app/components/event-page/SpotNote";
 import { spotsLeft } from "@/app/lib/event-text";
-import { hasEnded } from "@/app/lib/event-time";
-import { buildGoogleCalendarUrl } from "@/app/lib/google-calendar";
 import type { EventInstance } from "@/app/types";
-
-const NAMES_NOTE = "The club sees the names of the people going.";
 
 /** Desktop: the ticket card in the side column. */
 export function EventActionsCard({ event }: { event: EventInstance }) {
@@ -26,17 +22,9 @@ export function EventActionsCard({ event }: { event: EventInstance }) {
           <span className="text-haze-200">of {event.capacity}</span>
         </p>
       )}
-      <SpotButton event={event} className="w-full" />
-      {!hasEnded(event) && <p className="text-center text-sm text-haze-200">{NAMES_NOTE}</p>}
-      <Button
-        tone="outline"
-        size="lg"
-        href={buildGoogleCalendarUrl(event, event.organizerName)}
-        external
-      >
-        <CalendarPlus className="h-5 w-5" aria-hidden="true" />
-        Add to Google Calendar
-      </Button>
+      <SpotButton event={event} sayWhen={false} className="w-full" />
+      <SpotNote event={event} />
+      <CalendarButton event={event} />
     </section>
   );
 }
@@ -49,24 +37,13 @@ export function EventActionsBar({ event }: { event: EventInstance }) {
       aria-label="Your spot"
       className="sticky bottom-0 z-30 flex flex-wrap items-end gap-x-2.5 gap-y-2 bg-night-950 px-4 pt-3.5 pb-[max(18px,env(safe-area-inset-bottom))] lg:hidden"
     >
-      <Button
-        tone="ghost"
-        size="lg"
-        href={buildGoogleCalendarUrl(event, event.organizerName)}
-        external
-        aria-label="Add to Google Calendar"
-        className="w-[58px] flex-none px-0!"
-      >
-        <CalendarPlus className="h-6 w-6" aria-hidden="true" />
-      </Button>
+      <CalendarButton event={event} iconOnly />
       <SpotButton
         event={event}
         note={left === null ? undefined : `${left} of ${event.capacity} spots left`}
         className="flex-1"
       />
-      {!hasEnded(event) && (
-        <p className="basis-full text-center text-sm text-haze-200">{NAMES_NOTE}</p>
-      )}
+      <SpotNote event={event} className="basis-full" />
     </section>
   );
 }
