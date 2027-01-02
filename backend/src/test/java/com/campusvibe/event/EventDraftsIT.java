@@ -65,6 +65,26 @@ class EventDraftsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void theDraftsOfEveryClubAPersonRunsAreInOneList() throws Exception {
+        User admin = createUser("Ada", "ada@campus.com", RoleName.ROLE_ADMIN);
+        makeClubOwner(createClub("rowing", "Rowing"), admin);
+        makeClubAdmin(createClub("film", "Film Society"), admin);
+        for (String club : List.of("rowing", "film", "chess")) {
+            mockMvc.perform(as(admin, post("/api/v1/clubs/" + club + "/event-drafts"))
+                    .content("{\"title\": \"At %s\"}".formatted(club))).andExpect(status().isOk());
+        }
+
+        // Chess is not theirs, though a platform admin could open it.
+        mockMvc.perform(as(admin, get("/api/v1/users/me/event-drafts")))
+                .andExpect(jsonPath("$[*].clubId", contains("film", "rowing")));
+        mockMvc.perform(as(owner, get("/api/v1/users/me/event-drafts")))
+                .andExpect(jsonPath("$[*].clubId", contains("chess")));
+        mockMvc.perform(as(createUser("Sam", "sam@campus.com", RoleName.ROLE_USER), get("/api/v1/users/me/event-drafts")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        mockMvc.perform(get("/api/v1/users/me/event-drafts")).andExpect(status().is4xxClientError());
+    }
+
+    @Test
     void publishingAsksForWhatIsMissingAndKeepsTheDraft() throws Exception {
         int id = draft("{\"title\": \"Blitz\"}");
         mockMvc.perform(as(owner, post("/api/v1/event-drafts/" + id + "/publish")))

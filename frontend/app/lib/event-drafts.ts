@@ -11,6 +11,11 @@ export function listEventDrafts(clubId: string): Promise<EventDraft[]> {
   });
 }
 
+/** Of every club you run, the last changed first. */
+export function listMyEventDrafts(): Promise<EventDraft[]> {
+  return apiFetch<EventDraft[]>("/api/v1/users/me/event-drafts", { auth: true });
+}
+
 /** Events from Instagram that only a platform admin can finish. */
 export function listImportedDrafts(): Promise<EventDraft[]> {
   return apiFetch<EventDraft[]>("/api/v1/admin/event-drafts", { auth: true });

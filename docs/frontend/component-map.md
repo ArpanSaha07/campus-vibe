@@ -128,13 +128,14 @@ Create and edit an event  (protected)/create-event, manage/[clubId]/events/[even
 
 Clubs you manage  (protected)/manage/page.tsx
 ├── manage/InvitationCard          also (protected)/invitations
-└── ManagedClubCard
+├── Clubs                          ManagedClubCard
+└── Drafts                         DraftList, of every club you run
 
 Club dashboard  (protected)/manage/[clubId]/     a phone's Overview is the menu
 ├── club-sections.ts               the sections, for ui/SideNav and ui/LinkList alike
 ├── Overview                       ui/StatLink · NextUpCard · ClubSetup until the first event · OfficialEmail
 ├── Club page                      ClubEditForm: club/ClubFields · InterestChips · ui/EditablePhotos
-├── Events                         ManagedEventRow · DraftRow, both with DeletePrompt
+├── Events                         ManagedEventRow · DraftList of DraftRow, both rows with DeletePrompt
 │   └── one event                  EventPeople: who is going
 ├── Instagram                      ClubInstagramPanel
 ├── Team                           TeamMember · InviteAdmin · HandOver
@@ -263,7 +264,7 @@ Sign up  over any page
 | `my-calendar/` | `EventMonth` · `DaySheet` |
 | `profile/` | `ProfileHeader` · `ProfileSocialLinks` · `VibeTiles` · `ProfileClubs` |
 | `profile/edit/` | `SettingsNav` · `SettingsPanel` · `settings-sections.ts` the five sections · `ProfileSectionState` · `InterestPicker` · `SubjectPicker` · `ToggleRow` · `CloseAccount` · `SaveChangesBar` |
-| `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `DraftRow` · `DeletePrompt` · `EventPeople` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
+| `manage/` | `club-sections.ts` the sections · `ManagedClubCard` · `InvitationCard` · `ClubSetup` · `NextUpCard` · `ManagedEventRow` · `DraftList` · `DraftRow` · `DeletePrompt` · `EventPeople` · `ClubEditForm` · `InterestChips` · `ClubInstagramPanel` · `TeamMember` · `InviteAdmin` · `HandOver` · `OfficialEmail` · `ClubRoleBadge` |
 | `admin/` | `AdminRequests` the queue · `RequestCard` one answer · `ProposalPictures` · `AdminInstagramImport` · `ImportRuns` · `AdminClubs` · `DeleteClub`, also on a club's Overview |
 | `legal/` | `LegalSections` the page and its parts · `LegalContents` the list of sections, and which one is being read |
 

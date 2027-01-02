@@ -2,9 +2,10 @@
 
 import { chipClasses } from "@/app/components/ui/FilterChip";
 
-export type EventTab = "upcoming" | "going" | "saved" | "past" | "drafts";
+export type EventTab = "clubs" | "upcoming" | "going" | "saved" | "past" | "drafts";
 
 const LABELS: Record<EventTab, string> = {
+  clubs: "Clubs",
   upcoming: "Upcoming",
   going: "Going",
   saved: "Saved",
@@ -14,8 +15,9 @@ const LABELS: Record<EventTab, string> = {
 
 // Fixed order, so two pages showing the same pills never disagree about which
 // comes first. Which of them actually appear is decided per call site below —
-// the manage screen takes Upcoming, Past and Drafts, My events the other three.
-const ORDER: EventTab[] = ["upcoming", "going", "saved", "past", "drafts"];
+// a club's dashboard takes Upcoming, Past and Drafts, My events the other three, and
+// the list of clubs you run takes Clubs and Drafts.
+const ORDER: EventTab[] = ["clubs", "upcoming", "going", "saved", "past", "drafts"];
 
 /**
  * The Upcoming / Going / Saved / Past pills that sit above a list of events.
@@ -39,6 +41,7 @@ export default function ClubEventTabButton({
   value,
   onChange,
   label = "Event timeframe",
+  clubsCount,
   upcomingCount,
   goingCount,
   savedCount,
@@ -49,6 +52,7 @@ export default function ClubEventTabButton({
   onChange: (tab: EventTab) => void;
   /** Names the group for a screen reader. Not drawn. */
   label?: string;
+  clubsCount?: number | null;
   upcomingCount?: number | null;
   goingCount?: number | null;
   savedCount?: number | null;
@@ -56,6 +60,7 @@ export default function ClubEventTabButton({
   draftsCount?: number | null;
 }) {
   const counts: Record<EventTab, number | null | undefined> = {
+    clubs: clubsCount,
     upcoming: upcomingCount,
     going: goingCount,
     saved: savedCount,
