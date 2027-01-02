@@ -224,6 +224,7 @@ Sign up  over any page
 | `event/EventRows` | A list of `EventRow`, each with a heart, for a phone | Events, search, my clubs |
 | `event/SaveHeart` | The heart | Event cards, event page |
 | `event/SpotButton` | Save your spot, You're going, full, over; `SignUpLinkButton` when the event has a ticket or registration link | Home banner, event page |
+| `event/RegistrationClosed` | Registration is closed, and Already registered? Set as going under it | `SpotButton`, once registration has closed |
 | `event/RemindButton` | Remind me, Reminder set | `SpotButton`, before registration opens |
 | `event/RegistrationPanel` | When registration opens and closes, and a line from one to the other to the event | Event page, `EventPagePreview` |
 | `event/InviteButton` | The labelled button, and `InviteIconButton` for cards | Event page, event cards |

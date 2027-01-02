@@ -633,8 +633,9 @@ list must not make the app believe the user manages nothing.
   Spec: [`2027-01-01-promote-a-club-from-its-editor.md`](../specs/2027-01-01-promote-a-club-from-its-editor.md). Implementing agent.
 - 2027-01-01 — **registration dates.** An event has `registrationOpensAt` and
   `registrationClosesAt`, each of which may be null (V65). `RegistrationWindow` checks
-  them, and refuses a spot on CampusVibe outside them; an event on the club's own page
-  only shows them. Each date of a repeating event stores its own two, moved by whole days
+  them, and refuses a spot on CampusVibe before registration opens; an event on the
+  club's own page only shows them. Closing refuses nobody: the page then shows Already
+  registered? Set as going, because only the student knows. The planner still declines. Each date of a repeating event stores its own two, moved by whole days
   in Montreal time when `registrationPerDate` is true.
   Spec: [`2027-01-01-registration-dates.md`](../specs/2027-01-01-registration-dates.md). Implementing agent.
 - 2027-01-01 — **custom dates.** `POST /api/v1/events/{id}/dates`, guarded by
