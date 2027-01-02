@@ -12,6 +12,7 @@ import EventManageLink from "@/app/components/event-page/EventManageLink";
 import EventPhotos from "@/app/components/event-page/EventPhotos";
 import EventTags from "@/app/components/event-page/EventTags";
 import GoodToKnow from "@/app/components/event-page/GoodToKnow";
+import HomepageCheckbox from "@/app/components/event-page/HomepageCheckbox";
 import MoreDates from "@/app/components/event-page/MoreDates";
 import MoreThatWeek from "@/app/components/event-page/MoreThatWeek";
 import OrganizerCard from "@/app/components/event-page/OrganizerCard";
@@ -77,6 +78,7 @@ export default async function EventPage({ params }: EventPageProps) {
             <RegistrationPanel event={event} className="rounded-card bg-night-800 p-5 lg:hidden" />
             <div className="flex flex-col items-start gap-5">
               <EventDetails text={event.details} />
+              <HomepageCheckbox event={event} />
               <EventManageLink eventId={event.eventId} clubId={event.organizer} />
             </div>
             <GoodToKnow notes={event.goodToKnow ?? []} />

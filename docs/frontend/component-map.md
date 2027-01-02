@@ -31,7 +31,8 @@ Home  (main)/page.tsx
 │   └── HomeEvents                 loads the events on the server
 │       ├── HomeHero               desktop · home/Slideshow · event/SpotButton
 │       └── HomeFeed               the filters and the list
-│           └── EventMosaic        event/EventPhotoCard
+│           ├── EventMosaic        event/EventPhotoCard
+│           └── MoreAsYouScroll    phone, under Featured · event/EventPhotoCard
 ├── home/PlannerBanner             desktop
 └── home/HomeClubs                 club/ClubTile
 
@@ -42,6 +43,7 @@ Event  (main)/events/[eventId]/page.tsx
 ├── EventPhotos                    every photo but the first, which is the banner
 ├── EventActionsCard               desktop · event/SpotButton
 ├── OrganizerCard                  club/FollowButton
+├── HomepageCheckbox               only for platform admins · ui/CheckboxField
 ├── EventManageLink                only for people who run the club
 ├── MoreThatWeek                   event/EventPhotoCard
 └── EventActionsBar                phone, fixed to the bottom
@@ -177,6 +179,7 @@ Sign up  over any page
 | `Button` | Every button and button-like link. `buttonClasses` gives the look alone |
 | `FilterChip`, `ChipRow` | One filter, and the row that scrolls on a phone and wraps on desktop |
 | `LinkedText` | What a club wrote, with its links clickable in a new tab. Found by `splitLinks` in `lib/links.ts` |
+| `CheckboxField` | A box to tick, with its label and a line under it |
 | `Chip` | A plain fact, not pressable. |
 | `FormField` | Label, hint and error around a field, and the classes for each kind of field |
 | `Toggle` | An on or off switch |
@@ -248,8 +251,8 @@ Sign up  over any page
 
 | Folder | Components |
 |---|---|
-| `home/` | `HomeEvents` server data · `HomeHero` banner · `Slideshow` its slides, dots and swiping · `HomeFilter` the chosen filter · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `PlannerBanner` · `HomeClubs` |
-| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventPhotos` hidden with one photo · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `CalendarButton` the event, or the opening · `SpotNote` the line under the button · `OrganizerCard` · `EventManageLink` · `MoreThatWeek` · `MoreDates` |
+| `home/` | `HomeEvents` server data · `HomeHero` banner · `Slideshow` its slides, dots and swiping · `HomeFilter` the chosen filter · `HomeFeed` filters and list · `IntentTiles` phone tiles · `EventMosaic` the grid · `MoreAsYouScroll` the rest on a phone · `PlannerBanner` · `HomeClubs` |
+| `event-page/` | `EventHero` · `EventFacts` · `EventDetails` · `EventPhotos` hidden with one photo · `EventLocation` hidden until events have an address · `GoodToKnow` hidden until events have notes · `EventTags` · `EventActions` card and bar · `CalendarButton` the event, or the opening · `SpotNote` the line under the button · `OrganizerCard` · `EventManageLink` · `HomepageCheckbox` · `MoreThatWeek` · `MoreDates` |
 | `clubs-page/` | `ClubsHero` · `ClubDirectory` · `ClubSectionList` · `StartClubCard` |
 | `club-page/` | `ClubHero` · `ClubCover` · `ShareClubButton` · `ClubPhotos` · `MoreClubs` |
 | `planner/` | `PlannerProvider` · `PlannerShell` · `ChatDrawer` · `ConversationSidebar` · `ConversationRow` · `MessageMeter` · `PlannerChat` · `PlannerEmptyState` · `PlannerTitle` · `AssistantMessage` · `PickCard` · `TakeAllButton` · `ActionLine` · `PlannerComposer` · `PlannerStrip` the short way in, under search results |

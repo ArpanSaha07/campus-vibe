@@ -435,6 +435,11 @@ digest, and answers to club requests, which closes ADR-004's trigger. Every
 switch in Settings now stops its email. How, and how to turn it on:
 [`email-notifications.md`](../architecture/email-notifications.md).
 
+### Choose the homepage's events — 2027-01-02
+
+Show on homepage, on the event page, for platform admins; the homepage opens on Featured
+([spec](../specs/2027-01-02-choose-homepage-events.md)).
+
 ### Remind me when registration opens — 2027-01-01
 
 Remind me takes the button's place until registration opens, and sends an email about an

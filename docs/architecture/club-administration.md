@@ -625,6 +625,12 @@ list must not make the app believe the user manages nothing.
 
 ## Change log
 
+- 2027-01-02 — **a platform admin chooses the homepage's events.** `PUT` and `DELETE
+  /api/v1/events/{id}/homepage`, `hasRole('ADMIN')`, set `events.promoted`. Every date of
+  a repeating event is set together and holds one of the five places; one that is over
+  holds none. `EventRepository.setPromoted` is the only writer: the column is not
+  updatable through the entity, so a club saving its event cannot undo the choice.
+  Spec: [`2027-01-02-choose-homepage-events.md`](../specs/2027-01-02-choose-homepage-events.md). Implementing agent.
 - 2027-01-01 — **a club is promoted from its editor.** `PUT /clubs/{id}` takes
   `featured`, null meaning untouched, behind `canManageClub` like the rest. Four at
   most, as many as the homepage shows: `ClubService.requireFeaturedPlace` answers 409

@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import HomeFeed from "@/app/components/home/HomeFeed";
 import HomeHero from "@/app/components/home/HomeHero";
 import { listUpcomingEvents } from "@/app/lib/event";
-import { heroEvents } from "@/app/lib/event-filters";
+import { featuredFirst, heroEvents } from "@/app/lib/event-filters";
 import { nextOfEach } from "@/app/lib/event-repeat";
 import type { EventInstance } from "@/app/types";
 
@@ -19,7 +19,7 @@ export default async function HomeEvents() {
 
   let events: EventInstance[];
   try {
-    events = nextOfEach(await listUpcomingEvents()).slice(0, MAX_EVENTS);
+    events = featuredFirst(nextOfEach(await listUpcomingEvents())).slice(0, MAX_EVENTS);
   } catch (error) {
     console.error("Upcoming events could not be loaded:", error);
     return <HomeFeed events={[]} now={Date.now()} failed />;

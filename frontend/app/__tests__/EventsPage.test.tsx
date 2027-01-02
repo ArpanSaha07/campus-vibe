@@ -15,6 +15,7 @@ jest.mock("@/app/components/event/EventGrid", () => ({
 // Each has its own test, and needs providers this one does not.
 jest.mock("@/app/components/event-page/EventHero", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/app/components/event-page/EventManageLink", () => ({ __esModule: true, default: () => null }));
+jest.mock("@/app/components/event-page/HomepageCheckbox", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/app/components/event-page/OrganizerCard", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/app/components/event-page/MoreThatWeek", () => ({ __esModule: true, default: () => null }));
 jest.mock("@/app/components/event/SpotButton", () => ({ __esModule: true, default: () => null }));

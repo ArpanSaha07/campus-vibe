@@ -20,8 +20,9 @@ idea is neither: raised, not decided, and listed under
 
 **Shipped.** Homepage with a hero banner slider, six intent cards (*Meet new
 people*, *Find free food* and four more, each a `?q=` search on `/events`),
-single-row event sections (*Popular this week*, *Workshops*, and *Personalised
-for you* from a signed-in student's interests), a club promotion section and
+one event section that opens on *Featured* (the events a platform admin chose, five at
+most, then the soonest; a phone scrolls on through the rest) with filters such as
+*This week* and, from a signed-in student's interests, *For you*, a club promotion section and
 the AI planner card: a prompt box with
 suggestion chips, where a signed-out visitor's prompt is kept while they are
 asked to sign in. `/events` lists upcoming events and, with `?q=`, shows search

@@ -15,7 +15,7 @@ const HomeFilterContext = createContext<HomeFilterValue | undefined>(undefined);
  * tiles can be shown and tapped before the events arrive, or if they never do.
  */
 export function HomeFilterProvider({ children }: { children: ReactNode }) {
-  const [filter, setFilter] = useState<FilterKey>("week");
+  const [filter, setFilter] = useState<FilterKey>("featured");
   const value = useMemo(() => ({ filter, setFilter }), [filter]);
   return <HomeFilterContext.Provider value={value}>{children}</HomeFilterContext.Provider>;
 }

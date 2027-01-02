@@ -145,6 +145,19 @@ public class EventController {
         eventService.delete(id, following, (User) authentication.getPrincipal());
     }
 
+    /** Shows an event first on the homepage. Platform admins only: the club does not choose this. */
+    @PutMapping("/{id}/homepage")
+    @PreAuthorize("hasRole('ADMIN')")
+    public EventDTO showOnHomepage(@PathVariable Long id) {
+        return eventService.setPromoted(id, true);
+    }
+
+    @DeleteMapping("/{id}/homepage")
+    @PreAuthorize("hasRole('ADMIN')")
+    public EventDTO takeOffHomepage(@PathVariable Long id) {
+        return eventService.setPromoted(id, false);
+    }
+
     @PostMapping(path = "/{id}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("@clubPermissionService.canManageEvent(authentication, #id)")
     public void uploadImages(@PathVariable Long id, @RequestPart("files") List<MultipartFile> files,

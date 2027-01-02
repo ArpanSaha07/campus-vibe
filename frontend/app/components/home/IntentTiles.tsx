@@ -34,7 +34,7 @@ export default function IntentTiles() {
           <button
             key={key}
             type="button"
-            onClick={() => setFilter(on ? "week" : key)}
+            onClick={() => setFilter(on ? "featured" : key)}
             aria-pressed={on}
             className={`flex cursor-pointer flex-col items-start justify-center gap-0.5 rounded-control px-[18px] text-left text-night-900 transition-[filter] ${LIT[hue]} ${
               picking && !on ? "brightness-[0.55]" : ""
