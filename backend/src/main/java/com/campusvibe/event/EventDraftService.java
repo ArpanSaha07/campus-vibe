@@ -48,6 +48,12 @@ public class EventDraftService {
         return drafts.findByClub(clubId);
     }
 
+    /** See {@link EventDraftRepository#findForTeamMember}. */
+    @Transactional(readOnly = true)
+    public List<EventDraftDTO> listForTeamMember(Long userId) {
+        return drafts.findForTeamMember(userId);
+    }
+
     @Transactional(readOnly = true)
     public EventDraftDTO get(long id) {
         return drafts.find(id).orElseThrow(() -> noDraft(id));

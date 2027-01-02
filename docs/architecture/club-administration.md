@@ -625,6 +625,10 @@ list must not make the app believe the user manages nothing.
 
 ## Change log
 
+- 2027-01-02 — **the drafts of every club you run are in one list.** `GET /api/v1/users/me/event-drafts`
+  feeds the Drafts tab on `/manage`. It goes by the caller's active assignments, so a platform
+  admin gets the drafts of their own clubs, not of all.
+  Spec: [`2027-01-02-drafts-of-all-your-clubs.md`](../specs/2027-01-02-drafts-of-all-your-clubs.md). Implementing agent.
 - 2027-01-01 — **a club is promoted from its editor.** `PUT /clubs/{id}` takes
   `featured`, null meaning untouched, behind `canManageClub` like the rest. Four at
   most, as many as the homepage shows: `ClubService.requireFeaturedPlace` answers 409

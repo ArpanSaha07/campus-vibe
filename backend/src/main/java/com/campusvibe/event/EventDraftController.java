@@ -62,6 +62,12 @@ public class EventDraftController {
         return draftService.create(clubId, fields);
     }
 
+    /** The drafts of every club the caller runs. A platform admin gets those of their own clubs, not of all. */
+    @GetMapping("/users/me/event-drafts")
+    public List<EventDraftDTO> listMine(Authentication authentication) {
+        return draftService.listForTeamMember(((User) authentication.getPrincipal()).getId());
+    }
+
     /** Events from Instagram that only a platform admin can finish. */
     @GetMapping("/admin/event-drafts")
     @PreAuthorize("hasRole('ADMIN')")

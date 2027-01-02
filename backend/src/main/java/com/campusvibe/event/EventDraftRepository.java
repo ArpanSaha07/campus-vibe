@@ -48,6 +48,15 @@ public class EventDraftRepository {
         return jdbc.query(SELECT + "WHERE d.club_id = ? ORDER BY d.updated_at DESC, d.id DESC", rows, clubId);
     }
 
+    /** Of every club this person owns or helps run, in the same order. */
+    public List<EventDraftDTO> findForTeamMember(Long userId) {
+        return jdbc.query(SELECT + """
+                WHERE d.club_id IN (
+                    SELECT a.club_id FROM club_admin_assignments a WHERE a.user_id = ? AND a.status = 'ACTIVE')
+                ORDER BY d.updated_at DESC, d.id DESC
+                """, rows, userId);
+    }
+
     /**
      * Imported drafts that only a platform admin can finish: no club was matched,
      * or nobody but a platform admin runs the club.
